@@ -58,10 +58,7 @@ export class CodexJournalGenericFrames {
   private receivedAt: number | undefined
 
   constructor(
-    private readonly deps: Pick<
-      CodexJournalTranslatorDeps,
-      'sink' | 'schedule' | 'coalesceMs' | 'acquisitionId' | 'account' | 'localClock' | 'now'
-    > & {
+    private readonly deps: CodexJournalTranslatorDeps & {
       attributionFor: CodexRowAttribution
       stopTurnId?: (threadId: string, providerTurnId: string) => string
     },
@@ -161,7 +158,12 @@ export class CodexJournalGenericFrames {
       frameTurnId,
       fallbackKey: `${this.deps.acquisitionId ?? 'acquisition'}:${this.fallbackSequence}`,
       ...(this.deps.stopTurnId ? { stopTurnId: this.deps.stopTurnId } : {}),
-      receivedAt: this.receiptTime()
+      receivedAt: this.receiptTime(),
+      onCommitted: ['notification:configWarning', 'notification:warning'].includes(
+        translated.body.providerFrame?.kind ?? ''
+      )
+        ? this.deps.configWarningCleanup?.()?.onCommitted
+        : undefined
     })
     if (!admission.accepted) {
       this.fallbackSequence -= 1
@@ -247,6 +249,7 @@ export class CodexJournalGenericFrames {
     this.suppressedRowsByTurn.clear()
     this.bucketOrder.clear()
     this.startupWarnings.clear()
+    this.deps.configWarningCleanup?.()?.dispose()
     this.bookkeepingBytes = 0
   }
 

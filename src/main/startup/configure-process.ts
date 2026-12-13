@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { isPersonalStableBuild } from './personal-stable-build'
 import { installBestEffortSocketTypeOfService } from '../network/best-effort-socket-type-of-service'
 import { guardExternalOpensInE2E } from './testing/e2e-external-open-guard'
 import { quitProcess } from './quit/process-quit-request'
@@ -219,6 +220,10 @@ export function configureDevUserDataPath(isDev: boolean): void {
     return
   }
 
+  if (isPersonalStableBuild()) {
+    app.setPath('userData', join(app.getPath('appData'), 'orca-dev-local', 'stable'))
+    return
+  }
   if (!isDev) {
     return
   }

@@ -13,9 +13,14 @@ export function readSavedStatus(lastStatusPath: string): string {
   })
   try {
     const rows = db
-      .prepare('SELECT key, value FROM rows ORDER BY seq')
+      .prepare('SELECT CAST(key AS BLOB) AS key, value FROM rows ORDER BY seq')
       .all()
-      .map((row) => ({ key: String(row.key), json: String(row.value) }))
+      .map((row) => {
+        if (!(row.key instanceof Uint8Array)) {
+          throw new Error('Expected a binary row key')
+        }
+        return { key: Buffer.from(row.key).toString('utf8'), json: String(row.value) }
+      })
     const { agentExits, ...file } = assemble(rows)
     return JSON.stringify(agentExits.length > 0 ? { ...file, agentExits } : file)
   } finally {

@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -103,7 +111,7 @@ describe('native-chat paste folder on disk', () => {
       // The preview reads by the stored spelling, through chat-image access.
       expect(await chatImageReadable(viaAlias)).toBe(true)
     } finally {
-      rmSync(alias, { force: true })
+      unlinkSync(alias)
     }
   })
 

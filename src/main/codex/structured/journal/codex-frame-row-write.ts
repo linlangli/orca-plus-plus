@@ -5,7 +5,10 @@ import type {
   AgentJournalRowAttribution,
   AgentJournalStatusItem
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
-import type { StructuredAgentSessionEventSink } from '../../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink'
+import type {
+  StructuredAgentSessionEventSink,
+  StructuredAgentSessionItemCommitted
+} from '../../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink'
 import { estimateStructuredAgentSessionItemBytes } from '../../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink-estimate'
 import {
   CODEX_JOURNAL_ADMITTED,
@@ -29,6 +32,7 @@ export type CodexFrameRowPlace = {
   /** The journal turn a provider turn belongs to: a command's own turn when one carries it. */
   stopTurnId?: (threadId: string, providerTurnId: string) => string
   receivedAt: number
+  onCommitted?: StructuredAgentSessionItemCommitted | undefined
 }
 
 /** The person's Stop a failure row is checked against: its journal turn, and when it failed. */
@@ -58,11 +62,12 @@ function appendRow(
   sink: StructuredAgentSessionEventSink,
   identity: AgentJournalItemIdentity,
   body: AgentJournalItemBody,
-  options: AgentJournalRowAttribution
+  options: AgentJournalRowAttribution,
+  onCommitted?: StructuredAgentSessionItemCommitted
 ): CodexJournalTranslationAdmission {
   return sink.tryAppendItem
-    ? sink.tryAppendItem(identity, body, options)
-    : (sink.appendItem(identity, body, options), CODEX_JOURNAL_ADMITTED)
+    ? sink.tryAppendItem(identity, body, options, onCommitted)
+    : (sink.appendItem(identity, body, options, onCommitted), CODEX_JOURNAL_ADMITTED)
 }
 
 /** Codex's own terminal error row for a turn of a thread. */
@@ -116,7 +121,7 @@ export function writeCodexFrameRow(
       provider: 'orca' as const,
       clientMessageId: `provider-frame:codex:${place.fallbackKey}`
     }
-    return appendRow(sink, identity, body, attribution)
+    return appendRow(sink, identity, body, attribution, place.onCommitted)
   }
   const identity = codexTerminalRowIdentity(place.threadId, terminalTurnId)
   const stop = {

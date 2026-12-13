@@ -1,3 +1,4 @@
+import { clearResolvedSystemCodexWarnings } from '../../../codex/structured/journal/codex-config-warning-cleanup'
 import { prWatchStorage } from '../../../github/pr-watch/pr-watch-storage'
 // Open and settle the crash boundary before any reader, command or child: damaged journals fail;
 // handed-over sends remain permanently unknown. Unhanded personal text becomes a paused card,
@@ -144,6 +145,21 @@ export async function openStructuredAgentSessionConversationJournal(
   // No local child writes unopened journals; settle the gone generation before readers/new children.
   if (!options.acquisition && !kept) {
     await settleGoneGeneration(deps, record, journal, { readHistory: true })
+  }
+  if (
+    !options.acquisition &&
+    record.provider === 'codex' &&
+    record.location.executionHostId === 'local' &&
+    record.location.wslDistro === null &&
+    !record.neverStarted
+  ) {
+    await clearResolvedSystemCodexWarnings(journal, fence).catch((error: unknown) =>
+      deps.logger.warn('clearing resolved Codex warnings on open failed', {
+        scope: 'open-codex-config-warnings',
+        sessionId,
+        error
+      })
+    )
   }
   try {
     // CI lines that landed while the chat was closed go in before any new turn can start.
