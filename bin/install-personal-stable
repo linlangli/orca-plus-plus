@@ -1,0 +1,66 @@
+#!/bin/zsh
+set -eu
+setopt pipefail
+root=${0:A:h:h}
+release="$root/releases"
+die(){ print -u2 -- "$*"; exit 1; }
+mode=install
+source_mode=auto
+for option in "$@"; do
+  case "$option" in
+    --check|--app-only|--design-only|--dmg)
+      [[ "$mode" == install ]] || die '安装模式只能选择一种。'
+      mode=$option ;;
+    --build|--update)
+      [[ "$source_mode" == auto ]] || die '--build 与 --update 只能选择一个。'
+      source_mode=$option ;;
+    --help|-h)
+      cat <<'HELP'
+bin/install-personal-stable [--check | --app-only | --design-only | --dmg] [--build | --update]
+默认校验并安装本机架构的随附镜像，缺少镜像时使用本地 personal/stable 编译。
+--check        只检查环境和安装包
+--app-only     仅安装主程序
+--design-only  为相同版本的应用补装 Design
+--dmg          仅生成 DMG 和 SHA-256，不安装
+--build        强制从本地源码编译
+--update       仅快进 personal/stable 后编译
+HELP
+      exit 0 ;;
+    *) die "未知参数：$option，使用 --help 查看用法。" ;;
+  esac
+done
+[[ $(uname -s) == Darwin ]] || die '仅支持 macOS。'
+case $(uname -m) in
+  arm64) arch=arm64 ;;
+  x86_64) arch=x64 ;;
+  *) die '不支持的 CPU 架构。' ;;
+esac
+pointer="$release/latest-$arch.txt"
+if [[ "$mode" == --dmg || "$source_mode" != auto || ! -f "$pointer" ]]; then
+  "$root/bin/personal-stable/build.zsh" "$mode" "$source_mode"
+  if [[ "$mode" == --check || "$mode" == --dmg ]]; then exit 0; fi
+fi
+[[ -f "$pointer" ]] || die "找不到 $pointer"
+name=$(<"$pointer")
+[[ "$name" =~ '^Orca-Personal-Stable-[A-Za-z0-9.-]+-(arm64|x64)\.dmg$' ]] || die '安装包名称无效。'
+cd "$release"
+[[ -f "$name" && -f "$name.sha256" ]] || die '安装包不完整，请重新复制 releases 或使用 --build。'
+expected=$(<"$name.sha256")
+[[ "$expected" == "$(shasum -a 256 "$name")" ]] || die 'SHA-256 校验失败，已停止。'
+print "SHA-256 校验通过：$name"
+work=$(mktemp -d "${TMPDIR:-/tmp}/orca-mount.XXXXXXXX")
+mount="$work/volume"
+mkdir "$mount"
+cleanup(){
+  cd /
+  if [[ -f "$mount/安装 Orca.command" ]] || mount | grep -F " on $mount " >/dev/null; then
+    hdiutil detach -quiet "$mount" || { print -u2 "请手动推出 $mount"; return; }
+  fi
+  rmdir "$mount" "$work" 2>/dev/null || rmdir "$work" 2>/dev/null || true
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mount" "$release/$name"
+[[ -f "$mount/安装 Orca.command" ]] || die '镜像内缺少安装脚本。'
+/bin/zsh "$mount/安装 Orca.command" "$mode"

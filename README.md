@@ -1,3 +1,23 @@
+# Orca++
+
+基于 [stablyai/orca](https://github.com/stablyai/orca) 的个人维护版本。默认分支 `personal/stable` 支持为本地 Codex 对话分别选择 ChatGPT 账号、清理已解决的配置警告，并提供 Orca Design 编辑器。
+
+## macOS 安装
+
+```sh
+git clone https://github.com/linlangli/orca-plus-plus.git "$HOME/Project/Orca"
+cd "$HOME/Project/Orca"
+./bin/install-personal-stable
+```
+
+首次从 Git 克隆后会在本机编译。安装前请退出已有的 Personal Stable。用 `./bin/install-personal-stable --update` 快进更新并重新安装，用 `--dmg` 生成本地镜像。构建产物不进入 Git。
+
+[安装、构建和分支说明](docs/本地开发.md) · [Orca Design](plugins/design/README.md)
+
+## 上游 Orca 项目说明
+
+以下下载链接和发布信息对应上游官方版本。
+
 <h1 align="center">
   <a href="https://orca.dev"><img src="resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
 </h1>

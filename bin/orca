@@ -1,0 +1,35 @@
+#!/bin/zsh
+set -eu
+root=${0:A:h:h}
+case ${1:-} in
+  official|stable|dev) edition=$1; shift ;;
+  *) print -u2 '用法：bin/orca {official|stable|dev} [pnpm 参数，例如 build]'; exit 2 ;;
+esac
+if [[ "$edition" == stable ]]; then
+  if [[ "${1:-}" == install-app ]]; then
+    shift
+    exec "$root/bin/install-personal-stable" "$@"
+  fi
+  if (( $# == 0 )); then
+    app="/Applications/Orca Personal Stable.app"
+    [[ -d "$app" ]] || app="$HOME/Applications/Orca Personal Stable.app"
+    if [[ ! -d "$app" ]]; then
+      print -u2 '个人稳定版尚未安装。请运行 orca stable install-app。'
+      exit 1
+    fi
+    exec open "$app"
+  fi
+fi
+export PATH="$root/.tools/node_modules/.bin:$PATH"
+export ORCA_ELECTRON_PACKAGE_CACHE_ROOT="$HOME/Library/Caches/electron"
+export ORCA_DEV_PROFILE=worktree
+export ORCA_DEV_USER_DATA_PATH="$HOME/Library/Application Support/orca-dev-local/$edition"
+if [[ "$edition" == stable ]]; then
+  cd "$root"
+else
+  cd "$HOME/orca/workspaces/Orca/$edition"
+fi
+if (( $# == 0 )); then
+  exec pnpm dev
+fi
+exec pnpm "$@"

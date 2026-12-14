@@ -326,6 +326,9 @@ module.exports = {
     '!**/.vscode/*',
     // Repo inputs already bundled/copied through extraResources would bloat app.asar.
     '!src{,/**/*}',
+    '!{dist,releases,bin,.tools,.logs,.orca-preparing,.migration-backup*}{,/**/*}',
+    '!plugins/design{,/**/*}',
+    '!out/dev-instance.json',
     '!out/orcad{,/**/*}',
     // Never in app.asar: the template ships via orcadTemplateExtraResource; prebuilds are build inputs.
     '!out/orcad-*{,/**/*}',

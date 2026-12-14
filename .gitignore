@@ -163,3 +163,23 @@ ci-shards/
 /.build/windows-native-benchmark/
 
 .local/static-analysis-research/
+
+# Orca++ local distribution, tools and migration state
+/releases/
+/.logs/
+/.migration-backup*/
+/.orca-preparing/
+/.tools/*
+!/.tools/package.json
+!/.tools/package-lock.json
+*.dmg
+*.app/
+*.pkg
+*.zip
+*.tar.gz
+*.tgz
+*.log
+*.p12
+*.mobileprovision
+
+!/docs/本地开发.md
