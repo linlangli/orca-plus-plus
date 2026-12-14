@@ -1,4 +1,12 @@
 {
+  "chatAccount": {
+    "missing": "Account unavailable",
+    "system": "System default",
+    "title": "Codex account for this chat",
+    "next": "The new account will be used after the current work finishes.",
+    "failed": "Could not switch this chat’s Codex account.",
+    "follow": "Follow global selection"
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",

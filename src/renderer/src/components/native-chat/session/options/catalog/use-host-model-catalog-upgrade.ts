@@ -19,6 +19,7 @@ import {
 } from '../../../../../../../shared/agent-session/options/structured-agent-session-options'
 import type { RuntimeClientTarget } from '../../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
+import { useAppStore } from '@/store'
 import { recordHostModelCatalogSnapshot } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
 import {
   readAntigravityChatAuthVersion,
@@ -84,6 +85,11 @@ export function useHostModelCatalogUpgrade(args: {
     updateOptionState,
     worktree
   } = args
+  const pin = useAppStore((s) =>
+    agent === 'codex' && target.kind === 'local'
+      ? s.settings?.codexChatAccountIds?.[sessionId]
+      : undefined
+  )
   const receiver = useRef(args.receiveCatalog)
   const recordsNewChat = useRef(newLaunch && args.hasTurn !== true)
   const recordingWait = useRef<string | null>(null)
@@ -91,7 +97,7 @@ export function useHostModelCatalogUpgrade(args: {
     receiver.current = args.receiveCatalog
     recordsNewChat.current = newLaunch && args.hasTurn !== true
   }, [args.receiveCatalog, newLaunch, args.hasTurn])
-  const waitKey = `${structuredAgentSessionHostKey(target)}\u0000${agent}\u0000${sessionId}`
+  const waitKey = `${structuredAgentSessionHostKey(target)}\u0000${agent}\u0000${sessionId}\u0000${pin ?? ''}`
   // Re-read Antigravity's catalog and drop stale signed-out verdicts on sign-in or auth changes across threads.
   const antigravityAuthVersion = useSyncExternalStore(
     agent === 'antigravity' && enabled ? subscribeAntigravityChatSignIns : subscribeToNothing,
@@ -139,7 +145,7 @@ export function useHostModelCatalogUpgrade(args: {
     let stale = false
     // A read sent before the chat's first turn or send answers for the account a new chat pins;
     // so does the listing such a read waits on, whichever later run picks that up. Each new read decides alone.
-    const readRecords = recordsNewChat.current
+    const readRecords = !pin && recordsNewChat.current
     const waitRecords =
       readRecords || (recordingWait.current === waitKey && isHostModelListingWaitInFlight(waitKey))
     const params = {
@@ -250,6 +256,7 @@ export function useHostModelCatalogUpgrade(args: {
     newLaunch,
     onListingLanded,
     optionCatalog,
+    pin,
     reportedUnpickedModel,
     rereads,
     running,

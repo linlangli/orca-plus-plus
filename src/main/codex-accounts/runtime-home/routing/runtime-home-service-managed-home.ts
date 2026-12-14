@@ -29,6 +29,8 @@ import type { CodexManagedAccount } from '../../../../shared/agent-accounts/mana
 import { CodexRuntimeHomeSync } from '../runtime-home-service-sync'
 import type { CodexHomeLaunchOptions } from '../runtime-home-service-types'
 
+type DeferConfigSync = CodexHomeLaunchOptions['deferConfigSync']
+
 export abstract class CodexRuntimeHomeManagedHome extends CodexRuntimeHomeSync {
   protected readonly accountHistoryPasses = new CodexAccountHistoryPasses({
     sharedHomes: () =>
@@ -104,7 +106,7 @@ export abstract class CodexRuntimeHomeManagedHome extends CodexRuntimeHomeSync {
   protected prepareSelfContainedManagedHomeForLaunch(
     account: CodexManagedAccount,
     unavailableManagedHomePath?: string,
-    deferConfigSync?: CodexHomeLaunchOptions['deferConfigSync']
+    deferConfigSync?: DeferConfigSync
   ): string | null {
     const resolved = this.resolveSelfContainedManagedHome(account)
     if (resolved.kind === 'indeterminate') {
@@ -129,21 +131,26 @@ export abstract class CodexRuntimeHomeManagedHome extends CodexRuntimeHomeSync {
       // Allow auth rotation to settle; Codex re-reads the file after launch.
     }
     // Materialize resources and config in this home; the launch caller installs hooks and trust.
-    this.lastSyncedAccountId = account.id
+    this.recordManagedSelection(account.id)
+    this.prepareManagedResources(perAccountHome, deferConfigSync)
+    return perAccountHome
+  }
+
+  private recordManagedSelection(id: string): void {
+    this.lastSyncedAccountId = id
     this.lastHostAccountUsedSelfContainedHome = true
     this.sharedAuthRefreshBlockedByManagedTransition = true
-    this.markSharedRuntimeAuthManaged(account.id)
-    syncSystemCodexResourcesIntoManagedHome(perAccountHome)
-    const mirrorHomes = {
-      runtimeHomePath: perAccountHome,
-      systemHomePath: getSystemCodexHomePath()
-    }
-    if (deferConfigSync) {
-      deferConfigSync(mirrorHomes)
+    this.markSharedRuntimeAuthManaged(id)
+  }
+
+  protected prepareManagedResources(runtimeHomePath: string, defer?: DeferConfigSync): void {
+    syncSystemCodexResourcesIntoManagedHome(runtimeHomePath)
+    const homes = { runtimeHomePath, systemHomePath: getSystemCodexHomePath() }
+    if (defer) {
+      defer(homes)
     } else {
-      syncSystemConfigIntoManagedCodexHome(mirrorHomes)
+      syncSystemConfigIntoManagedCodexHome(homes)
     }
-    return perAccountHome
   }
 
   /** Links this home's history into ~/.codex (fresh private folders when sharing is off). */
@@ -200,14 +207,10 @@ export abstract class CodexRuntimeHomeManagedHome extends CodexRuntimeHomeSync {
       // Transient read failures must preserve selection (#STA-4422).
       return
     }
-    const perAccountHome = resolved.kind === 'owned' ? resolved.homePath : null
-    if (perAccountHome) {
-      this.lastSyncedAccountId = account.id
-      this.lastHostAccountUsedSelfContainedHome = true
-      this.sharedAuthRefreshBlockedByManagedTransition = true
-      this.markSharedRuntimeAuthManaged(account.id)
+    if (resolved.kind === 'owned') {
+      this.recordManagedSelection(account.id)
       // Link history at selection so the next launch finds it done.
-      void this.prepareAccountHistory(perAccountHome)
+      void this.prepareAccountHistory(resolved.homePath)
       this.importCodexHistoryInBackground()
       return
     }

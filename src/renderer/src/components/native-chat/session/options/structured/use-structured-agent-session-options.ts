@@ -180,6 +180,9 @@ export function useStructuredAgentSessionOptions(args: StructuredAgentSessionOpt
   const openCliUpdateFailure = cliUpdate?.openFailure
   const optionSurface = useMemo<SessionOptionsSurface>(
     () => ({
+      ...(agent === 'codex' && target.kind === 'local'
+        ? { codexChat: { sessionId, usage: !!support?.accountUsage } }
+        : {}),
       getSnapshot: () => optionSnapshot,
       demandModelCatalog,
       ...(cliUpdateAgent && cliUpdateModels && startCliUpdate && openCliUpdateFailure
@@ -200,6 +203,10 @@ export function useStructuredAgentSessionOptions(args: StructuredAgentSessionOpt
       subscribe: () => () => {}
     }),
     [
+      agent,
+      target,
+      sessionId,
+      support?.accountUsage,
       setOption,
       optionSnapshot,
       demandModelCatalog,

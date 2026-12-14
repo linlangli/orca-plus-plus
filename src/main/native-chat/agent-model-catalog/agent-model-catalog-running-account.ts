@@ -29,15 +29,17 @@ export async function onRunningAccount(
   },
   record: AgentSessionConversationView
 ): Promise<AgentSessionConversationView> {
-  if (deps.liveAccountHome?.(record.sessionId)) {
+  // Codex can finish an old turn while the picker already targets the next account.
+  if (record.provider !== 'codex' && deps.liveAccountHome?.(record.sessionId)) {
     return onLiveAccount(deps, record)
   }
   const writable = deps.getRecord(record.sessionId)
   const accountHome = writable ? await deps.launchAccountHome?.(writable) : undefined
-  return accountHome ? { ...record, accountHome } : record
+  return accountHome ? { ...record, accountHome } : onLiveAccount(deps, record)
 }
 
 export type AgentModelCatalogReadRecords = {
+  sessionId?: string
   record: AgentSessionConversationView | undefined
   scoped: AgentSessionConversationView | undefined
   savedOnly: boolean
@@ -65,5 +67,5 @@ export async function resolveAgentModelCatalogReadRecords(
       return null
     }
   }
-  return { record, scoped, savedOnly }
+  return { record, scoped, savedOnly, sessionId: params.sessionId }
 }

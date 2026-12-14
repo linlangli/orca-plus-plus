@@ -80,6 +80,7 @@ export type StructuredAgentModelCatalogDeps = Pick<
   | 'stateDirectory'
   | 'resolveWorkspacePath'
   | 'resolveAgentAccountHome'
+  | 'codexChatAccountId'
   | 'resolveLaunchArgs'
   | 'resolveClaudeAuthPolicy'
   | 'resolveClaudeCommand'

@@ -139,6 +139,7 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
     start: () => void
     stop: () => void
   }
+  codexChatAccountId?: (sessionId: string) => string | undefined
   /** The account home a structured launch would pin right now, for catalog
    *  reads with no session record. Absent disables the catalog surface. */
   resolveAgentAccountHome?: RuntimeAgentAccountHomeResolver

@@ -47,6 +47,21 @@ export function registerCodexAccountHandlers(
     }
     forgetStaleCodexPanes(args.ptyIds.filter((ptyId): ptyId is string => typeof ptyId === 'string'))
   })
+  ipc.handle(
+    'codexAccounts:selectChat',
+    async (_event, sessionId: string, accountId: string | null) => {
+      const { getStructuredAgentSessionHost } =
+        await import('../../native-chat/agent-session-wire/host/structured-agent-session-registry')
+      const host = getStructuredAgentSessionHost()
+      codexAccounts.runtimeHomeService.selectChatAccount(sessionId, accountId)
+      if (host?.sessionAgent(sessionId) === 'codex') {
+        await host.releaseOffAccount(
+          sessionId,
+          () => (getSettings?.().codexChatAccountIds?.[sessionId] ?? null) === accountId
+        )
+      }
+    }
+  )
   ipc.handle('codexAccounts:list', () => codexAccounts.listAccounts())
   ipc.handle('codexAccounts:add', (_event, args?: CodexAccountAddTarget) =>
     codexAccounts.addAccount(args)

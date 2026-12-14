@@ -79,7 +79,9 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
         resolveStructuredCodexAccountKind(home, this.requireStore().getSettings()),
       bindClaudeRateLimits: (home, accountId) =>
         this.accounts.usageRateLimits()?.bindClaudeRateLimits(home, accountId),
-      resolveAgentAccountHome: (agent) => this.resolveStructuredAgentAccountHome(agent, 'catalog'),
+      codexChatAccountId: (id) => this.requireStore().getSettings().codexChatAccountIds?.[id],
+      resolveAgentAccountHome: (agent, sessionId) =>
+        this.resolveStructuredAgentAccountHome(agent, 'catalog', { sessionId }),
       ...(this.prepareCodexCatalogProbeHomeFn
         ? { prepareCodexCatalogProbeHome: this.prepareCodexCatalogProbeHomeFn }
         : {})

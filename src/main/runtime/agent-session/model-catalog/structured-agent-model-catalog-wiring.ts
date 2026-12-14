@@ -93,6 +93,7 @@ export async function modelCatalogHostDeps(input: {
       getConversation: (id) => input.store.getConversation(id) ?? undefined,
       getRecord: (id) => input.store.getRecord(id) ?? undefined,
       drivesRecord: (record) => agentDrivesSession(input.agents, record),
+      codexChatAccountId: deps.codexChatAccountId,
       resolveAccountHome: deps.resolveAgentAccountHome,
       ...structuredAgentModelCatalogAccountReads(input.host),
       recordWorkspacePath: async (record) =>

@@ -141,6 +141,7 @@ export type RuntimeStore = {
     claudeManagedAccounts?: GlobalSettings['claudeManagedAccounts']
     activeClaudeManagedAccountId?: GlobalSettings['activeClaudeManagedAccountId']
     activeClaudeManagedAccountIdsByRuntime?: GlobalSettings['activeClaudeManagedAccountIdsByRuntime']
+    codexChatAccountIds?: GlobalSettings['codexChatAccountIds']
     activeCodexManagedAccountId?: GlobalSettings['activeCodexManagedAccountId']
     activeCodexManagedAccountIdsByRuntime?: GlobalSettings['activeCodexManagedAccountIdsByRuntime']
     agentWorkspaceTrustEnabled?: GlobalSettings['agentWorkspaceTrustEnabled']

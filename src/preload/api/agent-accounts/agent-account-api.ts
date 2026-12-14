@@ -17,6 +17,7 @@ import type { MiniMaxCredentialsStatus } from '../../../shared/agent-accounts/us
 import type { DeepSeekCredentialsStatus } from '../../../shared/agent-accounts/usage-credentials/deepseek-credentials-status'
 
 export type CodexAccountsApi = {
+  selectChat?: (sessionId: string, accountId: string | null) => Promise<void>
   list: () => Promise<CodexRateLimitAccountsState>
   add: (args?: {
     runtime?: 'host' | 'wsl'

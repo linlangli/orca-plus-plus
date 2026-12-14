@@ -19,8 +19,9 @@ export type AgentModelCatalogServiceDeps = AgentModelCatalogWorkspaceDeps & {
   getRecord: (sessionId: string) => AgentSessionRecord | undefined
   /** Unlaunchable records cannot authorize probing their account with a different host binary. */
   drivesRecord: (record: AgentModelCatalogRecord) => boolean
+  codexChatAccountId?: (sessionId: string) => string | undefined
   /** Share the launch resolver so recordless reads use the account a new chat would pin. */
-  resolveAccountHome: (agent: string) => Promise<AgentSessionAccountHome>
+  resolveAccountHome: (agent: string, sessionId?: string) => Promise<AgentSessionAccountHome>
   probes?: Readonly<Partial<Record<string, AgentModelCatalogProbe>>>
   /** Agents whose listing never runs in warm-up. */
   listsOnDemand?: ReadonlySet<string>

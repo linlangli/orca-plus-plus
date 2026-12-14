@@ -1,3 +1,4 @@
+import { NativeChatCodexAccountPicker } from './NativeChatCodexAccountPicker'
 import { NativeChatComposerDraftNotSavedIcon } from '../../drafts/NativeChatComposerDraftNotSavedIcon'
 import { NativeChatRoomContext } from '../../native-chat-room-context'
 import { memo, useContext } from 'react'
@@ -258,6 +259,19 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       : [])
   ]
   const right: NativeChatComposerControl[] = [
+    ...(sessionOptionsSurface?.codexChat
+      ? [
+          {
+            id: 'codex-account',
+            content: (
+              <NativeChatCodexAccountPicker
+                {...sessionOptionsSurface.codexChat}
+                working={isWorking}
+              />
+            )
+          }
+        ]
+      : []),
     {
       id: 'model',
       content: (

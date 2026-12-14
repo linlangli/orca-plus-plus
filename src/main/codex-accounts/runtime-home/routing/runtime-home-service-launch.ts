@@ -1,3 +1,4 @@
+import { isAgentSessionId } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import { resolveHostCodexSessionSourceHome } from '../../../codex/history/rollouts/codex-session-source-home'
 import { startSystemCodexSessionBridgeInBackground } from '../../../codex/history/bridges/codex-session-bridge'
 import { isCodexHistorySharedAcrossAccounts } from './codex-history-sharing'
@@ -24,6 +25,32 @@ import { getWslHomeAsync } from '../../../wsl/discovery/distro-catalog'
 import type { CodexHomeLaunchOptions } from '../runtime-home-service-types'
 
 export abstract class CodexRuntimeHomeLaunch extends CodexRuntimeHomeRouting {
+  selectChatAccount(sessionId: string, accountId: string | null): void {
+    if (!isAgentSessionId(sessionId) || sessionId in Object.prototype) {
+      throw new Error('Invalid chat ID')
+    }
+    const pins = { ...this.store.getSettings().codexChatAccountIds }
+    if (accountId === null) {
+      delete pins[sessionId]
+    } else {
+      this.chatAccountHome(accountId)
+      pins[sessionId] = accountId
+    }
+    this.store.updateSettings({ codexChatAccountIds: pins }, { notifyListeners: true })
+  }
+
+  chatAccountHome(id: string): string {
+    const account = this.getActiveAccount(this.store.getSettings().codexManagedAccounts, id)
+    const path =
+      account &&
+      !this.getWslManagedHomePath(account) &&
+      this.getTrustedSelfContainedManagedHomePath(account)
+    if (!path) {
+      throw new Error('Selected Codex chat account is unavailable')
+    }
+    return path
+  }
+
   protected initializeLastSyncedState(): void {
     const settings = this.store.getSettings()
     const activeAccount = this.getActiveAccount(
@@ -121,6 +148,15 @@ export abstract class CodexRuntimeHomeLaunch extends CodexRuntimeHomeRouting {
     options?: CodexHomeLaunchOptions
   ): Promise<string | null> {
     if (target?.runtime !== 'wsl') {
+      if (options?.chatAccountId !== undefined) {
+        const home = this.chatAccountHome(options.chatAccountId)
+        await this.prepareAccountHistory(home, { forLaunch: true })
+        if (this.chatAccountHome(options.chatAccountId) !== home) {
+          throw new Error('Codex account changed during launch')
+        }
+        this.prepareManagedResources(home, options?.deferConfigSync)
+        return home
+      }
       // Codex must start on linked history, so the launched home's pass finishes first; the
       // selection or the setting may change while it runs, so prepare until both held still.
       let prepared: string | null = null

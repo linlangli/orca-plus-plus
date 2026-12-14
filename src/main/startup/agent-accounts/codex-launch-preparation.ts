@@ -8,14 +8,34 @@ export const prepareCodexRuntimeHomeForLaunch = createCodexRuntimeHomeLaunchPrep
 
 /** Launch preparation and side-effect-free catalog reads must resolve one account-home key. */
 export const codexStructuredLaunchHomeResolvers = {
-  prepareCodexStructuredLaunch: ({ launchEnv }: { launchEnv: NodeJS.ProcessEnv }) =>
-    prepareCodexRuntimeHomeForLaunch(undefined, launchEnv),
+  prepareCodexStructuredLaunch: ({
+    launchEnv,
+    sessionId
+  }: {
+    launchEnv: NodeJS.ProcessEnv
+    sessionId?: string
+  }) => prepareCodexRuntimeHomeForLaunch(undefined, launchEnv, undefined, chatAccountId(sessionId)),
   // Throw like preparation: null would silently key the catalog to the system home instead of the account.
-  resolveCodexStructuredLaunchHome: ({ launchEnv }: { launchEnv: NodeJS.ProcessEnv }) => {
+  resolveCodexStructuredLaunchHome: ({
+    launchEnv,
+    sessionId
+  }: {
+    launchEnv: NodeJS.ProcessEnv
+    sessionId?: string
+  }) => {
     const runtimeHome = state.core.codexRuntimeHome
     if (!runtimeHome) {
       throw new Error('Codex runtime home service is not initialized')
     }
+    const id = chatAccountId(sessionId)
+    if (id !== undefined) {
+      return runtimeHome.chatAccountHome(id)
+    }
     return runtimeHome.resolveHostCodexHomePathForLaunchReadOnly(launchEnv)
   }
+}
+
+function chatAccountId(sessionId?: string): string | undefined {
+  const pins = state.store?.getSettings().codexChatAccountIds
+  return sessionId && pins && Object.hasOwn(pins, sessionId) ? pins[sessionId] : undefined
 }

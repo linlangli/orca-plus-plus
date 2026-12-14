@@ -84,6 +84,10 @@ export function agentModelCatalogRequestKey(
         !params.legacy))
   return JSON.stringify({
     agent: params.agent,
+    chatAccount:
+      params.agent === 'codex' && params.sessionId
+        ? deps.codexChatAccountId?.(params.sessionId)
+        : undefined,
     account: record && [
       record.provider,
       record.accountHome,

@@ -103,9 +103,11 @@ export type RuntimeConstructionDependencies = {
     args: AiVaultPrepareSessionResumeArgs
   ) => Promise<AiVaultPrepareSessionResumeResult>
   prepareCodexStructuredLaunch?: (input: {
+    sessionId?: string
     launchEnv: NodeJS.ProcessEnv
   }) => string | null | Promise<string | null>
   resolveCodexStructuredLaunchHome?: (input: {
+    sessionId?: string
     launchEnv: NodeJS.ProcessEnv
   }) => string | null | Promise<string | null>
   prepareCodexCatalogProbeHome?: (homePath: string) => void | Promise<void>

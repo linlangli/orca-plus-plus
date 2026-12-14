@@ -92,7 +92,12 @@ export const STRUCTURED_AGENT_SESSION_ACCOUNT_USAGE_METHODS = [
         return { status: 'failed' }
       }
       // The account the chat's next turn runs on, which a switch moves it to.
-      const accountHome = await host.deps.launchAccountHome?.(saved).catch(() => null)
+      let accountHome
+      try {
+        accountHome = await host.deps.launchAccountHome?.(saved)
+      } catch {
+        return { status: 'failed' }
+      }
       const record = accountHome ? { ...saved, accountHome } : saved
       const abort = new AbortController()
       let timer: ReturnType<typeof setTimeout> | undefined
