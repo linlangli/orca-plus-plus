@@ -1,0 +1,39 @@
+{
+  "manifestVersion": 2,
+  "id": "design-studio",
+  "name": "Orca Design",
+  "version": "0.1.0",
+  "description": "Edit portable design files and connect a local agent to the active canvas.",
+  "engines": {
+    "orca": ">=1.4.276"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "contributes": {
+    "customEditors": [
+      {
+        "id": "design-studio",
+        "title": "Orca Design",
+        "extensions": [".orcadesign"],
+        "entry": "index.html",
+        "frame": "isolated",
+        "contentKind": "bytes"
+      }
+    ],
+    "newFiles": [
+      {
+        "id": "design",
+        "title": "Orca Design",
+        "extension": ".orcadesign"
+      }
+    ],
+    "mcpServers": [
+      {
+        "name": "orca_design",
+        "command": "node",
+        "args": ["mcp.cjs"]
+      }
+    ]
+  },
+  "main": "worker.mjs"
+}

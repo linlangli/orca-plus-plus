@@ -1,0 +1,132 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  background: var(--orca-background);
+  color: var(--orca-foreground);
+  font: 13px var(--orca-font-sans, system-ui);
+}
+main {
+  height: 100vh;
+  display: grid;
+  grid-template-columns: clamp(124px, 17vw, 220px) minmax(0, 1fr) clamp(164px, 20vw, 250px);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+header,
+footer {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  padding: 8px 12px;
+  overflow: auto;
+  border-bottom: 1px solid var(--orca-border);
+}
+strong {
+  margin-right: auto;
+  padding-right: 12px;
+}
+button,
+input {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  border-radius: var(--orca-radius, 6px);
+  padding: 6px 8px;
+  min-width: 0;
+}
+button {
+  cursor: pointer;
+  flex: none;
+}
+button:hover:enabled,
+.active {
+  background: var(--orca-accent);
+  color: var(--orca-accent-foreground);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+aside {
+  padding: 12px 8px;
+  overflow: auto;
+  border-right: 1px solid var(--orca-border);
+}
+aside button {
+  width: 100%;
+  text-align: left;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+article {
+  padding-left: 12px;
+}
+b {
+  display: block;
+  margin: 4px 8px 12px;
+}
+p,
+label {
+  color: var(--orca-muted-foreground);
+  line-height: 1.6;
+  margin: 8px;
+}
+.properties {
+  border-left: 1px solid var(--orca-border);
+  border-right: 0;
+}
+section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+label {
+  display: block;
+  min-width: 0;
+}
+input {
+  width: 100%;
+  color: var(--orca-foreground);
+  background: var(--orca-muted);
+  height: 30px;
+  margin-top: 4px;
+}
+.surface {
+  position: relative;
+  overflow: hidden;
+}
+canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  display: block;
+}
+span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--orca-background);
+  padding: 12px;
+  border-radius: var(--orca-radius);
+  pointer-events: none;
+}
+footer {
+  border-top: 1px solid var(--orca-border);
+  gap: 12px;
+}
+@media (max-width: 620px) {
+  main {
+    grid-template-columns: minmax(0, 1fr) 150px;
+  }
+  aside:first-of-type {
+    display: none;
+  }
+}
+footer {
+  height: 52px;
+  color: var(--orca-muted-foreground);
+}

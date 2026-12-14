@@ -16,7 +16,7 @@ const {
 } = require('../../src/main/plugins/panels/frame-serving/plugin-frame-content-types.ts')
 const limits = require('../../src/shared/plugins/frames/plugin-frame-entry-limits.ts')
 const root = resolve(process.argv[2])
-for (const name of ['index.html', 'canvas.js']) {
+for (const name of ['index.html', 'canvas.js', 'scene.js', 'studio.css']) {
   await copyFile(join(import.meta.dirname, name), join(root, name))
 }
 await build({
@@ -38,7 +38,20 @@ await build({
 const dir = join(root, 'dist')
 const html = await readFile(join(dir, 'index.html'), 'utf8')
 const script = html.match(/src="([^"]+\.js)"/)[1]
-await copyFile(join(import.meta.dirname, 'orca-plugin.json'), join(dir, 'orca-plugin.json'))
+const manifest = JSON.parse(await readFile(join(import.meta.dirname, 'orca-plugin.json'), 'utf8'))
+const outfile = join(dir, 'mcp.cjs')
+manifest.contributes.mcpServers[0].args = [outfile]
+await writeFile(join(dir, 'orca-plugin.json'), JSON.stringify(manifest, null, 2))
+for (const name of ['worker.mjs', 'endpoint.mjs']) {
+  await copyFile(join(import.meta.dirname, name), join(dir, name))
+}
+await require('esbuild').build({
+  entryPoints: [join(import.meta.dirname, 'mcp.mjs')],
+  bundle: true,
+  platform: 'node',
+  outfile,
+  minify: true
+})
 const entry = `<body style="margin:0"><div id="app"></div><script type="module" src="${
   script
 }"></script></body></html>`
