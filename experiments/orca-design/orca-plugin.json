@@ -1,0 +1,24 @@
+{
+  "manifestVersion": 2,
+  "id": "design-probe",
+  "name": "Design Probe",
+  "version": "0.1.0",
+  "description": "Experimental OpenPencil viewer for the design probe fixture.",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "sandboxed-ui",
+  "pluginApi": 1,
+  "contributes": {
+    "customEditors": [
+      {
+        "id": "design-probe",
+        "title": "Design Probe",
+        "extensions": [".orcadesign"],
+        "entry": "index.html",
+        "frame": "isolated",
+        "contentKind": "bytes"
+      }
+    ]
+  }
+}

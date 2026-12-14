@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@open-pencil/canvaskit": "0.18.0",
+    "@open-pencil/core": "0.18.0",
+    "@open-pencil/scene-graph": "0.18.0",
+    "@open-pencil/vue": "0.18.0",
+    "fflate": "0.8.3",
+    "vue": "3.5.41"
+  }
+}
