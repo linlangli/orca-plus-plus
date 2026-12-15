@@ -6,11 +6,17 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const repoRoot = resolve(import.meta.dirname, '../../..', '..')
+const swiftScratch = process.env.ORCA_COMPUTER_SWIFT_SCRATCH
 const checks = [
   {
     name: 'macOS Swift renderer/provider tests',
     command: 'swift',
-    args: ['test', '--package-path', 'native/computer-use-macos'],
+    args: [
+      'test',
+      '--package-path',
+      'native/computer-use-macos',
+      ...(swiftScratch ? ['--scratch-path', swiftScratch] : [])
+    ],
     enabled: process.platform === 'darwin'
   },
   {
