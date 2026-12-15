@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "design-studio",
   "name": "Orca Design",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Edit portable design files and connect a local agent to the active canvas.",
   "engines": {
     "orca": ">=1.4.276"

@@ -19,10 +19,27 @@ const root = resolve(process.argv[2])
 for (const name of ['index.html', 'canvas.js', 'scene.js', 'studio.css']) {
   await copyFile(join(import.meta.dirname, name), join(root, name))
 }
+let patchedPreviews = false
 await build({
   root,
   base: './',
   configFile: false,
+  plugins: [
+    {
+      name: 'orca-design-preview-budget',
+      transform(code, id) {
+        if (!id.endsWith('/@open-pencil/core/dist/canvas/images/previews.js')) {
+          return
+        }
+        // Keep the 64 MiB budget, but avoid evicting small previews on every frame.
+        if (!code.includes('maxEntries: 256,')) {
+          throw new Error('Review OpenPencil preview cache limits')
+        }
+        patchedPreviews = true
+        return code.replace('maxEntries: 256,', '')
+      }
+    }
+  ],
   // The optional JSX evaluator compiles strings, which Orca's isolated guest forbids.
   resolve: {
     alias: [
@@ -35,7 +52,14 @@ await build({
   logLevel: 'error',
   build: { target: 'esnext', modulePreload: false }
 })
+if (!patchedPreviews) {
+  throw new Error('OpenPencil preview module not found')
+}
 const dir = join(root, 'dist')
+await copyFile(
+  join(root, 'node_modules/@expo-google-fonts/noto-sans-sc/LICENSE_FONT'),
+  join(dir, 'NotoSansSC-OFL.txt')
+)
 const html = await readFile(join(dir, 'index.html'), 'utf8')
 const script = html.match(/src="([^"]+\.js)"/)[1]
 const manifest = JSON.parse(await readFile(join(import.meta.dirname, 'orca-plugin.json'), 'utf8'))

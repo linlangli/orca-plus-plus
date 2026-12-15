@@ -1,5 +1,7 @@
 import '@open-pencil/core/runtime-assets/install'
 import { createDefaultEditorState, createEditor } from '@open-pencil/core'
+import { fontManager } from '@open-pencil/core/text'
+import chineseFontUrl from '@expo-google-fonts/noto-sans-sc/400Regular/NotoSansSC_400Regular.ttf?url'
 import { pngFormat, svgFormat } from '@open-pencil/core/io'
 import { SceneGraph } from '@open-pencil/scene-graph'
 import { useCanvas as attachCanvas } from '@open-pencil/vue/canvas/surface'
@@ -48,7 +50,16 @@ function fit() {
   }
   editor.requestRender()
 }
-function paint(next, center = false) {
+let chineseFont
+async function loadChineseFont() {
+  const response = await fetch(chineseFontUrl)
+  if (!response.ok) {
+    throw new Error('Cannot load Noto Sans SC')
+  }
+  await fontManager.markLoaded('Noto Sans SC', 'Regular', await response.arrayBuffer())
+  fontManager.setCJKFallbackFamily('Noto Sans SC')
+}
+async function paint(next, center = false) {
   drag = null
   for (const id of page.childIds.slice()) {
     graph.deleteNode(id)
@@ -64,6 +75,17 @@ function paint(next, center = false) {
   select(next.nodes.some((n) => n.id === selected.value) ? selected.value : null)
   if (center) {
     fit()
+  }
+  if (
+    next.nodes.some(
+      (n) => n.type === 'TEXT' && /[\p{scx=Han}\u3000-\u303f\uff00-\uffef]/u.test(n.props.text)
+    )
+  ) {
+    chineseFont ??= loadChineseFont().catch((error) => {
+      chineseFont = null
+      throw error
+    })
+    await chineseFont
   }
   return editor
     .loadFontsForNodes(next.nodes.filter((n) => n.type === 'TEXT').map((n) => n.id))

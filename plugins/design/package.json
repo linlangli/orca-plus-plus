@@ -2,6 +2,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@expo-google-fonts/noto-sans-sc": "0.4.4",
     "@open-pencil/canvaskit": "0.18.0",
     "@open-pencil/core": "0.18.0",
     "@open-pencil/scene-graph": "0.18.0",
