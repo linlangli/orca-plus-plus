@@ -10,7 +10,7 @@ metadata="$app/Contents/Resources/orca-local-build.json"
 arch=$(plutil -extract architecture raw "$metadata")
 version=$(plutil -extract version raw "$metadata")
 [[ "$arch" =~ '^(arm64|x64)$' && "$version" =~ '^[A-Za-z0-9.-]+$' ]] || exit 1
-name="Orca-Personal-Stable-$version-$arch.dmg"
+name="Orca-Personal-Stable-$version-installer3-$arch.dmg"
 stage=$(mktemp -d "$out/.dmg.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 image="$stage/image"
@@ -20,21 +20,22 @@ ditto "$design" "$image/Design"
 plutil -replace contributes.mcpServers.0.args -json '["mcp.cjs"]' "$image/Design/orca-plugin.json"
 plutil -convert json "$image/Design/orca-plugin.json"
 ln -s /Applications "$image/Applications"
+cp "$here/stable-app.zsh" "$image/stable-app.zsh"
 cp "$here/install-bundle.zsh" "$image/安装 Orca.command"
 chmod 755 "$image/安装 Orca.command"
 cat > "$image/安装说明.txt" <<'TXT'
 Orca Personal Stable · macOS 13.5+
-请先退出原有 Personal Stable。
+镜像仅比较随附版本，已安装同版或更新版本时跳过。需要更新时请先退出 Personal Stable。
 
 双击「安装 Orca.command」安装主程序和 Orca Design。首次启用插件时请查看权限，信任后按 y。
-仅需主程序时，可以将 Orca Personal Stable.app 拖入 Applications。
+使用 Codex 时建议运行安装脚本，它会检查本机 Codex 能否启动。拖入 Applications 会跳过检查。
 如已拖入应用，仍可在终端执行卷内的「安装 Orca.command」并加 --design-only 补装插件。
 Design 使用应用自带的 Node.js。请勿单独加载镜像中的 Design 目录。
 安装后可以推出镜像，聊天账号需在新设备自行登录。
 
 这是自用构建，未经过 Apple 公证。请核对来源和 SHA-256 以后再决定是否打开。
 TXT
-"$image/安装 Orca.command" --check
+"$image/安装 Orca.command" --verify-bundle
 hdiutil create -quiet -fs HFS+ -format UDZO -volname 'Orca Personal Stable' -srcfolder "$image" "$stage/$name"
 hdiutil verify -quiet "$stage/$name"
 mv -f "$stage/$name" "$out/$name"

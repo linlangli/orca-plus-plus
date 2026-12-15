@@ -3,26 +3,14 @@ set -eu
 setopt pipefail
 die(){ print -u2 -- "$*"; exit 1; }
 [[ $(uname -s) == Darwin ]] || die '仅支持 macOS。'
-name='Orca Personal Stable.app'
-base=${0:A:h}
+source "${0:A:h}/stable-app.zsh"
+base=${2:-${0:A:h}}
 source_app="$base/$name"
-profile="$HOME/Library/Application Support/orca-dev-local/stable"
-dest="/Applications/$name"
-if [[ ! -e "$dest" && ( -d "$HOME/Applications/$name" || ! -w /Applications ) ]]; then
-  dest="$HOME/Applications/$name"
-fi
 mode=${1:-install}
 case "$mode" in
-  --check|--design-only|install|--app-only) ;;
+  --verify-bundle|--check|--design-only|install|--app-only) ;;
   *) die '未知安装选项' ;;
 esac
-verify_app(){
-  local bundle="$1" plist="$1/Contents/Info.plist"
-  [[ -f "$bundle/Contents/Resources/orca-personal-stable" ]] || die '缺少 Personal Stable 标记。'
-  [[ $(plutil -extract CFBundleIdentifier raw "$plist") == com.stablyai.orca.dev.personal-stable ]] || die '应用 ID 不匹配。'
-  [[ $(plutil -extract CFBundleVersion raw "$plist") == "$version" ]] || die '版本不匹配。'
-  codesign --verify --deep --strict "$bundle" || die '签名验证失败。'
-}
 check_closed(){
   local exe
   for exe in "$dest/Contents/MacOS/Orca Personal Stable" "$dest/Contents/MacOS/Orca Dev"; do
@@ -36,15 +24,42 @@ arch=$(plutil -extract architecture raw "$source_app/Contents/Resources/orca-loc
 [[ "$arch" == "$(uname -m)" || ( "$arch" == x64 && "$(uname -m)" == x86_64 ) ]] || die "该安装包的架构为 $arch，与本机不符。"
 autoload -Uz is-at-least
 is-at-least 13.5 "$(sw_vers -productVersion)" || die '请使用 macOS 13.5 或更高版本。'
-verify_app "$source_app"
+verify_app "$source_app" "$version"
 print "Orca Personal Stable $version ($arch)"
 print "目标位置：$dest"
 [[ -f "$base/Design/orca-plugin.json" && -s "$base/Design/mcp.cjs" ]] || die '缺少 Design 资源。'
+[[ "$mode" != --verify-bundle ]] || exit 0
+if [[ "$mode" != --design-only ]] && ! check_codex "$source_app"; then
+  print -u2 'Codex 账户、模型和登录可能不可用。请修复上述 CLI 后重新运行 --check。'
+  [[ "$mode" != --check ]] || exit 1
+  print -u2 '继续安装 Orca。'
+fi
 if [[ "$mode" == --check ]]; then
   print '安装包检查通过。'
   exit 0
 fi
 [[ ! -L "$dest" ]] || die "目标是符号链接，请先检查 $dest"
+if [[ "$mode" != --design-only && -e "$dest" ]]; then
+  plist="$dest/Contents/Info.plist"
+  [[ $(plutil -extract CFBundleIdentifier raw "$plist") == com.stablyai.orca.dev.personal-stable ]] || die '同名目标不是 Personal Stable，已停止。'
+  installed=$(plutil -extract CFBundleVersion raw "$plist")
+  if [[ "$installed" == "$version" ]]; then
+    verify_app "$dest" "$version"
+    print "已安装最新版（与当前安装包一致）：$version"
+    exit 0
+  fi
+  build_time(){
+    [[ "$1" =~ '^[0-9.]+-local\.([0-9]+)\.[0-9a-f]+$' ]] || die "无法判断构建时间：$1"
+    print "$match[1]"
+  }
+  old_time=$(build_time "$installed")
+  new_time=$(build_time "$version")
+  if (( old_time >= new_time )); then
+    print "本机版本 $installed 不早于安装包，已跳过安装。"
+    exit 0
+  fi
+  print "发现更新：$installed → $version"
+fi
 stage=''
 cleanup(){
   if [[ -n "$stage" && -d "$stage" ]]; then
@@ -60,12 +75,9 @@ trap 'exit 143' TERM
 if [[ "$mode" != --design-only ]]; then
   check_closed
   mkdir -p "${dest:h}"
-  if [[ -e "$dest" ]]; then
-    [[ $(plutil -extract CFBundleIdentifier raw "$dest/Contents/Info.plist") == com.stablyai.orca.dev.personal-stable ]] || die '同名目标不是 Personal Stable，已停止。'
-  fi
   stage=$(mktemp -d "${dest:h}/.orca-stable.XXXXXXXX")
   ditto "$source_app" "$stage/$name"
-  verify_app "$stage/$name"
+  verify_app "$stage/$name" "$version"
   check_closed
   if [[ -e "$dest" ]]; then
     mv "$dest" "$stage/previous.app"
@@ -78,7 +90,7 @@ if [[ "$mode" != --design-only ]]; then
     ln -s "$dest" "$shortcut" || print -u2 '桌面快捷方式创建失败，应用已安装。'
   fi
 fi
-verify_app "$dest"
+verify_app "$dest" "$version"
 [[ "$mode" != --app-only ]] || exit 0
 node="$dest/Contents/Helpers/Orca Agents.app/Contents/MacOS/Orca Agents"
 cli="$dest/Contents/Resources/bin/orca"

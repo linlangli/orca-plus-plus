@@ -5,25 +5,22 @@ root=${0:A:h:h}
 release="$root/releases"
 die(){ print -u2 -- "$*"; exit 1; }
 mode=install
-source_mode=auto
+build=0
 for option in "$@"; do
   case "$option" in
     --check|--app-only|--design-only|--dmg)
       [[ "$mode" == install ]] || die '安装模式只能选择一种。'
       mode=$option ;;
-    --build|--update)
-      [[ "$source_mode" == auto ]] || die '--build 与 --update 只能选择一个。'
-      source_mode=$option ;;
+    --build) build=1 ;;
     --help|-h)
       cat <<'HELP'
-bin/install-personal-stable [--check | --app-only | --design-only | --dmg] [--build | --update]
-默认校验并安装本机架构的随附镜像，缺少镜像时使用本地 personal/stable 编译。
+bin/install-personal-stable [--check | --app-only | --design-only | --dmg] [--build]
+默认检查并安装 personal/stable 最新版，离线安装包仅比较随附版本。
 --check        只检查环境和安装包
 --app-only     仅安装主程序
 --design-only  为相同版本的应用补装 Design
 --dmg          仅生成 DMG 和 SHA-256，不安装
 --build        强制从本地源码编译
---update       仅快进 personal/stable 后编译
 HELP
       exit 0 ;;
     *) die "未知参数：$option，使用 --help 查看用法。" ;;
@@ -36,8 +33,53 @@ case $(uname -m) in
   *) die '不支持的 CPU 架构。' ;;
 esac
 pointer="$release/latest-$arch.txt"
-if [[ "$mode" == --dmg || "$source_mode" != auto || ! -f "$pointer" ]]; then
-  "$root/bin/personal-stable/build.zsh" "$mode" "$source_mode"
+cd "$root"
+if [[ "$build" == 0 && ( "$mode" == install || "$mode" == --app-only ) && -e .git ]]; then
+  source "$root/bin/personal-stable/stable-app.zsh"
+  branch=personal/stable
+  [[ $(git branch --show-current) == "$branch" ]] || die "请在 $branch 分支运行安装脚本。"
+  print "正在检查 origin/$branch 更新…"
+  head=$(git rev-parse HEAD)
+  online=0
+  if GIT_TERMINAL_PROMPT=0 git fetch --quiet --no-tags origin "refs/heads/$branch"; then
+    target=$(git rev-parse FETCH_HEAD)
+    if [[ "$head" != "$target" ]]; then
+      git merge-base --is-ancestor "$head" "$target" || die '本地分支领先或已分叉，已停止自动更新，未覆盖本地提交。'
+      [[ -z $(git status --porcelain) ]] || die '发现更新，工作树有未提交内容，已停止。'
+      git merge --ff-only "$target"
+      exec "$root/bin/install-personal-stable" "$@"
+    fi
+    online=1
+    message='已安装最新版'
+  else
+    print -u2 '无法检查远端更新，仅比较本地 personal/stable 版本。'
+    message='已安装本地版本，远端状态未知'
+  fi
+  commit=$(git rev-parse --short=12 HEAD)
+  metadata="$dest/Contents/Resources/orca-local-build.json"
+  if [[ -f "$metadata" && ! -L "$dest" ]] &&
+     [[ $(plutil -extract commit raw "$metadata") == "$commit" && $(plutil -extract architecture raw "$metadata") == "$arch" ]]; then
+    version=$(plutil -extract version raw "$metadata")
+    verify_app "$dest" "$version"
+    check_codex "$dest" || print -u2 'Codex 账户、模型和登录可能不可用。'
+    print "$message：$version"
+    exit 0
+  fi
+  if [[ -e "$dest" ]]; then
+    (( online )) || die '无法确认更新，保留已安装的应用。'
+    print "检测到不同版本，准备安装 $commit。"
+  else
+    print '未检测到 Orca Personal Stable，准备首次安装。'
+  fi
+  if [[ -f "$pointer" ]]; then
+    cached=$(<"$pointer")
+    if [[ "$cached" != *."$commit"-* || ! -f "$release/$cached" || ! -f "$release/$cached.sha256" ]]; then
+      build=1
+    fi
+  fi
+fi
+if [[ "$mode" == --dmg || "$build" == 1 || ! -f "$pointer" ]]; then
+  "$root/bin/personal-stable/build.zsh" "$mode"
   if [[ "$mode" == --check || "$mode" == --dmg ]]; then exit 0; fi
 fi
 [[ -f "$pointer" ]] || die "找不到 $pointer"
@@ -63,4 +105,4 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mount" "$release/$name"
 [[ -f "$mount/安装 Orca.command" ]] || die '镜像内缺少安装脚本。'
-/bin/zsh "$mount/安装 Orca.command" "$mode"
+/bin/zsh "$root/bin/personal-stable/install-bundle.zsh" "$mode" "$mount"

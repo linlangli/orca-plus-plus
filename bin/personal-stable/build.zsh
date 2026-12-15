@@ -3,7 +3,6 @@ set -eu
 setopt pipefail
 root=${0:A:h:h:h}
 mode=$1
-source_mode=$2
 die(){ print -u2 -- "$*"; exit 1; }
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 cd "$root"
@@ -37,14 +36,6 @@ export PATH="$root/.tools/node_modules/.bin:$PATH"
 if [[ "$mode" == --check ]]; then
   print '源码预检完成。首次构建需要联网安装锁定版本的依赖。'
   exit 0
-fi
-if [[ "$source_mode" == --update ]]; then
-  git fetch origin refs/heads/personal/stable
-  git merge-base --is-ancestor HEAD FETCH_HEAD || die '本地分支与远端不一致，已停止，未覆盖本地提交。'
-  if [[ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]]; then
-    git merge --ff-only FETCH_HEAD
-    exec "$root/bin/personal-stable/build.zsh" "$mode" --build
-  fi
 fi
 if [[ ! -x "$root/.tools/node_modules/.bin/pnpm" || ! -x "$root/.tools/node_modules/.bin/bun" ]] ||
    [[ "$(pnpm --version 2>/dev/null)" != 12.18.0 || "$(bun --version 2>/dev/null)" != 1.4.4 ]]; then
