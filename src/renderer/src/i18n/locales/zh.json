@@ -4,8 +4,7 @@
     "system": "系统默认账号",
     "title": "当前对话的 Codex 账号",
     "next": "当前任务结束后将使用新账号。",
-    "failed": "无法切换当前对话的 Codex 账号。",
-    "follow": "跟随全局账号"
+    "failed": "无法切换当前对话的 Codex 账号。"
   },
   "agentLaunch": {
     "connectSsh": "连接到此工作区的 SSH 主机，然后重试",

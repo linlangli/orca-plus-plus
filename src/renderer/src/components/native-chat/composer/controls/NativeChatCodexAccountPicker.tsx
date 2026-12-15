@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,29 @@ import { useTranslate } from '@/i18n/use-translate'
 import { getCodexAccountDisplayLabel } from '../../../../../../shared/agent-accounts/codex-account-display-label'
 import { getManagedAccountDisplayName } from '../../../../../../shared/agent-accounts/managed-account-display-names'
 import { openNativeChatAccountUsageModal } from '../../usage/native-chat-account-usage-modal'
+
+function SystemCodexAccountLabel(): React.JSX.Element {
+  const t = useTranslate()
+  const [label, setLabel] = useState<string>()
+  useEffect(() => {
+    let disposed = false
+    void window.api.codexAccounts
+      .list()
+      .then(({ systemDefault }) => {
+        if (!disposed && systemDefault?.email) {
+          const { email, workspaceLabel } = systemDefault
+          setLabel(getCodexAccountDisplayLabel({ id: 'system', email, workspaceLabel }, []))
+        }
+      })
+      .catch(() => {
+        // Keep the system default selectable when its identity is unavailable.
+      })
+    return () => {
+      disposed = true
+    }
+  }, [])
+  return <>{label ?? t('chatAccount.system', 'System default')}</>
+}
 
 export function NativeChatCodexAccountPicker({
   sessionId,
@@ -46,7 +69,8 @@ export function NativeChatCodexAccountPicker({
   }
   const active =
     settings.activeCodexManagedAccountIdsByRuntime?.host ?? settings.activeCodexManagedAccountId
-  const current = accounts.find((a) => a.id === (pinned ?? active))
+  const globalAccount = accounts.find((a) => a.id === active)
+  const current = pinned ? accounts.find((a) => a.id === pinned) : globalAccount
   const label = current
     ? getCodexAccountDisplayLabel(current, accounts)
     : pinned
@@ -91,15 +115,26 @@ export function NativeChatCodexAccountPicker({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side="top" className="max-w-sm">
         <DropdownMenuLabel>{title}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={pinned ?? ''} onValueChange={(id) => void change(id)}>
+        <DropdownMenuRadioGroup
+          value={pinned === globalAccount?.id ? '' : (pinned ?? '')}
+          onValueChange={(id) => void change(id)}
+        >
           <DropdownMenuRadioItem value="">
-            {t('chatAccount.follow', 'Follow global selection')}
+            <span className="truncate">
+              {globalAccount ? (
+                getCodexAccountDisplayLabel(globalAccount, accounts)
+              ) : (
+                <SystemCodexAccountLabel />
+              )}
+            </span>
           </DropdownMenuRadioItem>
-          {accounts.map((account) => (
-            <DropdownMenuRadioItem key={account.id} value={account.id}>
-              <span className="truncate">{getCodexAccountDisplayLabel(account, accounts)}</span>
-            </DropdownMenuRadioItem>
-          ))}
+          {accounts
+            .filter((account) => account !== globalAccount)
+            .map((account) => (
+              <DropdownMenuRadioItem key={account.id} value={account.id}>
+                <span className="truncate">{getCodexAccountDisplayLabel(account, accounts)}</span>
+              </DropdownMenuRadioItem>
+            ))}
         </DropdownMenuRadioGroup>
         {usage && (
           <>

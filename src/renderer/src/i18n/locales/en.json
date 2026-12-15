@@ -4,8 +4,7 @@
     "system": "System default",
     "title": "Codex account for this chat",
     "next": "The new account will be used after the current work finishes.",
-    "failed": "Could not switch this chat’s Codex account.",
-    "follow": "Follow global selection"
+    "failed": "Could not switch this chat’s Codex account."
   },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
