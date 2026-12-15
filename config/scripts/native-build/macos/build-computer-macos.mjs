@@ -43,6 +43,7 @@ function assertPackageMatchesDeploymentTarget() {
 }
 
 function buildUniversalBinary() {
+  const scratch = process.env.ORCA_COMPUTER_SWIFT_SCRATCH || path.join(packagePath, '.build')
   const builtBinaries = universalTriples.map((triple) => {
     // SwiftPM 6.4+ swiftbuild default skips the .build/<triple>/release layout lipo reads (#21145)
     run('swift', [
@@ -51,12 +52,14 @@ function buildUniversalBinary() {
       'release',
       '--package-path',
       packagePath,
+      '--scratch-path',
+      scratch,
       '--triple',
       triple,
       '--build-system',
       'native'
     ])
-    return path.join(packagePath, '.build', triple, 'release', 'orca-computer-use-macos')
+    return path.join(scratch, triple, 'release', 'orca-computer-use-macos')
   })
   // Replace SwiftPM's .build/release symlink with a real directory so CI caches archive the universal outputs.
   rmSync(path.dirname(binaryPath), { recursive: true, force: true })

@@ -49,7 +49,8 @@ stage=$(mktemp -d "${TMPDIR:-/tmp}/orca-build.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 pnpm install --frozen-lockfile
 (cd mobile && pnpm install --frozen-lockfile)
-pnpm run build:release
+# Swift 预编译模块记录绝对路径，安装时隔离从旧工作树带来的缓存。
+ORCA_COMPUTER_SWIFT_SCRATCH="$stage/swift" pnpm run build:release
 pnpm run ensure:electron-runtime
 cat > "$stage/package.cjs" <<'JS'
 const config=require(process.cwd()+'/config/electron-builder.config.cjs')
