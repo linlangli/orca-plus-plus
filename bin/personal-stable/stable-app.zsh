@@ -24,10 +24,42 @@ if (result.status !== 0) {
 console.log(result.stdout.trim())
 JS
 }
+check_codex_rtk(){
+  local hook="$1/hooks/rtk-rewrite.sh"
+  [[ -f "$hook" && ! -L "$hook" && ! "$hook" -ef "$HOME/.claude/hooks/rtk-rewrite.sh" ]] || return 0
+  "$runtime" - "$hook" "$mode" <<'JS'
+const fs = require('node:fs')
+const { createHash } = require('node:crypto')
+const [file, mode] = process.argv.slice(2)
+const original = fs.readFileSync(file, 'utf8')
+// Only patch the stock RTK v3 hook that sends updatedInput without allow on ask.
+if (createHash('sha256').update(original).digest('hex') !==
+    'ef0d630994fd7ef5f2b84fb66cd6249c493bb8736bcacd4734d7c798125018fb') process.exit(0)
+if (mode === '--check') {
+  console.warn('发现不兼容的 Codex RTK 钩子，运行安装脚本时会自动备份并修复：', file)
+  process.exit(0)
+}
+const fixed = original.replace(/  # Ask: rewrite.*?\nelse\n/s, '  exit 0\nelse\n')
+if (fixed === original) throw Error('未找到 RTK 的确认分支，取消替换')
+const dir = fs.mkdtempSync(file + '.backup-')
+const backup = dir + '/original'
+const temp = dir + '/patched'
+fs.copyFileSync(file, backup)
+fs.writeFileSync(temp, fixed, { flag: 'wx', mode: fs.statSync(backup).mode & 0o777 })
+require('node:child_process').execFileSync('/bin/bash', ['-n', temp])
+if (fs.readFileSync(file, 'utf8') !== original) throw Error('RTK 钩子已改变，取消替换')
+fs.renameSync(temp, file)
+console.log('已修复 Codex RTK 钩子，原文件备份：', backup)
+JS
+}
 check_codex(){
   local runtime="$1/Contents/Helpers/Orca Agents.app/Contents/MacOS/Orca Agents"
   local -x PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin"
   local cli node_bin detail node_error brew_bin library
+  check_codex_rtk "$HOME/.codex" || print -u2 '无法检查或修复默认 Codex RTK 钩子。'
+  if [[ -n "${CODEX_HOME:-}" && "$CODEX_HOME" == /* && ! "$CODEX_HOME" -ef "$HOME/.codex" ]]; then
+    check_codex_rtk "$CODEX_HOME" || print -u2 '无法检查或修复自定义 Codex RTK 钩子。'
+  fi
   cli=$(whence -p codex) || {
     print '未找到外部 Codex CLI。需要 Codex 时可在 Orca 内安装，或安装后重新运行 --check。'
     return 0
