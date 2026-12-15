@@ -1,3 +1,5 @@
+import type { RuntimeFileReadArgs } from '@/runtime/files/runtime-file-client-types'
+import { hasDefaultBytesEditor } from '@/store/plugins/file-editors/plugin-custom-editors'
 import type { FileContent, InFlightContentRead } from './editor-panel-content-types'
 import type { EditorPanelContentLoadOptions } from '../external-changes/useEditorPanelExternalContentEvents'
 
@@ -29,4 +31,25 @@ export function readEditorPanelFileContent(
     })
   }
   return pending.promise
+}
+
+export function withEditorByteSource(
+  result: FileContent,
+  readArgs: RuntimeFileReadArgs,
+  textDraft: string | undefined
+): FileContent {
+  // An empty plugin document has no binary signature until the first save.
+  if (
+    !result.isBinary &&
+    (result.content !== '' ||
+      result.csvPreview ||
+      textDraft !== undefined ||
+      !hasDefaultBytesEditor(readArgs.filePath))
+  ) {
+    return result
+  }
+  const byteSource = result.terminalArtifactGrantId
+    ? { ...readArgs, terminalArtifactGrantId: result.terminalArtifactGrantId }
+    : readArgs
+  return { ...result, isBinary: true, byteSource }
 }

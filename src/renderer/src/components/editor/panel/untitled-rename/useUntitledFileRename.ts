@@ -8,6 +8,7 @@ import { runtimePathExists } from '@/runtime/files/metadata/runtime-file-metadat
 import { executeOpenEditorPathMove } from '@/lib/editor/file-operations/execute-open-editor-path-move'
 import { acquireEditorFileOperation } from '@/lib/editor/file-operations/editor-file-operation-owner'
 import { requestEditorFileSave, requestEditorSaveQuiesce } from '../../autosave/editor-autosave'
+import { hasEditorBytesDraft } from '../../save/bytes/editor-bytes-documents'
 import { getUntitledFileRoot } from './untitled-file-rename-path'
 
 type UseUntitledFileRenameParams = {
@@ -67,9 +68,12 @@ export function useUntitledFileRename({
         await requestEditorSaveQuiesce({ fileId: renameDialogFile.id })
         acquisition.assertCurrent()
         const draft = useAppStore.getState().editorDrafts[renameDialogFile.id]
-        if (draft !== undefined) {
+        if (draft !== undefined || hasEditorBytesDraft(renameDialogFile.id)) {
           try {
-            await requestEditorFileSave({ fileId: renameDialogFile.id, fallbackContent: draft })
+            await requestEditorFileSave({
+              fileId: renameDialogFile.id,
+              fallbackContent: draft ?? ''
+            })
           } catch {
             setRenameError(
               translate(

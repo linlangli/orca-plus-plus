@@ -10,6 +10,7 @@ import {
   installedPluginDisplayNames,
   isLivePlugin,
   keyedPluginContribution,
+  usePluginPanelsStore,
   usePluginListDerived
 } from '../catalog/plugin-contribution-catalog'
 import { usePluginFramesIsolated } from '../frames/plugin-frame-isolation'
@@ -80,6 +81,14 @@ export function resolveCustomEditorChoice(
   }
   const picked = choice ? editors.find((editor) => editor.key === choice) : undefined
   return picked ?? editors.find((editor) => editor.priority === 'default') ?? null
+}
+
+export function hasDefaultBytesEditor(filePath: string): boolean {
+  const editors = collectActivePluginCustomEditors(usePluginPanelsStore.getState().plugins)
+  return (
+    resolveCustomEditorChoice(customEditorsForFile(filePath, editors), undefined)?.contentKind ===
+    'bytes'
+  )
 }
 
 type CustomEditorViewState = {
