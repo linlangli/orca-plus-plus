@@ -52,10 +52,70 @@ fs.renameSync(temp, file)
 console.log('已修复 Codex RTK 钩子，原文件备份：', backup)
 JS
 }
+check_codex_agents(){
+  local app="$1" homes=("$HOME/.codex" "$profile/codex-runtime-home/home")
+  if [[ "${CODEX_HOME:-}" == /* ]]; then homes+=("$CODEX_HOME"); fi
+  homes+=("$profile"/codex-accounts/*/home(N/))
+  "$runtime" - "$app/Contents/Resources/node_modules/smol-toml" "$mode" "${homes[@]}" <<'JS'
+const fs = require('node:fs')
+const path = require('node:path')
+const { isDeepStrictEqual } = require('node:util')
+const [modulePath, mode, ...homes] = process.argv.slice(2)
+const { parse } = require(modulePath)
+const seen = new Set()
+function migrate(home) {
+  const target = path.join(home, 'config.toml')
+  if (!fs.existsSync(target)) return
+  const file = fs.realpathSync(target)
+  if (seen.has(file) || !fs.statSync(file).isFile()) return
+  seen.add(file)
+  const original = fs.readFileSync(file, 'utf8')
+  const expected = parse(original)
+  const enabled = expected.features?.multi_agent
+  if (typeof enabled !== 'boolean') return
+  const newline = original.includes('\r\n') ? '\r\n' : '\n'
+  let section = ''
+  const lines = original.split(newline).filter(line => {
+    if (/^\s*\[/.test(line)) section = line.split('#')[0].trim()
+    return !(section === '[features]' && /^\s*multi_agent\s*=\s*(true|false)\s*(#.*)?$/.test(line)) &&
+      !(section === '' && /^\s*features\.multi_agent\s*=\s*(true|false)\s*(#.*)?$/.test(line))
+  })
+  delete expected.features.multi_agent
+  if (!Object.keys(expected.features).length && !lines.some(l => /^\s*\[features\]/.test(l))) delete expected.features
+  expected.agents ??= Object.create(null)
+  if (expected.agents.enabled === undefined) {
+    expected.agents.enabled = enabled
+    const index = lines.findIndex(line => /^\s*\[agents\]\s*(#.*)?$/.test(line))
+    if (index === -1) lines.push('[agents]', 'enabled = ' + enabled, '')
+    else lines.splice(index + 1, 0, 'enabled = ' + enabled)
+  }
+  const fixed = lines.join(newline)
+  if (!isDeepStrictEqual(parse(fixed), expected)) throw Error('无法安全迁移配置')
+  if (mode === '--check') {
+    console.warn('安装时将备份并迁移 Codex 的 multi_agent 设置：', file)
+    return
+  }
+  const dir = fs.mkdtempSync(file + '.backup-')
+  const backup = path.join(dir, 'original')
+  const temp = path.join(dir, 'patched')
+  fs.writeFileSync(backup, original, { flag: 'wx', mode: 0o600 })
+  fs.writeFileSync(temp, fixed, { flag: 'wx', mode: fs.statSync(file).mode & 0o777 })
+  if (fs.readFileSync(file, 'utf8') !== original) throw Error('配置已改变，取消替换')
+  fs.renameSync(temp, file)
+  console.log('已迁移 Codex 多智能体设置，原文件备份：', backup)
+}
+for (const home of homes) {
+  try { migrate(home) } catch {
+    console.warn('未修改 Codex 配置，请检查文件权限或 TOML 格式：', path.join(home, 'config.toml'))
+  }
+}
+JS
+}
 check_codex(){
   local runtime="$1/Contents/Helpers/Orca Agents.app/Contents/MacOS/Orca Agents"
   local -x PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin"
   local cli node_bin detail node_error brew_bin library
+  check_codex_agents "$1" || print -u2 '无法检查 Codex 多智能体设置。'
   check_codex_rtk "$HOME/.codex" || print -u2 '无法检查或修复默认 Codex RTK 钩子。'
   if [[ -n "${CODEX_HOME:-}" && "$CODEX_HOME" == /* && ! "$CODEX_HOME" -ef "$HOME/.codex" ]]; then
     check_codex_rtk "$CODEX_HOME" || print -u2 '无法检查或修复自定义 Codex RTK 钩子。'
