@@ -98,11 +98,21 @@ cleanup(){
   if [[ -f "$mount/安装 Orca.command" ]] || mount | grep -F " on $mount " >/dev/null; then
     hdiutil detach -quiet "$mount" || { print -u2 "请手动推出 $mount"; return; }
   fi
+  rm -f "$work/$name"
   rmdir "$mount" "$work" 2>/dev/null || rmdir "$work" 2>/dev/null || true
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mount" "$release/$name"
+attach_installer(){
+  hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mount" "$1" >/dev/null
+}
+if ! error=$(attach_installer "$release/$name" 2>&1); then
+  print -ru2 -- "安装包挂载失败：$error"
+  print '镜像可能已打开，正在用临时副本重试…'
+  /bin/cp -c "$release/$name" "$work/$name" || die '无法复制安装包，请推出已挂载的镜像后重试。'
+  [[ "$expected" == "$(cd "$work" && shasum -a 256 "$name")" ]] || die '安装包副本校验失败。'
+  attach_installer "$work/$name" || die '无法挂载安装包，请推出已挂载的镜像后重试。'
+fi
 [[ -f "$mount/安装 Orca.command" ]] || die '镜像内缺少安装脚本。'
 /bin/zsh "$root/bin/personal-stable/install-bundle.zsh" "$mode" "$mount"
