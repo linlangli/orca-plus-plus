@@ -28,7 +28,8 @@ strong {
   padding-right: 12px;
 }
 button,
-input {
+input,
+select {
   background: transparent;
   color: inherit;
   font: inherit;
@@ -87,7 +88,8 @@ label {
   display: block;
   min-width: 0;
 }
-input {
+input,
+select {
   width: 100%;
   color: var(--orca-foreground);
   background: var(--orca-muted);

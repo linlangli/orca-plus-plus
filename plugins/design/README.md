@@ -40,6 +40,6 @@ The verifier uses three hidden 960 × 640 Electron processes at scale 1, Orca's 
 
 ## Portability
 
-Share the saved .orcadesign file to continue editing. Version 1 is a ZIP with document.json and embedded PNGs under assets/. The supported subset is a single page with nested frames, rectangles, ellipses and Inter text. The scene limit is 2,000 layers, 32 levels and 900 KB of node JSON. New edits allow 15 MB of images. View state, undo history and link credentials stay out of the file. PNG and SVG export the page.
+Share the saved .orcadesign file to continue editing. Version 1 is a ZIP with document.json and embedded PNGs under assets/. The supported subset is a single page with nested frames, rectangles, ellipses and editable Inter or PingFang SC text. The canvas and exports use temporary system-rendered previews for PingFang SC, with bundled Noto Sans SC as fallback. The document retains the original text and font. The scene limit is 5,000 layers, 32 levels, 2 MB of document JSON and 16 MB total uncompressed. New edits allow 15 MB of images. View state, undo history and link credentials stay out of the file. PNG and SVG export the page.
 
 The agent bridge uses local Unix sockets or Windows named pipes. Remote agent transport, mobile editing and concurrent multi-user merging are outside this release.

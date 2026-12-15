@@ -36,7 +36,7 @@ server.registerTool(
   'design_apply',
   {
     description:
-      'Draw in visible batches. Create with {id,type:FRAME|RECTANGLE|ELLIPSE|TEXT,parent?,props:{name,x,y,width,height,fill:"#rrggbb",cornerRadius,text,fontSize,fontWeight}}. Coordinates relative to parent FRAME. Update with {id,props}, remove subtree with {id,remove:true}.',
+      'Draw in visible batches. Create with {id,type:FRAME|RECTANGLE|ELLIPSE|TEXT,parent?,props:{name,x,y,width,height,fill:"#rrggbb",cornerRadius,text,fontFamily:"Inter"|"PingFang SC",fontSize,fontWeight}}. Coordinates relative to parent FRAME. Update with {id,props}, remove subtree with {id,remove:true}.',
     inputSchema: { key, operations: z.array(z.record(z.string(), z.unknown())).min(1).max(100) }
   },
   forward

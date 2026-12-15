@@ -5,8 +5,8 @@ import chineseFontUrl from '@expo-google-fonts/noto-sans-sc/400Regular/NotoSansS
 import { pngFormat, svgFormat } from '@open-pencil/core/io'
 import { SceneGraph } from '@open-pencil/scene-graph'
 import { useCanvas as attachCanvas } from '@open-pencil/vue/canvas/surface'
-import { createApp, reactive, ref, shallowRef, h } from 'vue'
-import { apply, decode, encode, hexColor, types } from './scene.js'
+import { computed, createApp, reactive, ref, shallowRef, h } from 'vue'
+import { apply, decode, encode, fontFamilies, hexColor, types } from './scene.js'
 import css from './studio.css?inline'
 
 document.head.appendChild(document.createElement('style')).textContent = css
@@ -59,6 +59,45 @@ async function loadChineseFont() {
   await fontManager.markLoaded('Noto Sans SC', 'Regular', await response.arrayBuffer())
   fontManager.setCJKFallbackFamily('Noto Sans SC')
 }
+// The isolated frame can draw system fonts but cannot read their files into CanvasKit.
+const hasPingFang = await new FontFace('OrcaPingFang', 'local("PingFangSC-Regular")').load().then(
+  () => true,
+  () => false
+)
+const previews = new WeakMap()
+const surface = document.createElement('canvas')
+function pingFangPreview(p) {
+  if (previews.has(p)) {
+    return previews.get(p)
+  }
+  const scale = 2
+  const ctx = surface.getContext('2d')
+  const font = `${p.fontWeight} ${p.fontSize}px "PingFang SC"`
+  ctx.font = font
+  const lines = p.text.split(/\r?\n/)
+  const width = Math.ceil(Math.max(1, ...lines.map((line) => ctx.measureText(line).width)))
+  const lineHeight = Math.ceil(p.fontSize * 1.4)
+  const height = lineHeight * lines.length
+  if (width > 4096 || height > 4096 || width * height > 1000000) {
+    return null
+  }
+  surface.width = width * scale
+  surface.height = height * scale
+  ctx.scale(scale, scale)
+  ctx.font = font
+  ctx.fillStyle = hexColor(p.fills[0].color)
+  ctx.globalAlpha = p.fills[0].color.a
+  ctx.textBaseline = 'middle'
+  lines.forEach((line, i) => ctx.fillText(line, 0, (i + 0.5) * lineHeight))
+  const preview = {
+    width,
+    height,
+    imageHash: crypto.randomUUID(),
+    bytes: Uint8Array.fromBase64(surface.toDataURL().split(',')[1])
+  }
+  previews.set(p, preview)
+  return preview
+}
 async function paint(next, center = false) {
   drag = null
   for (const id of page.childIds.slice()) {
@@ -68,28 +107,47 @@ async function paint(next, center = false) {
   for (const [hash, bytes] of next.images) {
     graph.images.set(hash, bytes)
   }
+  let needsChineseFont = false
+  const texts = []
+  let pixels = 16000000
   for (const n of next.nodes) {
-    graph.createNodeWithId(n.id, n.type, n.parent ?? page.id, structuredClone(n.props))
+    const props = structuredClone(n.props)
+    let type = n.type
+    if (type === 'TEXT' && props.fontFamily === 'PingFang SC') {
+      const preview =
+        hasPingFang && pixels > 0 && props.fills[0].type === 'SOLID' && pingFangPreview(n.props)
+      if (preview) {
+        const { width, height, bytes, imageHash } = preview
+        pixels -= width * height * 4
+        graph.images.set(imageHash, bytes)
+        type = 'RECTANGLE'
+        Object.assign(props, { width, height })
+        Object.assign(props.fills[0], { type: 'IMAGE', imageHash, imageScaleMode: 'FILL' })
+      } else {
+        props.fontFamily = 'Noto Sans SC'
+      }
+    }
+    if (type === 'TEXT') {
+      texts.push(n.id)
+      needsChineseFont ||=
+        props.fontFamily === 'Noto Sans SC' ||
+        /[\p{scx=Han}\u3000-\u303f\uff00-\uffef]/u.test(props.text)
+    }
+    graph.createNodeWithId(n.id, type, n.parent ?? page.id, props)
   }
   scene.value = next
   select(next.nodes.some((n) => n.id === selected.value) ? selected.value : null)
   if (center) {
     fit()
   }
-  if (
-    next.nodes.some(
-      (n) => n.type === 'TEXT' && /[\p{scx=Han}\u3000-\u303f\uff00-\uffef]/u.test(n.props.text)
-    )
-  ) {
+  if (needsChineseFont) {
     chineseFont ??= loadChineseFont().catch((error) => {
       chineseFont = null
       throw error
     })
     await chineseFont
   }
-  return editor
-    .loadFontsForNodes(next.nodes.filter((n) => n.type === 'TEXT').map((n) => n.id))
-    .then(() => editor.requestRender())
+  return editor.loadFontsForNodes(texts).then(() => editor.requestRender())
 }
 session.onReplace((next) => {
   past.value = []
@@ -276,20 +334,26 @@ function inspector(node) {
     const value = name === 'fill' ? hexColor(p.fills[0].color) : p[name]
     return h('label', [
       label,
-      h('input', {
-        key: id + name,
-        type,
-        value,
-        disabled: session.readOnly,
-        onChange: (e) => {
-          const input = e.target
-          const v = type === 'number' ? input.valueAsNumber : input.value
-          change([{ id, props: { [name]: v } }]).catch((err) => {
-            input.value = value
-            fail(err)
-          })
-        }
-      })
+      h(
+        type === 'select' ? 'select' : 'input',
+        {
+          key: id + name,
+          type: type === 'select' ? undefined : type,
+          value,
+          disabled: session.readOnly,
+          onChange: (e) => {
+            const input = e.target
+            const v = type === 'number' ? input.valueAsNumber : input.value
+            change([{ id, props: { [name]: v } }]).catch((err) => {
+              input.value = value
+              fail(err)
+            })
+          }
+        },
+        type === 'select'
+          ? fontFamilies.map((family) => h('option', { value: family }, family))
+          : undefined
+      )
     ])
   }
   return [
@@ -299,6 +363,7 @@ function inspector(node) {
     node.type === 'TEXT'
       ? [
           field('text', t('文字', 'Text'), 'text'),
+          field('fontFamily', t('字体', 'Font'), 'select'),
           field('fontSize', t('字号', 'Size')),
           field('fontWeight', t('字重', 'Weight'))
         ]
@@ -306,20 +371,19 @@ function inspector(node) {
     button(t('删除图层', 'Delete layer'), () => edit([{ id, remove: true }]), session.readOnly)
   ]
 }
+const children = computed(() => Map.groupBy(scene.value.nodes, (node) => node.parent))
 function layers(parent = null) {
-  return scene.value.nodes
-    .filter((n) => n.parent === parent)
-    .map((n) =>
-      h('div', { key: n.id }, [
-        button(
-          `${{ FRAME: '▣', RECTANGLE: '□', ELLIPSE: '○', TEXT: 'T' }[n.type]}   ${n.props.name}`,
-          () => select(n.id),
-          false,
-          selected.value === n.id
-        ),
-        n.type === 'FRAME' ? h('article', layers(n.id)) : null
-      ])
-    )
+  return (children.value.get(parent) ?? []).map((n) =>
+    h('div', { key: n.id }, [
+      button(
+        `${{ FRAME: '▣', RECTANGLE: '□', ELLIPSE: '○', TEXT: 'T' }[n.type]}   ${n.props.name}`,
+        () => select(n.id),
+        false,
+        selected.value === n.id
+      ),
+      n.type === 'FRAME' ? h('article', layers(n.id)) : null
+    ])
+  )
 }
 createApp({
   setup() {

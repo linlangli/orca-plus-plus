@@ -1,5 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 
+export const fontFamilies = ['Inter', 'PingFang SC']
 export const types = ['FRAME', 'RECTANGLE', 'ELLIPSE', 'TEXT']
 const fields = new Set([
   'name',
@@ -42,7 +43,7 @@ export function hexColor({ r, g, b }) {
 }
 function validate(scene) {
   const ids = new Map()
-  check(scene.nodes.length <= 2000)
+  check(scene.nodes.length <= 5000)
   for (const { id, parent, type, props: p } of scene.nodes) {
     check(
       typeof id === 'string' &&
@@ -65,7 +66,7 @@ function validate(scene) {
       check(
         typeof p.text === 'string' &&
           p.text.length <= 8192 &&
-          p.fontFamily === 'Inter' &&
+          fontFamilies.includes(p.fontFamily) &&
           p.textAutoResize === 'WIDTH_AND_HEIGHT'
       )
       number(p.fontWeight, 100, 900)
@@ -82,7 +83,13 @@ function validate(scene) {
     }
     number(f.opacity, 0, 1)
   }
-  check(strToU8(JSON.stringify(scene.nodes)).length <= 900000)
+  const size = strToU8(JSON.stringify({ version: 1, nodes: scene.nodes })).length
+  check(size <= 2000000)
+  let remaining = 16000000 - size
+  for (const bytes of scene.images.values()) {
+    remaining -= bytes.length
+  }
+  check(remaining >= 0)
   return scene
 }
 function addAsset(images, key, bytes) {
