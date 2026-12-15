@@ -167,6 +167,8 @@ ci-shards/
 # Orca++ local distribution, tools and migration state
 /releases/
 /.logs/
+/.codegraph/
+/.codex/config.toml
 /.migration-backup*/
 /.orca-preparing/
 /.tools/*
@@ -183,3 +185,4 @@ ci-shards/
 *.mobileprovision
 
 !/docs/本地开发.md
+!/docs/更新日志.md

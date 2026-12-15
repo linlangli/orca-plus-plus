@@ -10,9 +10,9 @@ cd "$HOME/Project/Orca"
 ./bin/install-personal-stable
 ```
 
-首次从 Git 克隆后会在本机编译。安装前请退出已有的 Personal Stable。用 `./bin/install-personal-stable --update` 快进更新并重新安装，用 `--dmg` 生成本地镜像。构建产物不进入 Git。
+首次安装和后续更新都运行 `./bin/install-personal-stable`。脚本检查 `origin/personal/stable`，有更新时快进本地分支并安装，缺少对应镜像时自动编译。已安装最新版时直接提示并退出。只有替换应用时需要先退出 Personal Stable。用 `--dmg` 生成本地镜像，构建产物不进入 Git。
 
-[安装、构建和分支说明](docs/本地开发.md) · [Orca Design](plugins/design/README.md)
+[更新日志](docs/更新日志.md) · [安装、构建和分支说明](docs/本地开发.md) · [Orca Design](plugins/design/README.md)
 
 ## 上游 Orca 项目说明
 
