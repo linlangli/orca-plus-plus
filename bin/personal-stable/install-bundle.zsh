@@ -105,15 +105,27 @@ for attempt in {1..45}; do
   sleep 1
 done
 (( ready )) || die '应用已安装。等待首次启动完成后，用 --design-only 重试插件安装。'
-if print -r -- "$listing" | "$node" -e 'process.exit(JSON.parse(require("fs").readFileSync(0)).result.plugins.some(p=>p.pluginKey==="local.design-studio")?0:1)'; then
-  print '已检测到 Orca Design，保留现有插件和授权。'
-  exit 0
+existing=$(print -r -- "$listing" | "$node" -e '
+const p=JSON.parse(require("fs").readFileSync(0)).result.plugins.find(p=>p.pluginKey==="local.design-studio")
+if(p) console.log(p.source?.kind==="local-path" ? p.source.reference : "external")')
+if [[ -n "$existing" ]]; then
+  if [[ "$existing" != "$profile"/design-local.????????/plugin || "${existing:A}" != "$existing" || ! -f "${existing:h}/install.json" ]]; then
+    print '保留自行安装的 Orca Design。'
+    exit 0
+  fi
+  bundled=$(plutil -extract version raw "$base/Design/orca-plugin.json")
+  current=$(plutil -extract version raw "$existing/orca-plugin.json")
+  if is-at-least "$bundled" "$current"; then
+    print "已安装 Orca Design $current，跳过更新。"
+    exit 0
+  fi
 fi
 mkdir -p "$profile"
 design=$(mktemp -d "$profile/design-local.XXXXXXXX")
 ditto "$base/Design" "$design/plugin"
+target=${existing:-$design/plugin}
 manifest="$design/plugin/orca-plugin.json"
-"$node" - "$manifest" "$node" "$design/plugin/mcp.cjs" <<'JS'
+"$node" - "$manifest" "$node" "$target/mcp.cjs" <<'JS'
 const fs=require('node:fs')
 const [file,command,mcp]=process.argv.slice(2)
 const data=JSON.parse(fs.readFileSync(file))
@@ -122,6 +134,16 @@ data.contributes.mcpServers=[{name:'orca_design',command,args:[mcp]}]
 fs.writeFileSync(file,JSON.stringify(data,null,2))
 JS
 "$cli" plugin check "$design/plugin" --json > "$design/check.json"
+if [[ -n "$existing" ]]; then
+  mv "$existing" "$design/previous"
+  if mv "$design/plugin" "$existing" && "$cli" plugin update local.design-studio --json > "$design/update.json"; then
+    print "Orca Design 已更新至 $bundled，旧版备份：$design/previous"
+    exit 0
+  fi
+  [[ ! -e "$existing" ]] || mv "$existing" "$design/failed"
+  mv "$design/previous" "$existing"
+  die "Orca Design 更新失败，已恢复原插件目录。请检查 $design/update.json"
+fi
 if ! "$cli" plugin install "$design/plugin" --json > "$design/approval.json" 2>&1; then
   fingerprint=$("$node" - "$design/approval.json" <<'JS'
 const {error}=JSON.parse(require('node:fs').readFileSync(process.argv[2]))
