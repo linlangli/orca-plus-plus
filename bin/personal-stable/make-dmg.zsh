@@ -30,6 +30,7 @@ Orca Personal Stable · macOS 13.5+
 双击「安装 Orca.command」安装主程序和 Orca Design。首次启用插件时请查看权限，信任后按 y。
 使用 Codex 时建议运行安装脚本，它会检查本机 Codex 能否启动。拖入 Applications 会跳过检查。
 安装脚本会备份并修复已知不兼容的 Codex RTK v3 钩子。
+安装脚本会备份 hooks.json 并移除已知会在自动压缩时返回无效 JSON 的旧版 PreCompact 指令。
 安装脚本会备份并迁移 Codex 的旧版 multi_agent 设置，保留已有的 agents.enabled。
 如已拖入应用，仍可在终端执行卷内的「安装 Orca.command」并加 --design-only 补装插件。
 Design 使用应用自带的 Node.js。请勿单独加载镜像中的 Design 目录。

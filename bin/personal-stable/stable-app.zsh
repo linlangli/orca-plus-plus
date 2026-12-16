@@ -52,24 +52,19 @@ fs.renameSync(temp, file)
 console.log('已修复 Codex RTK 钩子，原文件备份：', backup)
 JS
 }
-check_codex_agents(){
+check_codex_settings(){
   local app="$1" homes=("$HOME/.codex" "$profile/codex-runtime-home/home")
   if [[ "${CODEX_HOME:-}" == /* ]]; then homes+=("$CODEX_HOME"); fi
   homes+=("$profile"/codex-accounts/*/home(N/))
   "$runtime" - "$app/Contents/Resources/node_modules/smol-toml" "$mode" "${homes[@]}" <<'JS'
 const fs = require('node:fs')
 const path = require('node:path')
+const { createHash } = require('node:crypto')
 const { isDeepStrictEqual } = require('node:util')
 const [modulePath, mode, ...homes] = process.argv.slice(2)
 const { parse } = require(modulePath)
 const seen = new Set()
-function migrate(home) {
-  const target = path.join(home, 'config.toml')
-  if (!fs.existsSync(target)) return
-  const file = fs.realpathSync(target)
-  if (seen.has(file) || !fs.statSync(file).isFile()) return
-  seen.add(file)
-  const original = fs.readFileSync(file, 'utf8')
+function migrateAgents(original) {
   const expected = parse(original)
   const enabled = expected.features?.multi_agent
   if (typeof enabled !== 'boolean') return
@@ -91,8 +86,45 @@ function migrate(home) {
   }
   const fixed = lines.join(newline)
   if (!isDeepStrictEqual(parse(fixed), expected)) throw Error('无法安全迁移配置')
+  return fixed
+}
+function removeLegacyPreCompact(original) {
+  const data = JSON.parse(original)
+  const groups = data.hooks?.PreCompact
+  if (!Array.isArray(groups)) return
+  let changed = false
+  const kept = []
+  for (const group of groups) {
+    if (group?.matcher !== 'auto' || !Array.isArray(group.hooks)) {
+      kept.push(group)
+      continue
+    }
+    // Match only the known echo command that returns unsupported additionalContext.
+    const hooks = group.hooks.filter(hook =>
+      hook?.type !== 'command' || typeof hook.command !== 'string' ||
+      createHash('sha256').update(hook.command).digest('hex') !==
+        '7d7481e2a185de70fcc2cac323483e508e5c7316bba37b793f86125155cfea84')
+    if (hooks.length === group.hooks.length) kept.push(group)
+    else {
+      changed = true
+      if (hooks.length) kept.push({ ...group, hooks })
+    }
+  }
+  if (!changed) return
+  if (kept.length) data.hooks.PreCompact = kept
+  else delete data.hooks.PreCompact
+  return JSON.stringify(data, null, 2) + '\n'
+}
+function migrate(target, transform, label) {
+  if (!fs.existsSync(target)) return
+  const file = fs.realpathSync(target)
+  if (seen.has(file) || !fs.statSync(file).isFile()) return
+  seen.add(file)
+  const original = fs.readFileSync(file, 'utf8')
+  const fixed = transform(original)
+  if (fixed === undefined) return
   if (mode === '--check') {
-    console.warn('安装时将备份并迁移 Codex 的 multi_agent 设置：', file)
+    console.warn('安装时将备份并修复 Codex ' + label + '：', file)
     return
   }
   const dir = fs.mkdtempSync(file + '.backup-')
@@ -102,11 +134,17 @@ function migrate(home) {
   fs.writeFileSync(temp, fixed, { flag: 'wx', mode: fs.statSync(file).mode & 0o777 })
   if (fs.readFileSync(file, 'utf8') !== original) throw Error('配置已改变，取消替换')
   fs.renameSync(temp, file)
-  console.log('已迁移 Codex 多智能体设置，原文件备份：', backup)
+  console.log('已修复 Codex ' + label + '，原文件备份：', backup)
 }
 for (const home of homes) {
-  try { migrate(home) } catch {
-    console.warn('未修改 Codex 配置，请检查文件权限或 TOML 格式：', path.join(home, 'config.toml'))
+  for (const [name, transform, label] of [
+    ['config.toml', migrateAgents, 'multi_agent 设置'],
+    ['hooks.json', removeLegacyPreCompact, 'PreCompact 钩子']
+  ]) {
+    const target = path.join(home, name)
+    try { migrate(target, transform, label) } catch {
+      console.warn('未修改 Codex 配置，请检查文件权限或配置格式：', target)
+    }
   }
 }
 JS
@@ -115,7 +153,7 @@ check_codex(){
   local runtime="$1/Contents/Helpers/Orca Agents.app/Contents/MacOS/Orca Agents"
   local -x PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin"
   local cli node_bin detail node_error brew_bin library
-  check_codex_agents "$1" || print -u2 '无法检查 Codex 多智能体设置。'
+  check_codex_settings "$1" || print -u2 '无法检查 Codex 配置和钩子。'
   check_codex_rtk "$HOME/.codex" || print -u2 '无法检查或修复默认 Codex RTK 钩子。'
   if [[ -n "${CODEX_HOME:-}" && "$CODEX_HOME" == /* && ! "$CODEX_HOME" -ef "$HOME/.codex" ]]; then
     check_codex_rtk "$CODEX_HOME" || print -u2 '无法检查或修复自定义 Codex RTK 钩子。'
