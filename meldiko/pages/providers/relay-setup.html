@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>账户 · 中转站连接 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/settings.css" />
+    <script defer src="../../components/activity.js"></script>
+    <script defer src="../../components/settings.js"></script>
+    <script defer src="../../components/accounts.js"></script>
+  </head>
+  <body>
+    <main
+      data-page="relay-setup"
+      data-number="29"
+      data-current="accounts"
+      class="settings"
+      data-theme="dark"
+    >
+      <template data-component="settings-sidebar"></template>
+      <section class="workspace">
+        <template data-component="account-heading"></template>
+        <template data-component="account-metrics"></template>
+        <div class="split billing">
+          <template data-component="account-list"></template>
+          <aside class="inspector">
+            <div class="line first inset">
+              <h2>
+                <button
+                  type="button"
+                  aria-label="返回账户管理"
+                  class="backhead"
+                  data-action="open-accounts-150"
+                  data-go="26"
+                  form="journey"
+                  data-pass="review"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m12 19-7-7 7-7"></path>
+                    <path d="M19 12H5"></path></svg
+                  >中转站
+                </button>
+              </h2>
+            </div>
+            <label class="field"
+              >账户名称<input
+                id="relay-name"
+                aria-label="账户名称"
+                maxlength="120"
+                type="text"
+                value="备用"
+                placeholder=""
+                autocomplete="off" /></label
+            ><label class="field"
+              >接口类型<select id="protocol">
+                <option>OpenAI 兼容</option>
+                <option>Anthropic 兼容</option>
+              </select></label
+            ><label class="field"
+              >API 地址<input
+                id="url"
+                aria-label="API 地址"
+                maxlength="120"
+                type="text"
+                value="https://relay.example.com/v1"
+                placeholder=""
+                autocomplete="off" /></label
+            ><label class="field"
+              >API 密钥<input
+                id="secret"
+                aria-label="API 密钥"
+                maxlength="120"
+                type="password"
+                value=""
+                placeholder="•••••••••••••••• 4b8d"
+                autocomplete="off"
+            /></label>
+            <div class="line">
+              <h2>已检测模型</h2>
+              <button type="button" aria-label="重新检测" class="btn" data-cmd="test">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                  <path d="M21 3v5h-5"></path>
+                  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                  <path d="M8 16H3v5"></path></svg
+                >重新检测
+              </button>
+            </div>
+            <div class="item">
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"
+                  ></path>
+                  <path d="m3.3 7 8.7 5 8.7-5"></path>
+                  <path d="M12 22V12"></path></svg
+                ><span class="stack"><b>GPT-6.2 Sol</b></span></span
+              ><span class="pill">Codex</span>
+            </div>
+            <div class="item">
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"
+                  ></path>
+                  <path d="m3.3 7 8.7 5 8.7-5"></path>
+                  <path d="M12 22V12"></path></svg
+                ><span class="stack"><b>Claude Sonnet</b></span></span
+              ><span class="pill">Claude Code</span>
+            </div>
+            <p class="note">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="m9 12 2 2 4-4"></path></svg
+              ><span>连接成功，发现 2 个模型。</span>
+            </p>
+            <div class="foot">
+              <button
+                type="button"
+                aria-label="取消"
+                class="btn"
+                data-action="open-accounts-151"
+                data-go="26"
+                form="journey"
+                data-pass="review"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                aria-label="保存账户"
+                class="btn main"
+                data-action="open-accounts-152"
+                data-go="26"
+                form="journey"
+                data-pass="review"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 6 9 17l-5-5"></path></svg
+                >保存账户
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden>
+        <button
+          type="button"
+          aria-label="claude-picker"
+          class=""
+          data-action="open-claude-picker-153"
+          data-go="10"
+          form="journey"
+          data-pass="review"
+          data-route="model1"
+          hidden
+        >
+          claude-picker
+        </button>
+        <button
+          type="button"
+          aria-label="gemini-picker"
+          class=""
+          data-action="open-gemini-picker-154"
+          data-go="21"
+          form="journey"
+          data-pass="review"
+          data-route="model2"
+          hidden
+        >
+          gemini-picker
+        </button>
+        <button
+          type="button"
+          aria-label="relay-picker"
+          class=""
+          data-action="open-relay-picker-155"
+          data-go="22"
+          form="journey"
+          data-pass="review"
+          data-route="model3"
+          hidden
+        >
+          relay-picker
+        </button>
+        <button
+          type="button"
+          aria-label="relay-setup"
+          class=""
+          data-action="open-relay-setup-156"
+          data-go="29"
+          form="journey"
+          data-pass="review"
+          data-route="relay"
+          hidden
+        >
+          relay-setup
+        </button>
+        <button
+          type="button"
+          aria-label="account-detail"
+          class=""
+          data-action="open-account-detail-157"
+          data-go="61"
+          form="journey"
+          data-pass="review"
+          data-route="manage"
+          hidden
+        >
+          account-detail</button
+        ><template data-component="return-to-workspace"></template>
+      </div>
+    </main>
+  </body>
+</html>

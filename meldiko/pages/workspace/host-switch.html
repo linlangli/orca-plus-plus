@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>我的设备 · 切换主机 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/design.css" />
+    <script defer src="../../components/interactions.js"></script>
+  </head>
+  <body>
+    <main data-page="host-switch" data-number="5">
+      <nav class="sheet rail" aria-label="工作台导航" style="--cols: 267; --rows: 940" inert>
+        <img
+          class="layer"
+          data-xy="19 17"
+          data-layer="PanelLeft"
+          style="grid-area: 18 / 20 / span 19 / span 19"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/panel-left-333333.svg"
+        />
+        <span
+          class="layer swatch"
+          data-xy="12 62"
+          data-layer="主机选择器"
+          style="
+            grid-area: 63 / 13 / span 48 / span 243;
+            --fill: var(--tone-ebebeb);
+            --corner: 12px;
+          "
+          aria-hidden="true"
+        ></span>
+        <img
+          class="layer"
+          data-xy="25 76"
+          data-layer="Monitor"
+          style="grid-area: 77 / 26 / span 20 / span 20"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/monitor-444444.svg"
+        />
+        <span
+          class="layer swatch"
+          data-xy="38 88"
+          data-layer="在线描边"
+          style="grid-area: 89 / 39 / span 9 / span 9; --fill: var(--tone-ebebeb); --corner: 4.5px"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer swatch"
+          data-xy="39.5 89.5"
+          data-layer="主机在线"
+          style="
+            grid-area: 90 / 40 / span 6 / span 6;
+            translate: 0.5px 0.5px;
+            --fill: var(--tone-23a572);
+            --corner: 3px;
+          "
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer copy"
+          data-xy="56 75"
+          style="
+            grid-area: 76 / 57 / span 21 / span 75;
+            font-size: var(--section);
+            font-weight: 580;
+            color: var(--ink);
+          "
+          >Mac mini</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="183 77"
+          style="
+            grid-area: 78 / 184 / span 17 / span 26;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--secondary);
+          "
+          >远程</span
+        >
+        <img
+          class="layer"
+          data-xy="224 78"
+          data-layer="ChevronsUpDown"
+          style="grid-area: 79 / 225 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/chevrons-up-down-666666.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="21 138"
+          style="
+            grid-area: 139 / 22 / span 19 / span 34;
+            font-size: var(--label);
+            font-weight: 540;
+            color: var(--secondary);
+          "
+          >Bots</span
+        >
+        <img
+          class="layer"
+          data-xy="229 139"
+          data-layer="Plus"
+          style="grid-area: 140 / 230 / span 15 / span 15"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/plus-666666.svg"
+        />
+        <img
+          class="layer"
+          data-xy="18 171"
+          data-layer="orbit"
+          style="grid-area: 172 / 19 / span 28 / span 28"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/orbit-5e253a.png"
+        />
+        <span
+          class="layer copy"
+          data-xy="56 174"
+          style="
+            grid-area: 175 / 57 / span 21 / span 46;
+            font-size: 14.5px;
+            font-weight: 510;
+            color: var(--ink);
+          "
+          >Atlas</span
+        >
+        <span
+          class="layer swatch"
+          data-xy="198 182"
+          data-layer="状态"
+          style="grid-area: 183 / 199 / span 6 / span 6; --fill: var(--tone-7fb19c); --corner: 3px"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer copy zh"
+          data-xy="213 176"
+          style="
+            grid-area: 177 / 214 / span 17 / span 26;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--secondary);
+          "
+          >空闲</span
+        >
+        <img
+          class="layer"
+          data-xy="18 212"
+          data-layer="iris"
+          style="grid-area: 213 / 19 / span 28 / span 28"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/iris-9b7302.png"
+        />
+        <span
+          class="layer copy"
+          data-xy="56 215"
+          style="
+            grid-area: 216 / 57 / span 21 / span 46;
+            font-size: 14.5px;
+            font-weight: 510;
+            color: var(--ink);
+          "
+          >Pixel</span
+        >
+        <img
+          class="layer"
+          data-xy="181 219"
+          data-layer="LoaderCircle"
+          style="grid-area: 220 / 182 / span 14 / span 14"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/loader-circle-246bde-2-4.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="201 217"
+          style="
+            grid-area: 218 / 202 / span 17 / span 38;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--focus);
+          "
+          >运行中</span
+        >
+        <img
+          class="layer"
+          data-xy="18 253"
+          data-layer="ember"
+          style="grid-area: 254 / 19 / span 28 / span 28"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/ember-6431d5.png"
+        />
+        <span
+          class="layer copy"
+          data-xy="56 256"
+          style="
+            grid-area: 257 / 57 / span 21 / span 46;
+            font-size: 14.5px;
+            font-weight: 510;
+            color: var(--ink);
+          "
+          >Forge</span
+        >
+        <span
+          class="layer swatch"
+          data-xy="185 264"
+          data-layer="状态"
+          style="grid-area: 265 / 186 / span 6 / span 6; --fill: var(--tone-e19837); --corner: 3px"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer copy zh"
+          data-xy="200 258"
+          style="
+            grid-area: 259 / 201 / span 17 / span 38;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--warning);
+          "
+          >待确认</span
+        >
+        <span
+          class="layer copy"
+          data-xy="21 312"
+          style="
+            grid-area: 313 / 22 / span 19 / span 42;
+            font-size: var(--label);
+            font-weight: 540;
+            color: var(--secondary);
+          "
+          >Chats</span
+        >
+        <img
+          class="layer"
+          data-xy="229 313"
+          data-layer="Plus"
+          style="grid-area: 314 / 230 / span 15 / span 15"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/plus-666666.svg"
+        />
+        <img
+          class="layer"
+          data-xy="22 350"
+          data-layer="MessageCircle"
+          style="grid-area: 351 / 23 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/message-circle-777777.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="50 348"
+          style="
+            grid-area: 349 / 51 / span 20 / span 86;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--text);
+          "
+          >北欧路线灵感</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="198 350"
+          style="
+            grid-area: 351 / 199 / span 17 / span 48;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--quiet);
+          "
+          >12 分钟</span
+        >
+        <img
+          class="layer"
+          data-xy="22 387"
+          data-layer="MessageCircle"
+          style="grid-area: 388 / 23 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/message-circle-777777.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="50 385"
+          style="
+            grid-area: 386 / 51 / span 20 / span 114;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--text);
+          "
+          >整理本周阅读清单</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="215 387"
+          style="
+            grid-area: 388 / 216 / span 17 / span 26;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--quiet);
+          "
+          >昨天</span
+        >
+        <img
+          class="layer"
+          data-xy="22 424"
+          data-layer="MessageCircle"
+          style="grid-area: 425 / 23 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/message-circle-777777.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="50 422"
+          style="
+            grid-area: 423 / 51 / span 20 / span 114;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--text);
+          "
+          >给作品集取个名字</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="215 424"
+          style="
+            grid-area: 425 / 216 / span 17 / span 26;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--quiet);
+          "
+          >周一</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="21 482"
+          style="
+            grid-area: 483 / 22 / span 19 / span 28;
+            font-size: var(--label);
+            font-weight: 540;
+            color: var(--secondary);
+          "
+          >项目</span
+        >
+        <img
+          class="layer"
+          data-xy="229 483"
+          data-layer="Plus"
+          style="grid-area: 484 / 230 / span 15 / span 15"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/plus-666666.svg"
+        />
+        <img
+          class="layer"
+          data-xy="20 520"
+          data-layer="FolderOpen"
+          style="grid-area: 521 / 21 / span 18 / span 18"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/folder-open-444444.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="49 518"
+          style="
+            grid-area: 519 / 50 / span 21 / span 99;
+            font-size: 14.5px;
+            font-weight: 560;
+            color: var(--ink);
+          "
+          >Field Notes</span
+        >
+        <img
+          class="layer"
+          data-xy="226 521"
+          data-layer="Ellipsis"
+          style="grid-area: 522 / 227 / span 17 / span 17"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/more-horizontal-666666.svg"
+        />
+        <img
+          class="layer"
+          data-xy="30 561"
+          data-layer="ChevronDown"
+          style="grid-area: 562 / 31 / span 14 / span 14"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/chevron-down-666666.svg"
+        />
+        <img
+          class="layer"
+          data-xy="52 559"
+          data-layer="GitBranch"
+          style="grid-area: 560 / 53 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/git-branch-666666.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="75 557"
+          style="
+            grid-area: 558 / 76 / span 19 / span 109;
+            font-size: 13.5px;
+            font-weight: 510;
+            color: var(--text);
+          "
+          >web/portfolio</span
+        >
+        <img
+          class="layer"
+          data-xy="229 561"
+          data-layer="Plus"
+          style="grid-area: 562 / 230 / span 14 / span 14"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/plus-666666.svg"
+        />
+        <span
+          class="layer swatch"
+          data-xy="11 588"
+          data-layer="会话选中"
+          style="
+            grid-area: 589 / 12 / span 36 / span 245;
+            --fill: var(--tone-e8e8e8);
+            --corner: 10px;
+          "
+          aria-hidden="true"
+        ></span>
+        <img
+          class="layer"
+          data-xy="51 599"
+          data-layer="LoaderCircle"
+          style="grid-area: 600 / 52 / span 15 / span 15"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/loader-circle-246bde-2-4.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="75 596"
+          style="
+            grid-area: 597 / 76 / span 20 / span 100;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--ink);
+          "
+          >冰岛摄影集首页</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="215 598"
+          style="
+            grid-area: 599 / 216 / span 17 / span 26;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--secondary);
+          "
+          >现在</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="75 635"
+          style="
+            grid-area: 636 / 76 / span 20 / span 86;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--text);
+          "
+          >优化图片加载</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="203 637"
+          style="
+            grid-area: 638 / 204 / span 17 / span 41;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--quiet);
+          "
+          >1 小时</span
+        >
+        <img
+          class="layer"
+          data-xy="30 679"
+          data-layer="ChevronRight"
+          style="grid-area: 680 / 31 / span 14 / span 14"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/chevron-right-888888.svg"
+        />
+        <img
+          class="layer"
+          data-xy="52 677"
+          data-layer="GitBranch"
+          style="grid-area: 678 / 53 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/git-branch-666666.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="75 675"
+          style="
+            grid-area: 676 / 76 / span 19 / span 35;
+            font-size: 13.5px;
+            font-weight: 480;
+            color: var(--text);
+          "
+          >main</span
+        >
+        <img
+          class="layer"
+          data-xy="20 717"
+          data-layer="Folder"
+          style="grid-area: 718 / 21 / span 18 / span 18"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/folder-555555.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="49 715"
+          style="
+            grid-area: 716 / 50 / span 20 / span 104;
+            font-size: var(--body);
+            font-weight: 490;
+            color: var(--text);
+          "
+          >Studio Index</span
+        >
+        <img
+          class="layer"
+          data-xy="20 756"
+          data-layer="Folder"
+          style="grid-area: 757 / 21 / span 18 / span 18"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/folder-555555.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="49 754"
+          style="
+            grid-area: 755 / 50 / span 20 / span 62;
+            font-size: var(--body);
+            font-weight: 490;
+            color: var(--text);
+          "
+          >Archive</span
+        >
+        <span
+          class="layer swatch"
+          data-xy="17 870"
+          data-layer="个人区域分隔"
+          style="grid-area: 871 / 18 / span 1 / span 233; --fill: var(--tone-e7e7e7)"
+          aria-hidden="true"
+        ></span>
+        <img
+          class="layer user-photo"
+          data-xy="17 889"
+          data-layer="Nexus 头像"
+          style="grid-area: 890 / 18 / span 35 / span 35; border-radius: 10px"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/nexus-avatar-968a4d.webp"
+        />
+        <span
+          class="layer user-name copy"
+          data-xy="63 896"
+          style="
+            grid-area: 897 / 64 / span 21 / span 64;
+            font-size: 14.5px;
+            font-weight: 550;
+            color: var(--ink);
+          "
+          >Linlang</span
+        >
+        <img
+          class="layer"
+          data-xy="220.5 895.5"
+          data-layer="用量分析"
+          style="grid-area: 896 / 221 / span 22 / span 22; translate: 0.5px 0.5px"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/usage-761d3c.png"
+        />
+      </nav>
+      <section
+        class="sheet content"
+        aria-label="我的设备 · 切换主机"
+        style="--cols: 1233; --rows: 940"
+        inert
+      >
+        <template data-component="conversation-2"></template>
+      </section>
+      <button
+        type="button"
+        class="veil"
+        aria-label="关闭主机菜单"
+        data-op="1"
+        data-xy="0 0"
+        data-action="back-workbench"
+        form="journey"
+        data-pass="review"
+      ></button>
+      <section class="sheet float" aria-label="我的设备" style="--cols: 1500; --rows: 940">
+        <span class="shield" style="grid-area: 118 / 13 / span 259 / span 300"></span>
+        <img
+          class="layer"
+          data-xy="-15 90"
+          data-layer="浮层"
+          style="grid-area: 91 / 1 / span 313 / span 354; translate: -15px 0px"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/popup-62fc5a.png"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="29 131"
+          style="
+            grid-area: 132 / 30 / span 19 / span 54;
+            font-size: var(--label);
+            font-weight: 530;
+            color: var(--secondary);
+          "
+          >我的设备</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="237 132"
+          style="
+            grid-area: 133 / 238 / span 17 / span 53;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--secondary);
+          "
+          >3 台在线</span
+        >
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="切换到 Mac mini"
+          data-op="1"
+          data-xy="20 159"
+          data-action="open-workbench"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 160 / 21 / span 51 / span 284; --cols: 284; --rows: 51"
+        >
+          <span
+            class="layer swatch"
+            data-xy="20 159"
+            data-layer="当前主机"
+            style="grid-area: 1 / 1 / span 50 / span 284; --fill: var(--control); --corner: 9px"
+            aria-hidden="true"
+          ></span>
+          <img
+            class="layer"
+            data-xy="33 174"
+            data-layer="Monitor"
+            style="grid-area: 16 / 14 / span 20 / span 20"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/monitor-444444.svg"
+          />
+          <span
+            class="layer swatch"
+            data-xy="48 186"
+            data-layer="在线"
+            style="
+              grid-area: 28 / 29 / span 7 / span 7;
+              --fill: var(--tone-29a871);
+              --corner: 3.5px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer copy"
+            data-xy="66 164"
+            style="
+              grid-area: 6 / 47 / span 20 / span 70;
+              font-size: var(--body);
+              font-weight: 550;
+              color: var(--ink);
+            "
+            >Mac mini</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="66 186"
+            style="
+              grid-area: 28 / 47 / span 17 / span 128;
+              font-size: var(--small);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >远程 · 3 个项目</span
+          >
+          <img
+            class="layer"
+            data-xy="269 175"
+            data-layer="Check"
+            style="grid-area: 17 / 250 / span 17 / span 17"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/check-333333.svg"
+          />
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="切换到 MacBook Pro"
+          data-op="6"
+          data-xy="20 214"
+          data-action="open-local-mac"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 215 / 21 / span 51 / span 284; --cols: 284; --rows: 51"
+        >
+          <img
+            class="layer"
+            data-xy="33 229"
+            data-layer="Laptop"
+            style="grid-area: 16 / 14 / span 20 / span 20"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/laptop-444444.svg"
+          />
+          <span
+            class="layer swatch"
+            data-xy="48 241"
+            data-layer="在线"
+            style="
+              grid-area: 28 / 29 / span 7 / span 7;
+              --fill: var(--tone-29a871);
+              --corner: 3.5px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer copy"
+            data-xy="66 219"
+            style="
+              grid-area: 6 / 47 / span 20 / span 96;
+              font-size: var(--body);
+              font-weight: 550;
+              color: var(--ink);
+            "
+            >MacBook Pro</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="66 241"
+            style="
+              grid-area: 28 / 47 / span 17 / span 128;
+              font-size: var(--small);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >本机 · 4 个项目</span
+          >
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="切换到 Studio PC"
+          data-op="7"
+          data-xy="20 269"
+          data-action="open-remote-studio"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 270 / 21 / span 51 / span 284; --cols: 284; --rows: 51"
+        >
+          <img
+            class="layer"
+            data-xy="33 284"
+            data-layer="PcCase"
+            style="grid-area: 16 / 14 / span 20 / span 20"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/pc-case-444444.svg"
+          />
+          <span
+            class="layer swatch"
+            data-xy="48 296"
+            data-layer="在线"
+            style="
+              grid-area: 28 / 29 / span 7 / span 7;
+              --fill: var(--tone-29a871);
+              --corner: 3.5px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer copy"
+            data-xy="66 274"
+            style="
+              grid-area: 6 / 47 / span 20 / span 79;
+              font-size: var(--body);
+              font-weight: 550;
+              color: var(--ink);
+            "
+            >Studio PC</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="66 296"
+            style="
+              grid-area: 28 / 47 / span 17 / span 128;
+              font-size: var(--small);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >远程 · 2 个项目</span
+          >
+        </button>
+        <span
+          class="layer swatch"
+          data-xy="28 327"
+          data-layer="分隔"
+          style="grid-area: 328 / 29 / span 1 / span 267; --fill: var(--line)"
+          aria-hidden="true"
+        ></span>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="管理设备"
+          data-op="36"
+          data-xy="20 330"
+          data-action="open-devices"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 331 / 21 / span 38 / span 284; --cols: 284; --rows: 38"
+        >
+          <img
+            class="layer"
+            data-xy="33 342"
+            data-layer="MonitorCog"
+            style="grid-area: 13 / 14 / span 17 / span 17"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/monitor-cog-444444.svg"
+          />
+          <span
+            class="layer copy zh"
+            data-xy="65 339"
+            style="
+              grid-area: 10 / 46 / span 20 / span 58;
+              font-size: var(--body);
+              font-weight: 400;
+              color: var(--text);
+            "
+            >管理设备</span
+          >
+        </button>
+      </section>
+      <template data-component="review-state"></template>
+    </main>
+  </body>
+</html>

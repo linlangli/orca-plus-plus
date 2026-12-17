@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>账户 · 管理选中账户 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/settings.css" />
+    <script defer src="../../components/activity.js"></script>
+    <script defer src="../../components/settings.js"></script>
+    <script defer src="../../components/accounts.js"></script>
+  </head>
+  <body>
+    <main
+      data-page="account-detail"
+      data-number="61"
+      data-current="accounts"
+      class="settings"
+      data-theme="dark"
+    >
+      <template data-component="settings-sidebar"></template>
+      <section class="workspace">
+        <header>
+          <button
+            type="button"
+            aria-label="返回账户管理"
+            class="back"
+            data-action="open-accounts-226"
+            data-go="26"
+            form="journey"
+            data-pass="review"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m12 19-7-7 7-7"></path>
+              <path d="M19 12H5"></path></svg
+            >账户管理</button
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m9 18 6-6-6-6"></path>
+          </svg>
+          <h1>账户详情</h1>
+          <div class="tools">
+            <button type="button" aria-label="刷新额度" class="btn plain" data-cmd="sync">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                <path d="M8 16H3v5"></path></svg
+              >刚刚更新
+            </button>
+            <button
+              type="button"
+              aria-label="添加账户"
+              class="btn main"
+              data-action="open-add-account-225"
+              data-go="27"
+              form="journey"
+              data-pass="review"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14"></path>
+                <path d="M12 5v14"></path></svg
+              >添加账户
+            </button>
+          </div>
+        </header>
+        <template data-component="account-metrics"></template>
+        <div class="split billing">
+          <template data-component="account-list"></template
+          ><template data-component="account-inspector"></template>
+        </div>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden>
+        <button
+          type="button"
+          aria-label="claude-picker"
+          class=""
+          data-action="open-claude-picker-227"
+          data-go="10"
+          form="journey"
+          data-pass="review"
+          data-route="model1"
+          hidden
+        >
+          claude-picker
+        </button>
+        <button
+          type="button"
+          aria-label="gemini-picker"
+          class=""
+          data-action="open-gemini-picker-228"
+          data-go="21"
+          form="journey"
+          data-pass="review"
+          data-route="model2"
+          hidden
+        >
+          gemini-picker
+        </button>
+        <button
+          type="button"
+          aria-label="relay-picker"
+          class=""
+          data-action="open-relay-picker-229"
+          data-go="22"
+          form="journey"
+          data-pass="review"
+          data-route="model3"
+          hidden
+        >
+          relay-picker
+        </button>
+        <button
+          type="button"
+          aria-label="relay-setup"
+          class=""
+          data-action="open-relay-setup-230"
+          data-go="29"
+          form="journey"
+          data-pass="review"
+          data-route="relay"
+          hidden
+        >
+          relay-setup
+        </button>
+        <button
+          type="button"
+          aria-label="account-detail"
+          class=""
+          data-action="open-account-detail-231"
+          data-go="61"
+          form="journey"
+          data-pass="review"
+          data-route="manage"
+          hidden
+        >
+          account-detail</button
+        ><template data-component="return-to-workspace"></template>
+      </div>
+    </main>
+  </body>
+</html>

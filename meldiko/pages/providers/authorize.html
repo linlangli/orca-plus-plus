@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>账户 · 浏览器授权 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/settings.css" />
+    <script defer src="../../components/activity.js"></script>
+    <script defer src="../../components/settings.js"></script>
+    <script defer src="../../components/accounts.js"></script>
+  </head>
+  <body>
+    <main
+      data-page="authorize"
+      data-number="28"
+      data-current="accounts"
+      class="settings"
+      data-theme="dark"
+    >
+      <template data-component="settings-sidebar"></template>
+      <section class="workspace">
+        <template data-component="account-heading"></template>
+        <template data-component="account-metrics"></template>
+        <div class="split billing">
+          <template data-component="account-list"></template>
+          <aside class="inspector">
+            <div class="line first inset">
+              <h2>
+                <button
+                  type="button"
+                  aria-label="返回添加账户"
+                  class="backhead"
+                  data-action="open-add-account-114"
+                  data-go="27"
+                  form="journey"
+                  data-pass="review"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m12 19-7-7 7-7"></path>
+                    <path d="M19 12H5"></path></svg
+                  >浏览器授权
+                </button>
+              </h2>
+            </div>
+            <div class="auth">
+              <div class="bridge">
+                <span class="choice-brand"
+                  ><i class="glyph brand0"
+                    ><img
+                      src="../../assets/illustrations/mark-open-ai-bd72a6.png"
+                      alt=""
+                      class=""
+                      draggable="false" /></i></span
+                ><span class="choice-brand"
+                  ><i class="glyph brand1"
+                    ><img
+                      src="../../assets/illustrations/mark-claude-98cb61.png"
+                      alt=""
+                      class=""
+                      draggable="false" /></i></span
+                ><span class="choice-brand"
+                  ><i class="glyph brand2"
+                    ><img
+                      src="../../assets/illustrations/mark-antigravity-69bb52.png"
+                      alt=""
+                      class=""
+                      draggable="false" /></i></span
+                ><span class="choice-brand"
+                  ><i class="glyph violet"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.65"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m10.586 5.414-5.172 5.172"></path>
+                      <path d="m18.586 13.414-5.172 5.172"></path>
+                      <path d="M6 12h12"></path>
+                      <circle cx="12" cy="20" r="2"></circle>
+                      <circle cx="12" cy="4" r="2"></circle>
+                      <circle cx="20" cy="12" r="2"></circle>
+                      <circle cx="4" cy="12" r="2"></circle></svg></i></span
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m16 3 4 4-4 4"></path>
+                  <path d="M20 7H4"></path>
+                  <path d="m8 21-4-4 4-4"></path>
+                  <path d="M4 17h16"></path></svg
+                ><i class="glyph blue"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                    <path d="M2 12h20"></path></svg
+                ></i>
+              </div>
+              <h2 id="connect">连接 ChatGPT</h2>
+              <p class="desc">请在浏览器中完成授权，然后回到这里。</p>
+              <span class="dot orange">正在等待浏览器返回</span>
+            </div>
+            <ol class="steps">
+              <li>打开提供商的登录页面。</li>
+              <li>确认要连接的账户，允许 Nexus 访问。</li>
+              <li>返回这里，确认已完成授权。</li>
+            </ol>
+            <div class="foot">
+              <button type="button" aria-label="重新打开浏览器" class="btn" data-cmd="browser">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 3h6v6"></path>
+                  <path d="M10 14 21 3"></path>
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg
+                >重新打开浏览器
+              </button>
+              <button
+                type="button"
+                aria-label="已完成授权"
+                class="btn main"
+                data-action="open-accounts-115"
+                data-go="26"
+                form="journey"
+                data-pass="review"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 6 9 17l-5-5"></path></svg
+                >已完成授权
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden>
+        <button
+          type="button"
+          aria-label="claude-picker"
+          class=""
+          data-action="open-claude-picker-116"
+          data-go="10"
+          form="journey"
+          data-pass="review"
+          data-route="model1"
+          hidden
+        >
+          claude-picker
+        </button>
+        <button
+          type="button"
+          aria-label="gemini-picker"
+          class=""
+          data-action="open-gemini-picker-117"
+          data-go="21"
+          form="journey"
+          data-pass="review"
+          data-route="model2"
+          hidden
+        >
+          gemini-picker
+        </button>
+        <button
+          type="button"
+          aria-label="relay-picker"
+          class=""
+          data-action="open-relay-picker-118"
+          data-go="22"
+          form="journey"
+          data-pass="review"
+          data-route="model3"
+          hidden
+        >
+          relay-picker
+        </button>
+        <button
+          type="button"
+          aria-label="relay-setup"
+          class=""
+          data-action="open-relay-setup-119"
+          data-go="29"
+          form="journey"
+          data-pass="review"
+          data-route="relay"
+          hidden
+        >
+          relay-setup
+        </button>
+        <button
+          type="button"
+          aria-label="account-detail"
+          class=""
+          data-action="open-account-detail-120"
+          data-go="61"
+          form="journey"
+          data-pass="review"
+          data-route="manage"
+          hidden
+        >
+          account-detail</button
+        ><template data-component="return-to-workspace"></template>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,622 @@
+{
+  "schemaVersion": 1,
+  "id": "nexus",
+  "name": "Nexus",
+  "viewport": {
+    "width": 1500,
+    "height": 940
+  },
+  "tokens": "tokens/theme.css",
+  "sections": [
+    {
+      "id": "workspace",
+      "name": "工作台",
+      "groups": [
+        {
+          "id": "conversations",
+          "name": "会话与布局",
+          "pages": ["workbench", "window-controls", "focus", "chat", "chat-new"]
+        },
+        {
+          "id": "hosts",
+          "name": "主机切换",
+          "pages": ["host-switch", "local-mac", "remote-studio"]
+        },
+        {
+          "id": "model-routing",
+          "name": "账户、模型与额度",
+          "pages": [
+            "quota",
+            "model-picker",
+            "claude-picker",
+            "gemini-picker",
+            "relay-picker",
+            "model-applied"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "name": "右侧工作区",
+      "groups": [
+        {
+          "id": "tool-tabs",
+          "name": "页面与标签",
+          "pages": ["tools-empty", "tools-add", "tabs-add"]
+        },
+        {
+          "id": "surfaces",
+          "name": "终端、文件与预览",
+          "pages": ["terminal", "files", "web-preview", "canvas", "side-chat-new", "side-chat"]
+        },
+        {
+          "id": "layouts",
+          "name": "全屏与双栏",
+          "pages": ["tool-fullscreen", "split-view"]
+        }
+      ]
+    },
+    {
+      "id": "collaboration",
+      "name": "Bot 与远程控制",
+      "groups": [
+        {
+          "id": "assistants",
+          "name": "Bots",
+          "pages": ["bots", "edit-bot", "create-bot"]
+        },
+        {
+          "id": "approval",
+          "name": "任务与变更",
+          "pages": ["approve-task", "file-diff"]
+        },
+        {
+          "id": "connections",
+          "name": "多设备与手机",
+          "pages": ["devices", "pair-device", "resume-remote", "mobile"]
+        }
+      ]
+    },
+    {
+      "id": "development",
+      "name": "项目与会话",
+      "groups": [
+        {
+          "id": "worktrees",
+          "name": "项目与工作树",
+          "pages": ["projects", "create-tree", "new-session"]
+        },
+        {
+          "id": "context",
+          "name": "独立上下文与合并",
+          "pages": ["merge-sessions", "merged-session"]
+        }
+      ]
+    },
+    {
+      "id": "identity",
+      "name": "个人资料",
+      "groups": [
+        {
+          "id": "personal",
+          "name": "Nexus 账户",
+          "pages": ["profile", "edit-profile"]
+        },
+        {
+          "id": "portfolio",
+          "name": "项目与创作",
+          "pages": ["showcase", "edit-project", "project-detail"]
+        }
+      ]
+    },
+    {
+      "id": "providers",
+      "name": "账户与用量",
+      "groups": [
+        {
+          "id": "management",
+          "name": "账户管理",
+          "pages": ["accounts", "account-detail", "account-menu"]
+        },
+        {
+          "id": "onboarding",
+          "name": "授权与执行器",
+          "pages": ["add-account", "authorize", "relay-setup", "executors"]
+        },
+        {
+          "id": "analytics",
+          "name": "使用分析",
+          "pages": ["usage", "usage-models", "usage-projects", "usage-bots", "usage-hosts"]
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "name": "集成与应用",
+      "groups": [
+        {
+          "id": "extensions",
+          "name": "MCP 与插件",
+          "pages": ["mcp", "add-mcp", "tool-permissions", "plugins"]
+        },
+        {
+          "id": "skill-management",
+          "name": "SKILL",
+          "pages": ["skills", "skill-detail", "import-skill"]
+        },
+        {
+          "id": "application",
+          "name": "配置与预览",
+          "pages": ["preferences", "browser-settings", "canvas-settings"]
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "id": "workbench",
+      "name": "工作台 · 默认",
+      "number": 1,
+      "kind": "html",
+      "src": "pages/workspace/workbench.html"
+    },
+    {
+      "id": "window-controls",
+      "name": "顶栏 · 鼠标悬停",
+      "number": 2,
+      "kind": "html",
+      "src": "pages/workspace/window-controls.html"
+    },
+    {
+      "id": "focus",
+      "name": "专注 · 收起左栏",
+      "number": 3,
+      "kind": "html",
+      "src": "pages/workspace/focus.html"
+    },
+    {
+      "id": "chat",
+      "name": "Chats · 临时对话",
+      "number": 4,
+      "kind": "html",
+      "src": "pages/workspace/chat.html"
+    },
+    {
+      "id": "host-switch",
+      "name": "我的设备 · 切换主机",
+      "number": 5,
+      "kind": "html",
+      "src": "pages/workspace/host-switch.html"
+    },
+    {
+      "id": "local-mac",
+      "name": "本机 · MacBook Pro",
+      "number": 6,
+      "kind": "html",
+      "src": "pages/workspace/local-mac.html"
+    },
+    {
+      "id": "remote-studio",
+      "name": "远程 · Studio PC",
+      "number": 7,
+      "kind": "html",
+      "src": "pages/workspace/remote-studio.html"
+    },
+    {
+      "id": "quota",
+      "name": "用量 · 账户额度",
+      "number": 8,
+      "kind": "html",
+      "src": "pages/workspace/quota.html"
+    },
+    {
+      "id": "model-picker",
+      "name": "模型 · 账户与等级",
+      "number": 9,
+      "kind": "html",
+      "src": "pages/workspace/model-picker.html"
+    },
+    {
+      "id": "claude-picker",
+      "name": "模型 · 切换提供商",
+      "number": 10,
+      "kind": "html",
+      "src": "pages/workspace/claude-picker.html"
+    },
+    {
+      "id": "model-applied",
+      "name": "模型 · 已切换",
+      "number": 11,
+      "kind": "html",
+      "src": "pages/workspace/model-applied.html"
+    },
+    {
+      "id": "tools-empty",
+      "name": "右栏 · 首次展开",
+      "number": 12,
+      "kind": "html",
+      "src": "pages/tools/tools-empty.html"
+    },
+    {
+      "id": "tools-add",
+      "name": "右栏 · 添加页面",
+      "number": 13,
+      "kind": "html",
+      "src": "pages/tools/tools-add.html"
+    },
+    {
+      "id": "terminal",
+      "name": "终端 · 执行记录",
+      "number": 14,
+      "kind": "html",
+      "src": "pages/tools/terminal.html"
+    },
+    {
+      "id": "files",
+      "name": "文件列表 · 项目目录",
+      "number": 15,
+      "kind": "html",
+      "src": "pages/tools/files.html"
+    },
+    {
+      "id": "web-preview",
+      "name": "页面 · 远程预览",
+      "number": 16,
+      "kind": "html",
+      "src": "pages/tools/web-preview.html"
+    },
+    {
+      "id": "canvas",
+      "name": "画布 · 设计协作",
+      "number": 17,
+      "kind": "html",
+      "src": "pages/tools/canvas.html"
+    },
+    {
+      "id": "side-chat",
+      "name": "临时聊天 · 独立上下文",
+      "number": 18,
+      "kind": "html",
+      "src": "pages/tools/side-chat.html"
+    },
+    {
+      "id": "tool-fullscreen",
+      "name": "全屏 · 页面预览",
+      "number": 19,
+      "kind": "html",
+      "src": "pages/tools/tool-fullscreen.html"
+    },
+    {
+      "id": "split-view",
+      "name": "双栏 · 会话与预览",
+      "number": 20,
+      "kind": "html",
+      "src": "pages/tools/split-view.html"
+    },
+    {
+      "id": "gemini-picker",
+      "name": "模型 · Antigravity",
+      "number": 21,
+      "kind": "html",
+      "src": "pages/workspace/gemini-picker.html"
+    },
+    {
+      "id": "relay-picker",
+      "name": "模型 · 中转站",
+      "number": 22,
+      "kind": "html",
+      "src": "pages/workspace/relay-picker.html"
+    },
+    {
+      "id": "chat-new",
+      "name": "Chats · 新建聊天",
+      "number": 23,
+      "kind": "html",
+      "src": "pages/workspace/chat-new.html"
+    },
+    {
+      "id": "tabs-add",
+      "name": "多标签 · 继续添加",
+      "number": 24,
+      "kind": "html",
+      "src": "pages/tools/tabs-add.html"
+    },
+    {
+      "id": "side-chat-new",
+      "name": "右栏 · 新建临时聊天",
+      "number": 25,
+      "kind": "html",
+      "src": "pages/tools/side-chat-new.html"
+    },
+    {
+      "id": "accounts",
+      "name": "账户 · 账户管理",
+      "number": 26,
+      "kind": "html",
+      "src": "pages/providers/accounts.html"
+    },
+    {
+      "id": "add-account",
+      "name": "账户 · 添加账户",
+      "number": 27,
+      "kind": "html",
+      "src": "pages/providers/add-account.html"
+    },
+    {
+      "id": "authorize",
+      "name": "账户 · 浏览器授权",
+      "number": 28,
+      "kind": "html",
+      "src": "pages/providers/authorize.html"
+    },
+    {
+      "id": "relay-setup",
+      "name": "账户 · 中转站连接",
+      "number": 29,
+      "kind": "html",
+      "src": "pages/providers/relay-setup.html"
+    },
+    {
+      "id": "executors",
+      "name": "账户 · 模型与执行器",
+      "number": 30,
+      "kind": "html",
+      "src": "pages/providers/executors.html"
+    },
+    {
+      "id": "bots",
+      "name": "Bots · 主机上的助手",
+      "number": 31,
+      "kind": "html",
+      "src": "pages/collaboration/bots.html"
+    },
+    {
+      "id": "edit-bot",
+      "name": "Bots · 编辑 Pixel",
+      "number": 32,
+      "kind": "html",
+      "src": "pages/collaboration/edit-bot.html"
+    },
+    {
+      "id": "create-bot",
+      "name": "Bots · 创建助手",
+      "number": 33,
+      "kind": "html",
+      "src": "pages/collaboration/create-bot.html"
+    },
+    {
+      "id": "approve-task",
+      "name": "任务 · 远程审批",
+      "number": 34,
+      "kind": "html",
+      "src": "pages/collaboration/approve-task.html"
+    },
+    {
+      "id": "file-diff",
+      "name": "变更 · 文件对比",
+      "number": 35,
+      "kind": "html",
+      "src": "pages/collaboration/file-diff.html"
+    },
+    {
+      "id": "devices",
+      "name": "连接 · 我的设备",
+      "number": 36,
+      "kind": "html",
+      "src": "pages/collaboration/devices.html"
+    },
+    {
+      "id": "pair-device",
+      "name": "设备 · 配对新设备",
+      "number": 37,
+      "kind": "html",
+      "src": "pages/collaboration/pair-device.html"
+    },
+    {
+      "id": "resume-remote",
+      "name": "设备 · 接续远程工作",
+      "number": 38,
+      "kind": "html",
+      "src": "pages/collaboration/resume-remote.html"
+    },
+    {
+      "id": "mobile",
+      "name": "手机 · 切换、会话与审批",
+      "number": 39,
+      "kind": "html",
+      "src": "pages/collaboration/mobile.html"
+    },
+    {
+      "id": "projects",
+      "name": "项目 · 工作树与会话",
+      "number": 40,
+      "kind": "html",
+      "src": "pages/development/projects.html"
+    },
+    {
+      "id": "create-tree",
+      "name": "项目 · 创建工作树",
+      "number": 41,
+      "kind": "html",
+      "src": "pages/development/create-tree.html"
+    },
+    {
+      "id": "new-session",
+      "name": "项目 · 独立新会话",
+      "number": 42,
+      "kind": "html",
+      "src": "pages/development/new-session.html"
+    },
+    {
+      "id": "merge-sessions",
+      "name": "项目 · 合并会话",
+      "number": 43,
+      "kind": "html",
+      "src": "pages/development/merge-sessions.html"
+    },
+    {
+      "id": "merged-session",
+      "name": "项目 · 合并后继续",
+      "number": 44,
+      "kind": "html",
+      "src": "pages/development/merged-session.html"
+    },
+    {
+      "id": "skills",
+      "name": "Skills · 已安装",
+      "number": 45,
+      "kind": "html",
+      "src": "pages/settings/skills.html"
+    },
+    {
+      "id": "skill-detail",
+      "name": "Skills · 详情与范围",
+      "number": 46,
+      "kind": "html",
+      "src": "pages/settings/skill-detail.html"
+    },
+    {
+      "id": "import-skill",
+      "name": "Skills · 导入技能",
+      "number": 47,
+      "kind": "html",
+      "src": "pages/settings/import-skill.html"
+    },
+    {
+      "id": "mcp",
+      "name": "MCP · 服务器",
+      "number": 48,
+      "kind": "html",
+      "src": "pages/settings/mcp.html"
+    },
+    {
+      "id": "add-mcp",
+      "name": "MCP · 添加服务器",
+      "number": 49,
+      "kind": "html",
+      "src": "pages/settings/add-mcp.html"
+    },
+    {
+      "id": "tool-permissions",
+      "name": "MCP · 工具权限",
+      "number": 50,
+      "kind": "html",
+      "src": "pages/settings/tool-permissions.html"
+    },
+    {
+      "id": "profile",
+      "name": "个人资料 · Nexus 账户",
+      "number": 51,
+      "kind": "html",
+      "src": "pages/identity/profile.html"
+    },
+    {
+      "id": "edit-profile",
+      "name": "个人资料 · 编辑资料",
+      "number": 52,
+      "kind": "html",
+      "src": "pages/identity/edit-profile.html"
+    },
+    {
+      "id": "showcase",
+      "name": "个人资料 · 自定义展示",
+      "number": 53,
+      "kind": "html",
+      "src": "pages/identity/showcase.html"
+    },
+    {
+      "id": "edit-project",
+      "name": "个人资料 · 编辑项目卡片",
+      "number": 54,
+      "kind": "html",
+      "src": "pages/identity/edit-project.html"
+    },
+    {
+      "id": "usage",
+      "name": "账户 · 使用分析",
+      "number": 55,
+      "kind": "html",
+      "src": "pages/providers/usage.html"
+    },
+    {
+      "id": "plugins",
+      "name": "集成 · 插件",
+      "number": 56,
+      "kind": "html",
+      "src": "pages/settings/plugins.html"
+    },
+    {
+      "id": "browser-settings",
+      "name": "配置 · 浏览器预览",
+      "number": 57,
+      "kind": "html",
+      "src": "pages/settings/browser-settings.html"
+    },
+    {
+      "id": "canvas-settings",
+      "name": "配置 · 画布预览",
+      "number": 58,
+      "kind": "html",
+      "src": "pages/settings/canvas-settings.html"
+    },
+    {
+      "id": "preferences",
+      "name": "配置 · 会话与工作台",
+      "number": 59,
+      "kind": "html",
+      "src": "pages/settings/preferences.html"
+    },
+    {
+      "id": "project-detail",
+      "name": "个人资料 · 项目详情",
+      "number": 60,
+      "kind": "html",
+      "src": "pages/identity/project-detail.html"
+    },
+    {
+      "id": "account-detail",
+      "name": "账户 · 管理选中账户",
+      "number": 61,
+      "kind": "html",
+      "src": "pages/providers/account-detail.html"
+    },
+    {
+      "id": "account-menu",
+      "name": "账户 · 更多操作",
+      "number": 62,
+      "kind": "html",
+      "src": "pages/providers/account-menu.html"
+    },
+    {
+      "id": "usage-models",
+      "name": "分析 · 个人账户与模型",
+      "number": 63,
+      "kind": "html",
+      "src": "pages/providers/usage-models.html"
+    },
+    {
+      "id": "usage-projects",
+      "name": "分析 · 按项目与每日详情",
+      "number": 64,
+      "kind": "html",
+      "src": "pages/providers/usage-projects.html"
+    },
+    {
+      "id": "usage-bots",
+      "name": "分析 · 近七天的 Bot 用量",
+      "number": 65,
+      "kind": "html",
+      "src": "pages/providers/usage-bots.html"
+    },
+    {
+      "id": "usage-hosts",
+      "name": "分析 · 主机年度用量",
+      "number": 66,
+      "kind": "html",
+      "src": "pages/providers/usage-hosts.html"
+    }
+  ],
+  "flows": "flows.json",
+  "icon": "assets/illustrations/nexus-avatar-968a4d.webp"
+}

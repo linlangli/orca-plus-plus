@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>右栏 · 新建临时聊天 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/design.css" />
+    <script defer src="../../components/interactions.js"></script>
+  </head>
+  <body>
+    <main data-page="side-chat-new" data-number="25">
+      <nav class="sheet rail" aria-label="工作台导航" style="--cols: 267; --rows: 940">
+        <template data-component="workspace-sidebar-2"></template>
+      </nav>
+      <section
+        class="sheet thread thread-view"
+        aria-label="右栏 · 新建临时聊天"
+        style="--cols: 737; --rows: 940"
+      >
+        <template data-component="conversation-4"></template>
+      </section>
+      <aside class="sheet tool" aria-label="右侧工作区" style="--cols: 496; --rows: 940">
+        <span
+          class="layer swatch"
+          data-xy="1004 0"
+          data-layer="分栏"
+          style="grid-area: 1 / 1 / span 940 / span 1; --fill: var(--line)"
+          aria-hidden="true"
+        ></span>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="打开终端"
+          data-op="14"
+          data-xy="1015 9"
+          data-action="open-terminal"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 10 / 12 / span 35 / span 43; --cols: 43; --rows: 35"
+        >
+          <img
+            class="layer"
+            data-xy="1026 18"
+            data-layer="SquareTerminal"
+            style="grid-area: 10 / 12 / span 17 / span 17"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/square-terminal-444444.svg"
+          />
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="打开文件列表"
+          data-op="15"
+          data-xy="1062 9"
+          data-action="open-files"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 10 / 59 / span 35 / span 43; --cols: 43; --rows: 35"
+        >
+          <img
+            class="layer"
+            data-xy="1073 18"
+            data-layer="Folder"
+            style="grid-area: 10 / 12 / span 17 / span 17"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/folder-555555.svg"
+          />
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="打开页面"
+          data-op="16"
+          data-xy="1109 9"
+          data-action="open-web-preview"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 10 / 106 / span 35 / span 43; --cols: 43; --rows: 35"
+        >
+          <img
+            class="layer"
+            data-xy="1120 18"
+            data-layer="Globe"
+            style="grid-area: 10 / 12 / span 17 / span 17"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/globe-444444.svg"
+          />
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="打开画布"
+          data-op="17"
+          data-xy="1156 9"
+          data-action="open-canvas"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 10 / 153 / span 35 / span 43; --cols: 43; --rows: 35"
+        >
+          <img
+            class="layer"
+            data-xy="1167 18"
+            data-layer="PenTool"
+            style="grid-area: 10 / 12 / span 17 / span 17"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/pen-tool-444444.svg"
+          />
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="打开临时聊天"
+          data-op="18"
+          data-xy="1203 9"
+          data-action="open-side-chat"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 10 / 200 / span 35 / span 126; --cols: 126; --rows: 35"
+        >
+          <span
+            class="layer tab-active swatch"
+            data-xy="1203 9"
+            data-layer="当前页面"
+            style="
+              grid-area: 1 / 1 / span 35 / span 126;
+              --fill: var(--tone-efefef);
+              --corner: 10px;
+            "
+            aria-hidden="true"
+          ></span>
+          <img
+            class="layer"
+            data-xy="1214 18"
+            data-layer="MessageCircle"
+            style="grid-area: 10 / 12 / span 17 / span 17"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/message-circle-555555.svg"
+          />
+          <span
+            class="layer copy zh"
+            data-xy="1238 16"
+            style="
+              grid-area: 8 / 36 / span 19 / span 56;
+              font-size: 13.5px;
+              font-weight: 540;
+              color: var(--ink);
+            "
+            >临时聊天</span
+          >
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="关闭当前页"
+          data-op="24"
+          data-xy="1302 13"
+          data-action="open-tools-empty"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 14 / 299 / span 26 / span 25; --cols: 25; --rows: 26"
+        >
+          <img
+            class="layer"
+            data-xy="1306 20"
+            data-layer="X"
+            style="grid-area: 8 / 5 / span 13 / span 13"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/x-777777.svg"
+          />
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="添加页面"
+          data-op="24"
+          data-xy="1333 6"
+          data-action="open-tabs-add"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 7 / 330 / span 40 / span 31; --cols: 31; --rows: 40"
+        >
+          <img
+            class="layer"
+            data-xy="1339 18"
+            data-layer="Plus"
+            style="grid-area: 13 / 7 / span 17 / span 17"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/plus-333333.svg"
+          />
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="右栏全屏"
+          data-op="19"
+          data-xy="1409 6"
+          data-action="open-tool-fullscreen"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 7 / 406 / span 41 / span 36; --cols: 36; --rows: 41"
+        >
+          <img
+            class="layer"
+            data-xy="1418 18"
+            data-layer="Maximize"
+            style="grid-area: 13 / 10 / span 17 / span 17"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/maximize-444444.svg"
+          />
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="收起右栏"
+          data-op="1"
+          data-xy="1449 5"
+          data-action="open-workbench"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 6 / 446 / span 43 / span 48; --cols: 48; --rows: 43"
+        >
+          <img
+            class="layer"
+            data-xy="1460 17"
+            data-layer="PanelRight"
+            style="grid-area: 13 / 12 / span 19 / span 19"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/panel-right-333333.svg"
+          />
+        </button>
+        <span
+          class="layer swatch"
+          data-xy="1004 52"
+          data-layer="工具栏底边"
+          style="grid-area: 53 / 1 / span 1 / span 496; --fill: var(--line)"
+          aria-hidden="true"
+        ></span>
+        <img
+          class="layer"
+          data-xy="1026 78"
+          data-layer="MessageCircleDashed"
+          style="grid-area: 79 / 23 / span 17 / span 17"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/message-circle-dashed-666666.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="1053 76"
+          style="
+            grid-area: 77 / 50 / span 19 / span 67;
+            font-size: var(--label);
+            font-weight: 400;
+            color: var(--secondary);
+          "
+          >独立上下文</span
+        >
+        <img
+          class="layer"
+          data-xy="1457 77"
+          data-layer="Ellipsis"
+          style="grid-area: 78 / 454 / span 18 / span 18"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/more-horizontal-666666.svg"
+        />
+        <img
+          class="layer"
+          data-xy="1232 347"
+          data-layer="MessageCircleDashed"
+          style="grid-area: 348 / 229 / span 37 / span 37"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/message-circle-dashed-666666.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="1210 407"
+          style="
+            grid-area: 408 / 207 / span 28 / span 82;
+            font-size: 20px;
+            font-weight: 570;
+            color: var(--ink);
+          "
+          >临时聊天</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="1151 449"
+          style="
+            grid-area: 450 / 148 / span 19 / span 191;
+            font-size: 13.5px;
+            font-weight: 400;
+            color: var(--secondary);
+          "
+          >独立于当前会话，不共享上下文</span
+        >
+        <img
+          class="layer"
+          data-xy="996 735"
+          data-layer="浮层"
+          style="grid-area: 736 / 1 / span 173 / span 512; translate: -8px 0px"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/popup-f932dc.png"
+        />
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="查看临时聊天示例"
+          data-op="18"
+          data-xy="1026 767"
+          data-action="open-side-chat-2"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 768 / 23 / span 104 / span 445; --cols: 445; --rows: 104"
+        >
+          <span
+            class="layer copy zh"
+            data-xy="1043 781"
+            style="
+              grid-area: 15 / 18 / span 21 / span 126;
+              font-size: var(--section);
+              font-weight: 400;
+              color: var(--quiet);
+            "
+            >给 Atlas 发消息</span
+          >
+          <img
+            class="layer"
+            data-xy="1041 832"
+            data-layer="Plus"
+            style="grid-area: 66 / 16 / span 20 / span 20"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/plus-333333.svg"
+          />
+          <span
+            class="layer copy zh"
+            data-xy="1202 832"
+            data-layer="账户、模型和等级"
+            style="
+              grid-area: 66 / 177 / span 20 / span 206;
+              font-size: var(--body);
+              font-weight: 400;
+              color: var(--text);
+            "
+            >个人 GPT-6.3 Astra 高</span
+          >
+          <img
+            class="layer"
+            data-xy="1375 836"
+            data-layer="ChevronDown"
+            style="grid-area: 70 / 350 / span 13 / span 13"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/chevron-down-333333.svg"
+          />
+          <span
+            class="layer swatch"
+            data-xy="1426 823"
+            data-layer="发送"
+            style="grid-area: 57 / 401 / span 37 / span 37; --fill: var(--ink); --corner: 18.5px"
+            aria-hidden="true"
+          ></span>
+          <img
+            class="layer"
+            data-xy="1435 832"
+            data-layer="ArrowUp"
+            style="grid-area: 66 / 410 / span 18 / span 18"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/arrow-up-ffffff-2-5.svg"
+          />
+        </button>
+        <span
+          class="layer balance-bg swatch"
+          data-xy="1037 895"
+          data-layer="额度底板"
+          style="
+            grid-area: 896 / 34 / span 24 / span 82;
+            --fill: var(--positive-surface);
+            --corner: 8px;
+          "
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer copy zh"
+          data-xy="1047 898"
+          style="
+            grid-area: 899 / 44 / span 18 / span 27;
+            font-size: var(--detail);
+            font-weight: 400;
+            color: var(--tone-186b51);
+          "
+          >剩余</span
+        >
+        <span
+          class="layer copy"
+          data-xy="1078 899"
+          style="
+            grid-area: 900 / 75 / span 19 / span 26;
+            font-size: var(--label);
+            font-weight: 580;
+            color: var(--tone-186b51);
+          "
+          >78%</span
+        >
+        <span
+          class="layer executor-bg swatch"
+          data-xy="1390 895"
+          data-layer="执行器标签"
+          style="grid-area: 896 / 387 / span 24 / span 78; --fill: var(--control); --corner: 8px"
+          aria-hidden="true"
+        ></span>
+        <img
+          class="layer"
+          data-xy="1399 900"
+          data-layer="Terminal"
+          style="grid-area: 901 / 396 / span 14 / span 14"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/terminal-666666.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="1418 899"
+          data-layer="当前执行器"
+          style="
+            grid-area: 900 / 415 / span 18 / span 40;
+            font-size: var(--detail);
+            font-weight: 540;
+            color: var(--text);
+          "
+          >Codex</span
+        >
+      </aside>
+      <template data-component="review-state"></template>
+      <div hidden class="context-actions">
+        <button
+          type="button"
+          form="journey"
+          data-pass="review"
+          data-option="route"
+          data-value="10"
+          data-action="route-claude-picker"
+        >
+          切换至模型 · 切换提供商
+        </button>
+        <button
+          type="button"
+          form="journey"
+          data-pass="review"
+          data-option="route"
+          data-value="21"
+          data-action="route-gemini-picker"
+        >
+          切换至模型 · Antigravity
+        </button>
+        <button
+          type="button"
+          form="journey"
+          data-pass="review"
+          data-option="route"
+          data-value="22"
+          data-action="route-relay-picker"
+        >
+          切换至模型 · 中转站
+        </button>
+        <button
+          type="button"
+          form="journey"
+          data-pass="review"
+          data-option="panel"
+          data-value="12"
+          data-action="panel-tools-empty"
+        >
+          切换到右栏 · 首次展开
+        </button>
+        <button
+          type="button"
+          form="journey"
+          data-pass="review"
+          data-option="panel"
+          data-value="14"
+          data-action="panel-terminal"
+        >
+          切换到终端 · 执行记录
+        </button>
+        <button
+          type="button"
+          form="journey"
+          data-pass="review"
+          data-option="panel"
+          data-value="15"
+          data-action="panel-files"
+        >
+          切换到文件列表 · 项目目录
+        </button>
+        <button
+          type="button"
+          form="journey"
+          data-pass="review"
+          data-option="panel"
+          data-value="16"
+          data-action="panel-web-preview"
+        >
+          切换到页面 · 远程预览
+        </button>
+        <button
+          type="button"
+          form="journey"
+          data-pass="review"
+          data-option="panel"
+          data-value="17"
+          data-action="panel-canvas"
+        >
+          切换到画布 · 设计协作
+        </button>
+        <button
+          type="button"
+          form="journey"
+          data-pass="review"
+          data-option="panel"
+          data-value="18"
+          data-action="panel-side-chat"
+        >
+          切换到临时聊天 · 独立上下文
+        </button>
+      </div>
+    </main>
+  </body>
+</html>

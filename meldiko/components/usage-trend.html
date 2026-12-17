@@ -1,0 +1,103 @@
+<div class="usageplot">
+  <section class="pane">
+    <div class="line">
+      <h2>用量趋势</h2>
+      <div class="flex">
+        <span class="dot blue">输入</span><span class="dot violet">输出</span>
+        <div class="tabs">
+          <button
+            type="button"
+            aria-label="堆叠趋势"
+            class=""
+            data-cmd="view"
+            data-index="0"
+            aria-pressed="true"
+          >
+            堆叠趋势
+          </button>
+          <button
+            type="button"
+            aria-label="分布"
+            class=""
+            data-cmd="view"
+            data-index="1"
+            aria-pressed="false"
+          >
+            分布
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="graph">
+      <div id="ticks"></div>
+      <div class="probe" tabindex="0" role="slider" aria-label="按时段查看用量">
+        <canvas width="1620" height="416"></canvas>
+        <div class="crosshair"><i></i></div>
+        <div id="x-axis"></div>
+      </div>
+    </div>
+  </section>
+  <aside class="inspector">
+    <div class="line">
+      <h2><span id="hoverdate">12 月 16 日</span></h2>
+      <span class="muted"></span>
+    </div>
+    <div class="summary"><strong id="hover-total">238,851</strong><small>Tokens</small></div>
+    <div class="ratio"><i></i></div>
+    <div class="item">
+      <span class="duo"
+        ><span class="stack"
+          ><b><span class="dot blue">输入</span></b></span
+        ></span
+      ><span id="hover-input"></span>
+    </div>
+    <div class="item">
+      <span class="duo"
+        ><span class="stack"
+          ><b><span class="dot violet">输出</span></b></span
+        ></span
+      ><span id="hover-output"></span>
+    </div>
+    <div class="item">
+      <span class="duo"
+        ><svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M16 7h6v6"></path>
+          <path d="m22 7-8.5 8.5-5-5L2 17"></path></svg
+        ><span class="stack"><b>单日峰值</b></span></span
+      ><span id="peak"></span>
+    </div>
+    <div class="item">
+      <span class="duo"
+        ><svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M8 2v4"></path>
+          <path d="M16 2v4"></path>
+          <rect width="18" height="18" x="3" y="4" rx="2"></rect>
+          <path d="M3 10h18"></path>
+          <path d="m9 16 2 2 4-4"></path></svg
+        ><span class="stack"><b>活跃天数</b></span></span
+      ><span id="activedays"></span>
+    </div>
+  </aside>
+</div>

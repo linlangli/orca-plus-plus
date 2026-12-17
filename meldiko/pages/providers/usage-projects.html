@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>分析 · 按项目与每日详情 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/settings.css" />
+    <script defer src="../../components/activity.js"></script>
+    <script defer src="../../components/settings.js"></script>
+    <script defer src="../../components/analytics.js"></script>
+  </head>
+  <body>
+    <main
+      data-page="usage-projects"
+      data-number="64"
+      data-current="usage"
+      class="settings"
+      data-theme="dark"
+    >
+      <template data-component="settings-sidebar"></template>
+      <section class="workspace">
+        <template data-component="usage-heading"></template>
+        <template data-component="usage-metrics"></template>
+        <template data-component="usage-trend"></template>
+        <section class="pane details">
+          <div class="line">
+            <h2>用量明细</h2>
+            <div class="tabs">
+              <button
+                type="button"
+                aria-label="按账户查看"
+                class=""
+                data-action="open-usage-395"
+                data-go="55"
+                form="journey"
+                data-pass="review"
+                data-by="0"
+                aria-pressed="false"
+              >
+                账户
+              </button>
+              <button
+                type="button"
+                aria-label="按模型查看"
+                class=""
+                data-action="open-usage-models-396"
+                data-go="63"
+                form="journey"
+                data-pass="review"
+                data-by="1"
+                aria-pressed="false"
+              >
+                模型
+              </button>
+              <button
+                type="button"
+                aria-label="按项目查看"
+                class=""
+                data-cmd="by"
+                data-by="2"
+                aria-pressed="true"
+              >
+                项目
+              </button>
+              <button
+                type="button"
+                aria-label="按Bot查看"
+                class=""
+                data-action="open-usage-bots-397"
+                data-go="65"
+                form="journey"
+                data-pass="review"
+                data-by="3"
+                aria-pressed="false"
+              >
+                Bot
+              </button>
+              <button
+                type="button"
+                aria-label="按主机查看"
+                class=""
+                data-action="open-usage-hosts-398"
+                data-go="66"
+                form="journey"
+                data-pass="review"
+                data-by="4"
+                aria-pressed="false"
+              >
+                主机
+              </button>
+            </div>
+          </div>
+          <div class="grid records" style="--cols: 1.2fr 1fr 1fr 1fr 1fr 1.02fr 20px">
+            <div class="cols label">
+              <span>项目</span><span>趋势</span>
+              <button
+                type="button"
+                aria-label="按输入排序"
+                class="sort"
+                data-cmd="sort"
+                data-index="1"
+              >
+                输入<svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14"></path>
+                  <path d="m19 12-7 7-7-7"></path>
+                </svg>
+              </button>
+              <button
+                type="button"
+                aria-label="按输出排序"
+                class="sort"
+                data-cmd="sort"
+                data-index="2"
+              >
+                输出<svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14"></path>
+                  <path d="m19 12-7 7-7-7"></path>
+                </svg>
+              </button>
+              <button
+                type="button"
+                aria-label="按Token 总量排序"
+                class="sort"
+                data-cmd="sort"
+                data-index="0"
+              >
+                Token 总量<svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14"></path>
+                  <path d="m19 12-7 7-7-7"></path>
+                </svg></button
+              ><span>占比</span>
+            </div>
+            <button
+              type="button"
+              aria-label="查看分项 0"
+              class="row cols record"
+              data-action="open-usage-399"
+              data-go="55"
+              form="journey"
+              data-pass="review"
+              data-index="0"
+            >
+              <span class="duo"
+                ><i class="glyph orange"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+                    ></path></svg></i
+                ><span class="stack"><b></b></span></span
+              ><svg class="spark" width="68" height="24" viewBox="0 0 62 23" aria-hidden="true">
+                <polyline
+                  points=""
+                  stroke="currentColor"
+                  stroke-width="1.35"
+                  fill="none"
+                  stroke-linejoin="round"
+                /></svg
+              ><span class="num"></span><span class="num"></span><span class="num"></span
+              ><span class="share"><span></span><i></i></span
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </button>
+            <button
+              type="button"
+              aria-label="查看分项 1"
+              class="row cols record"
+              data-action="open-usage-400"
+              data-go="55"
+              form="journey"
+              data-pass="review"
+              data-index="1"
+            >
+              <span class="duo"
+                ><i class="glyph orange"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+                    ></path></svg></i
+                ><span class="stack"><b></b></span></span
+              ><svg class="spark" width="68" height="24" viewBox="0 0 62 23" aria-hidden="true">
+                <polyline
+                  points=""
+                  stroke="currentColor"
+                  stroke-width="1.35"
+                  fill="none"
+                  stroke-linejoin="round"
+                /></svg
+              ><span class="num"></span><span class="num"></span><span class="num"></span
+              ><span class="share"><span></span><i></i></span
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </button>
+            <button
+              type="button"
+              aria-label="查看分项 2"
+              class="row cols record"
+              data-action="open-usage-401"
+              data-go="55"
+              form="journey"
+              data-pass="review"
+              data-index="2"
+            >
+              <span class="duo"
+                ><i class="glyph orange"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+                    ></path></svg></i
+                ><span class="stack"><b></b></span></span
+              ><svg class="spark" width="68" height="24" viewBox="0 0 62 23" aria-hidden="true">
+                <polyline
+                  points=""
+                  stroke="currentColor"
+                  stroke-width="1.35"
+                  fill="none"
+                  stroke-linejoin="round"
+                /></svg
+              ><span class="num"></span><span class="num"></span><span class="num"></span
+              ><span class="share"><span></span><i></i></span
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </button>
+            <button
+              type="button"
+              aria-label="查看分项 3"
+              class="row cols record"
+              data-action="open-usage-402"
+              data-go="55"
+              form="journey"
+              data-pass="review"
+              data-index="3"
+            >
+              <span class="duo"
+                ><i class="glyph orange"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+                    ></path></svg></i
+                ><span class="stack"><b></b></span></span
+              ><svg class="spark" width="68" height="24" viewBox="0 0 62 23" aria-hidden="true">
+                <polyline
+                  points=""
+                  stroke="currentColor"
+                  stroke-width="1.35"
+                  fill="none"
+                  stroke-linejoin="round"
+                /></svg
+              ><span class="num"></span><span class="num"></span><span class="num"></span
+              ><span class="share"><span></span><i></i></span
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="spread pagination">
+            <small id="records"></small>
+            <div class="flex">
+              <button type="button" aria-label="上一页" class="tiny" data-cmd="prev" title="上一页">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m15 18-6-6 6-6"></path>
+                </svg></button
+              ><span id="pagenum">1 / 2</span>
+              <button type="button" aria-label="下一页" class="tiny" data-cmd="next" title="下一页">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m9 18 6-6-6-6"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </section>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden><template data-component="return-to-workspace"></template></div>
+    </main>
+  </body>
+</html>

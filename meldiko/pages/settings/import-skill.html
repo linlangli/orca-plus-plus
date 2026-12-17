@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Skills · 导入技能 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/settings.css" />
+    <script defer src="../../components/activity.js"></script>
+    <script defer src="../../components/settings.js"></script>
+    <script defer src="../../components/integration-data.js"></script>
+    <script defer src="../../components/integrations.js"></script>
+  </head>
+  <body>
+    <main
+      data-page="import-skill"
+      data-number="47"
+      data-current="skills"
+      class="settings"
+      data-theme="dark"
+    >
+      <template data-component="settings-sidebar"></template>
+      <section class="workspace">
+        <template data-component="skill-heading"></template>
+        <template data-component="skill-metrics"></template>
+        <div class="split extensions">
+          <template data-component="skill-list"></template>
+          <aside class="inspector">
+            <div class="line first inset">
+              <h2>
+                <button
+                  type="button"
+                  aria-label="返回SKILL"
+                  class="backhead"
+                  data-action="open-skills-460"
+                  data-go="45"
+                  form="journey"
+                  data-pass="review"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m12 19-7-7 7-7"></path>
+                    <path d="M19 12H5"></path></svg
+                  >导入技能
+                </button>
+              </h2>
+            </div>
+            <p class="desc">从本地文件夹或 Git 仓库导入，确认内容后再启用。</p>
+            <div class="tabs">
+              <button
+                type="button"
+                aria-label="本地文件夹"
+                class=""
+                data-cmd="source"
+                data-index="0"
+                aria-pressed="true"
+              >
+                本地文件夹
+              </button>
+              <button
+                type="button"
+                aria-label="Git 仓库"
+                class=""
+                data-cmd="source"
+                data-index="1"
+                aria-pressed="false"
+              >
+                Git 仓库
+              </button>
+            </div>
+            <label class="field"
+              ><span id="location">来源路径</span
+              ><input
+                id="skill-path"
+                aria-label="来源路径"
+                maxlength="120"
+                type="text"
+                value="~/Downloads/ui-review"
+                placeholder=""
+                autocomplete="off"
+            /></label>
+            <button
+              type="button"
+              aria-label="项目"
+              class="item"
+              data-action="open-projects-461"
+              data-go="40"
+              form="journey"
+              data-pass="review"
+            >
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+                  ></path></svg
+                ><span class="stack"><b>项目</b></span></span
+              ><span class="trail"
+                >Field Notes<svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m9 18 6-6-6-6"></path></svg
+              ></span>
+            </button>
+            <div class="item">
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
+                  ></path></svg
+                ><span class="stack"
+                  ><b>导入后立即启用</b><small>关闭时可以先检查技能指令。</small></span
+                ></span
+              >
+              <button
+                type="button"
+                aria-label="立即启用"
+                class="switch"
+                data-cmd="toggle"
+                role="switch"
+                data-key="立即启用"
+                data-initial="false"
+                aria-checked="false"
+              >
+                <i></i>
+              </button>
+            </div>
+            <div class="line"><h2>待导入文件</h2></div>
+            <div class="item">
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"
+                  ></path>
+                  <path d="M14 2v5a1 1 0 0 0 1 1h5"></path>
+                  <path d="m5 16-3 3 3 3"></path>
+                  <path d="m9 22 3-3-3-3"></path></svg
+                ><span class="stack"><b>SKILL.md</b></span></span
+              ><span class="dot green">已识别</span>
+            </div>
+            <p class="note">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+                ></path>
+                <path d="m9 12 2 2 4-4"></path></svg
+              ><span>请先检查其中的指令和附带脚本。</span>
+            </p>
+            <div class="foot">
+              <button
+                type="button"
+                aria-label="取消"
+                class="btn"
+                data-action="open-skills-462"
+                data-go="45"
+                form="journey"
+                data-pass="review"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                aria-label="查看内容"
+                class="btn main"
+                data-action="open-skill-detail-463"
+                data-go="46"
+                form="journey"
+                data-pass="review"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14"></path>
+                  <path d="m12 5 7 7-7 7"></path></svg
+                >查看内容
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden><template data-component="return-to-workspace"></template></div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>账户 · 账户管理 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/settings.css" />
+    <script defer src="../../components/activity.js"></script>
+    <script defer src="../../components/settings.js"></script>
+    <script defer src="../../components/accounts.js"></script>
+  </head>
+  <body>
+    <main
+      data-page="accounts"
+      data-number="26"
+      data-current="accounts"
+      class="settings"
+      data-theme="dark"
+    >
+      <template data-component="settings-sidebar"></template>
+      <section class="workspace">
+        <template data-component="account-heading"></template>
+        <template data-component="account-metrics"></template>
+        <div class="split billing">
+          <template data-component="account-list"></template
+          ><template data-component="account-inspector"></template>
+        </div>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden>
+        <button
+          type="button"
+          aria-label="claude-picker"
+          class=""
+          data-action="open-claude-picker-41"
+          data-go="10"
+          form="journey"
+          data-pass="review"
+          data-route="model1"
+          hidden
+        >
+          claude-picker
+        </button>
+        <button
+          type="button"
+          aria-label="gemini-picker"
+          class=""
+          data-action="open-gemini-picker-42"
+          data-go="21"
+          form="journey"
+          data-pass="review"
+          data-route="model2"
+          hidden
+        >
+          gemini-picker
+        </button>
+        <button
+          type="button"
+          aria-label="relay-picker"
+          class=""
+          data-action="open-relay-picker-43"
+          data-go="22"
+          form="journey"
+          data-pass="review"
+          data-route="model3"
+          hidden
+        >
+          relay-picker
+        </button>
+        <button
+          type="button"
+          aria-label="relay-setup"
+          class=""
+          data-action="open-relay-setup-44"
+          data-go="29"
+          form="journey"
+          data-pass="review"
+          data-route="relay"
+          hidden
+        >
+          relay-setup
+        </button>
+        <button
+          type="button"
+          aria-label="account-detail"
+          class=""
+          data-action="open-account-detail-45"
+          data-go="61"
+          form="journey"
+          data-pass="review"
+          data-route="manage"
+          hidden
+        >
+          account-detail</button
+        ><template data-component="return-to-workspace"></template>
+      </div>
+    </main>
+  </body>
+</html>

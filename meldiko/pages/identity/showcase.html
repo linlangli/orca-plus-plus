@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>个人资料 · 自定义展示 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/settings.css" />
+    <script defer src="../../components/activity.js"></script>
+    <script defer src="../../components/settings.js"></script>
+    <script defer src="../../components/portfolio.js"></script>
+  </head>
+  <body>
+    <main
+      data-page="showcase"
+      data-number="53"
+      data-current="profile"
+      class="settings"
+      data-theme="dark"
+    >
+      <template data-component="settings-sidebar"></template>
+      <section class="workspace">
+        <header>
+          <button
+            type="button"
+            aria-label="返回个人资料"
+            class="back"
+            data-action="open-profile-321"
+            data-go="51"
+            form="journey"
+            data-pass="review"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m12 19-7-7 7-7"></path>
+              <path d="M19 12H5"></path></svg
+            >个人资料</button
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m9 18 6-6-6-6"></path>
+          </svg>
+          <h1>自定义展示</h1>
+          <div class="tools"></div>
+        </header>
+        <div class="split profile">
+          <template data-component="portfolio-list"></template>
+          <aside class="inspector">
+            <div class="line first inset"><h2>展示预览</h2></div>
+            <div class="identity">
+              <span class="duo">
+                <button
+                  type="button"
+                  aria-label="更换头像"
+                  class=""
+                  data-action="open-edit-profile-305"
+                  data-go="52"
+                  form="journey"
+                  data-pass="review"
+                >
+                  <img
+                    src="../../assets/illustrations/nexus-avatar-968a4d.webp"
+                    alt=""
+                    class="portrait"
+                    draggable="false"
+                  /></button
+                ><span class="stack"
+                  ><b
+                    ><span id="profile-name-label">Linlang</span>
+                    <span class="pill">Nexus 账户</span></b
+                  ><small>linlang@example.com</small></span
+                ></span
+              >
+              <button
+                type="button"
+                aria-label="编辑资料"
+                class="btn"
+                data-action="open-edit-profile-306"
+                data-go="52"
+                form="journey"
+                data-pass="review"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                  ></path>
+                  <path d="m15 5 4 4"></path></svg
+                >编辑资料
+              </button>
+            </div>
+            <div class="profile-preview">
+              <div class="sample">
+                <img
+                  src="../../assets/images/field-notes-24ea82.webp"
+                  alt=""
+                  class="art"
+                  draggable="false"
+                /><span class="stack"><b>Field Notes</b><small>冰岛旅行摄影集</small></span>
+              </div>
+              <div class="sample">
+                <img
+                  src="../../assets/illustrations/studio-index-d5bf25.webp"
+                  alt=""
+                  class="art"
+                  draggable="false"
+                /><span class="stack"><b>Studio Index</b><small>生成艺术实验室</small></span>
+              </div>
+              <div class="sample">
+                <img
+                  src="../../assets/illustrations/archive-c026aa.webp"
+                  alt=""
+                  class="art"
+                  draggable="false"
+                /><span class="stack"><b>Archive</b><small>设计灵感收藏夹</small></span>
+              </div>
+            </div>
+            <div class="line"><h2>我的创作</h2></div>
+            <div class="item creation">
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"
+                  ></path>
+                  <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+                  <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+                  <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+                  <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle></svg
+                ><span class="stack"><b>界面审查</b></span></span
+              ><span class="pill">SKILL</span>
+            </div>
+            <div class="item creation">
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"
+                  ></path>
+                  <path d="m7 16.5-4.74-2.85"></path>
+                  <path d="m7 16.5 5-3"></path>
+                  <path d="M7 16.5v5.17"></path>
+                  <path
+                    d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"
+                  ></path>
+                  <path d="m17 16.5-5-3"></path>
+                  <path d="m17 16.5 4.74-2.85"></path>
+                  <path d="M17 16.5v5.17"></path>
+                  <path
+                    d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"
+                  ></path>
+                  <path d="M12 8 7.26 5.15"></path>
+                  <path d="m12 8 4.74-2.85"></path>
+                  <path d="M12 13.5V8"></path></svg
+                ><span class="stack"><b>设计资源</b></span></span
+              ><span class="pill">MCP</span>
+            </div>
+            <div class="item creation">
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="m12 9-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12"
+                  ></path>
+                  <path
+                    d="m18 9 .4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3z"
+                  ></path>
+                  <path d="m2 22 .414-.414"></path></svg
+                ><span class="stack"><b>拾色器</b></span></span
+              ><span class="pill">插件</span>
+            </div>
+            <p class="note">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 16v-4"></path>
+                <path d="M12 8h.01"></path></svg
+              ><span>保存后同步到个人资料页。</span>
+            </p>
+          </aside>
+        </div>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden>
+        <div id="sources">
+          <img
+            src="../../assets/illustrations/nexus-avatar-968a4d.webp"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/orbit-5e253a.png"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/iris-9b7302.png"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/ember-6431d5.png"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/images/field-notes-24ea82.webp"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/studio-index-d5bf25.webp"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/archive-c026aa.webp"
+            alt=""
+            class=""
+            draggable="false"
+          />
+        </div>
+        <input type="file" accept="image/png,image/jpeg,image/webp" id="file" /><template
+          data-component="return-to-workspace"
+        ></template>
+      </div>
+    </main>
+  </body>
+</html>

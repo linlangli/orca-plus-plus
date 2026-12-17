@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Skills · 详情与范围 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/settings.css" />
+    <script defer src="../../components/activity.js"></script>
+    <script defer src="../../components/settings.js"></script>
+    <script defer src="../../components/integration-data.js"></script>
+    <script defer src="../../components/integrations.js"></script>
+  </head>
+  <body>
+    <main
+      data-page="skill-detail"
+      data-number="46"
+      data-current="skills"
+      class="settings"
+      data-theme="dark"
+    >
+      <template data-component="settings-sidebar"></template>
+      <section class="workspace">
+        <template data-component="skill-heading"></template>
+        <template data-component="skill-metrics"></template>
+        <div class="split extensions">
+          <template data-component="skill-list"></template>
+          <aside class="inspector">
+            <div class="line first inset">
+              <h2>
+                <button
+                  type="button"
+                  aria-label="返回SKILL"
+                  class="backhead"
+                  data-action="open-skills-443"
+                  data-go="45"
+                  form="journey"
+                  data-pass="review"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m12 19-7-7 7-7"></path>
+                    <path d="M19 12H5"></path></svg
+                  >技能详情
+                </button>
+              </h2>
+            </div>
+            <div class="identity">
+              <span class="duo"
+                ><span class="skillicon"
+                  ><i class="glyph violet"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.65"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"
+                      ></path>
+                      <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+                      <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+                      <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+                      <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle></svg></i></span
+                ><span class="skillicon"
+                  ><i class="glyph blue"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.65"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="m14.31 8 5.74 9.94"></path>
+                      <path d="M9.69 8h11.48"></path>
+                      <path d="m7.38 12 5.74-9.94"></path>
+                      <path d="M9.69 16 3.95 6.06"></path>
+                      <path d="M14.31 16H2.83"></path>
+                      <path d="m16.62 12-5.74 9.94"></path></svg></i></span
+                ><span class="skillicon"
+                  ><i class="glyph orange"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.65"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M2 6h4"></path>
+                      <path d="M2 10h4"></path>
+                      <path d="M2 14h4"></path>
+                      <path d="M2 18h4"></path>
+                      <rect width="16" height="20" x="4" y="2" rx="2"></rect>
+                      <path d="M9.5 8h5"></path>
+                      <path d="M9.5 12H16"></path>
+                      <path d="M9.5 16H14"></path></svg></i></span
+                ><span class="skillicon"
+                  ><i class="glyph green"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.65"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="18" cy="18" r="3"></circle>
+                      <circle cx="6" cy="6" r="3"></circle>
+                      <path d="M13 6h3a2 2 0 0 1 2 2v7"></path>
+                      <line x1="6" x2="6" y1="9" y2="21"></line></svg></i></span
+                ><span class="skillicon"
+                  ><i class="glyph gray"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.65"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 7v14"></path>
+                      <path
+                        d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"
+                      ></path></svg></i></span
+                ><span class="stack"
+                  ><b><span id="skillname">界面审查</span></b
+                  ><small><span id="version">ui-review · v1.2.0</span></small></span
+                ></span
+              >
+              <button
+                type="button"
+                aria-label="启用当前技能"
+                class="switch"
+                data-cmd="toggle"
+                role="switch"
+                data-key="skill-0"
+                data-initial="true"
+                aria-checked="true"
+              >
+                <i></i>
+              </button>
+            </div>
+            <div class="line"><h2>可用范围</h2></div>
+            <button
+              type="button"
+              aria-label="可用项目"
+              class="item"
+              data-action="open-projects-444"
+              data-go="40"
+              form="journey"
+              data-pass="review"
+            >
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+                  ></path></svg
+                ><span class="stack"><b>可用项目</b></span></span
+              ><span class="trail"
+                >Field Notes<svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m9 18 6-6-6-6"></path></svg
+              ></span>
+            </button>
+            <button
+              type="button"
+              aria-label="可用 Bots"
+              class="item"
+              data-action="open-bots-445"
+              data-go="31"
+              form="journey"
+              data-pass="review"
+            >
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 8V4H8"></path>
+                  <rect width="16" height="12" x="4" y="8" rx="2"></rect>
+                  <path d="M2 14h2"></path>
+                  <path d="M20 14h2"></path>
+                  <path d="M15 13v2"></path>
+                  <path d="M9 13v2"></path></svg
+                ><span class="stack"><b>可用 Bots</b></span></span
+              ><span class="trail"
+                >Pixel<svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m9 18 6-6-6-6"></path></svg
+              ></span>
+            </button>
+            <div class="line">
+              <h2>SKILL.md</h2>
+              <span class="pill">Markdown</span>
+            </div>
+            <div class="instruction">
+              <h3>检查页面</h3>
+              <ol class="steps">
+                <li>在桌面和手机宽度下分别查看页面。</li>
+                <li>检查文字截断、元素重叠和可点击区域。</li>
+                <li>给出问题所在的页面和截图，再按影响排序。</li>
+              </ol>
+            </div>
+            <p class="note">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"
+                ></path>
+                <path d="M14 2v5a1 1 0 0 0 1 1h5"></path>
+                <path d="m5 16-3 3 3 3"></path>
+                <path d="m9 22 3-3-3-3"></path></svg
+              ><span><span id="path">.agents/skills/ui-review/SKILL.md</span></span>
+            </p>
+            <div class="line"><h2>调用方式</h2></div>
+            <div class="snippet"><code id="shortcut">/ui-review</code></div>
+            <p class="note">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 16v-4"></path>
+                <path d="M12 8h.01"></path></svg
+              ><span>在会话中输入指令，或由可用的 Bot 根据任务调用。</span>
+            </p>
+            <div class="foot">
+              <button
+                type="button"
+                aria-label="完成"
+                class="btn main"
+                data-action="open-skills-446"
+                data-go="45"
+                form="journey"
+                data-pass="review"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 6 9 17l-5-5"></path></svg
+                >完成
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden><template data-component="return-to-workspace"></template></div>
+    </main>
+  </body>
+</html>

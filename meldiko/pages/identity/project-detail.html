@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>个人资料 · 项目详情 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/settings.css" />
+    <script defer src="../../components/activity.js"></script>
+    <script defer src="../../components/settings.js"></script>
+    <script defer src="../../components/portfolio.js"></script>
+  </head>
+  <body>
+    <main
+      data-page="project-detail"
+      data-number="60"
+      data-current="profile"
+      class="settings"
+      data-theme="dark"
+    >
+      <template data-component="settings-sidebar"></template>
+      <section class="workspace">
+        <header>
+          <button
+            type="button"
+            aria-label="返回个人资料"
+            class="back"
+            data-action="open-profile-373"
+            data-go="51"
+            form="journey"
+            data-pass="review"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m12 19-7-7 7-7"></path>
+              <path d="M19 12H5"></path></svg
+            >个人资料</button
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m9 18 6-6-6-6"></path>
+          </svg>
+          <h1>项目详情</h1>
+          <div class="tools"></div>
+        </header>
+        <div class="split profile">
+          <template data-component="profile-list"></template>
+          <aside class="inspector">
+            <div class="line first inset">
+              <h2>精选项目</h2>
+              <button
+                type="button"
+                aria-label="编辑卡片"
+                class="btn"
+                data-action="open-edit-project-374"
+                data-go="54"
+                form="journey"
+                data-pass="review"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                  ></path>
+                  <path d="m15 5 4 4"></path></svg
+                >编辑卡片
+              </button>
+            </div>
+            <img
+              src="../../assets/images/field-notes-24ea82.webp"
+              alt=""
+              class="art large cover"
+              draggable="false"
+            />
+            <h2 class="headline" id="project-title"></h2>
+            <p class="desc" id="caption"></p>
+            <button
+              type="button"
+              aria-label="所在主机"
+              class="item"
+              data-action="open-resume-remote-375"
+              data-go="38"
+              form="journey"
+              data-pass="review"
+            >
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="20" height="14" x="2" y="3" rx="2"></rect>
+                  <line x1="8" x2="16" y1="21" y2="21"></line>
+                  <line x1="12" x2="12" y1="17" y2="21"></line></svg
+                ><span class="stack"><b>所在主机</b></span></span
+              ><span class="trail"
+                >Mac mini<svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m9 18 6-6-6-6"></path></svg
+              ></span>
+            </button>
+            <button
+              type="button"
+              aria-label="项目目录"
+              class="item"
+              data-action="open-projects-376"
+              data-go="40"
+              form="journey"
+              data-pass="review"
+            >
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M18 19a5 5 0 0 1-5-5v8"></path>
+                  <path
+                    d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5"
+                  ></path>
+                  <circle cx="13" cy="12" r="2"></circle>
+                  <circle cx="20" cy="19" r="2"></circle></svg
+                ><span class="stack"><b>项目目录</b></span></span
+              ><span class="trail"
+                >~/Projects/field-notes<svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m9 18 6-6-6-6"></path></svg
+              ></span>
+            </button>
+            <div class="line">
+              <h2>近 30 天用量</h2>
+              <button
+                type="button"
+                aria-label="查看项目用量"
+                class="link"
+                data-action="open-usage-projects-377"
+                data-go="64"
+                form="journey"
+                data-pass="review"
+              >
+                使用分析<svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 7h10v10"></path>
+                  <path d="M7 17 17 7"></path>
+                </svg>
+              </button>
+            </div>
+            <div class="trend">
+              <div class="spread"><small>每日用量</small><b></b></div>
+              <div
+                class="bars"
+                tabindex="0"
+                role="slider"
+                aria-label="每日用量"
+                aria-valuemin="1"
+              ></div>
+              <small class="spread"><time></time><time></time><time></time></small>
+            </div>
+            <div class="foot">
+              <button
+                type="button"
+                aria-label="打开项目"
+                class="btn main"
+                data-action="open-projects-378"
+                data-go="40"
+                form="journey"
+                data-pass="review"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 7h10v10"></path>
+                  <path d="M7 17 17 7"></path></svg
+                >打开项目
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden>
+        <div id="sources">
+          <img
+            src="../../assets/illustrations/nexus-avatar-968a4d.webp"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/orbit-5e253a.png"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/iris-9b7302.png"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/ember-6431d5.png"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/images/field-notes-24ea82.webp"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/studio-index-d5bf25.webp"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/archive-c026aa.webp"
+            alt=""
+            class=""
+            draggable="false"
+          />
+        </div>
+        <input type="file" accept="image/png,image/jpeg,image/webp" id="file" /><template
+          data-component="return-to-workspace"
+        ></template>
+      </div>
+    </main>
+  </body>
+</html>

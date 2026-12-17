@@ -1,0 +1,359 @@
+<section class="pane">
+  <div class="line">
+    <h2>Token 热力图</h2>
+    <div class="flex">
+      <button type="button" aria-label="选择统计时段" class="btn" data-cmd="span">
+        过去一年 ⌄
+      </button>
+    </div>
+  </div>
+  <div class="totals">
+    <strong id="volume"></strong><small>Tokens</small><span id="streak"></span>
+  </div>
+  <div id="calendar"></div>
+  <div class="spread heatfoot">
+    <small id="day-tip">每日 Token 用量</small
+    ><small
+      >少 <i class="heat s0"></i><i class="heat s1"></i><i class="heat s2"></i
+      ><i class="heat s3"></i><i class="heat s4"></i><i class="heat s5"></i> 多</small
+    >
+  </div>
+  <div class="line">
+    <h2>精选项目</h2>
+    <button
+      type="button"
+      aria-label="自定义展示"
+      class="btn plain"
+      data-action="profile-list-1"
+      data-go="53"
+      form="journey"
+      data-pass="review"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M10 5H3"></path>
+        <path d="M12 19H3"></path>
+        <path d="M14 3v4"></path>
+        <path d="M16 17v4"></path>
+        <path d="M21 12h-9"></path>
+        <path d="M21 19h-5"></path>
+        <path d="M21 5h-7"></path>
+        <path d="M8 10v4"></path>
+        <path d="M8 12H3"></path></svg
+      >自定义展示
+    </button>
+  </div>
+  <div class="gallery">
+    <button
+      type="button"
+      aria-label="查看 Field Notes"
+      class="project"
+      data-action="profile-list-2"
+      data-go="60"
+      form="journey"
+      data-pass="review"
+      data-index="0"
+    >
+      <img
+        src="../assets/images/field-notes-24ea82.webp"
+        alt=""
+        class="art"
+        draggable="false"
+      /><span class="duo"
+        ><span class="stack"><b>Field Notes</b><small>冰岛旅行摄影集</small></span></span
+      ><svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M7 7h10v10"></path>
+        <path d="M7 17 17 7"></path>
+      </svg>
+    </button>
+    <button
+      type="button"
+      aria-label="查看 Studio Index"
+      class="project"
+      data-action="profile-list-3"
+      data-go="60"
+      form="journey"
+      data-pass="review"
+      data-index="1"
+    >
+      <img
+        src="../assets/illustrations/studio-index-d5bf25.webp"
+        alt=""
+        class="art"
+        draggable="false"
+      /><span class="duo"
+        ><span class="stack"><b>Studio Index</b><small>生成艺术实验室</small></span></span
+      ><svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M7 7h10v10"></path>
+        <path d="M7 17 17 7"></path>
+      </svg>
+    </button>
+    <button
+      type="button"
+      aria-label="查看 Archive"
+      class="project"
+      data-action="profile-list-4"
+      data-go="60"
+      form="journey"
+      data-pass="review"
+      data-index="2"
+    >
+      <img
+        src="../assets/illustrations/archive-c026aa.webp"
+        alt=""
+        class="art"
+        draggable="false"
+      /><span class="duo"
+        ><span class="stack"><b>Archive</b><small>设计灵感收藏夹</small></span></span
+      ><svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M7 7h10v10"></path>
+        <path d="M7 17 17 7"></path>
+      </svg>
+    </button>
+  </div>
+  <div class="line">
+    <h2>我的创作</h2>
+    <div class="tabs">
+      <button
+        type="button"
+        aria-label="全部"
+        class=""
+        data-cmd="category"
+        data-index="0"
+        aria-pressed="true"
+      >
+        全部
+      </button>
+      <button
+        type="button"
+        aria-label="SKILL"
+        class=""
+        data-cmd="category"
+        data-index="1"
+        aria-pressed="false"
+      >
+        SKILL
+      </button>
+      <button
+        type="button"
+        aria-label="MCP"
+        class=""
+        data-cmd="category"
+        data-index="2"
+        aria-pressed="false"
+      >
+        MCP
+      </button>
+      <button
+        type="button"
+        aria-label="插件"
+        class=""
+        data-cmd="category"
+        data-index="3"
+        aria-pressed="false"
+      >
+        插件
+      </button>
+    </div>
+  </div>
+  <div class="grid" style="--cols: 1.05fr 88px 1.8fr 16px">
+    <button
+      type="button"
+      aria-label="我的创作 · 界面审查"
+      class="row cols work"
+      data-action="profile-list-5"
+      data-go="46"
+      form="journey"
+      data-pass="review"
+      data-index="0"
+    >
+      <span class="duo"
+        ><i class="glyph violet"
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"
+            ></path>
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle></svg></i
+        ><span class="stack"><b>界面审查</b></span></span
+      ><small>SKILL</small><small>检查页面布局、间距和可读性</small
+      ><svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m9 18 6-6-6-6"></path>
+      </svg>
+    </button>
+    <button
+      type="button"
+      aria-label="我的创作 · 设计资源"
+      class="row cols work"
+      data-action="profile-list-6"
+      data-go="50"
+      form="journey"
+      data-pass="review"
+      data-index="1"
+    >
+      <span class="duo"
+        ><i class="glyph blue"
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"
+            ></path>
+            <path d="m7 16.5-4.74-2.85"></path>
+            <path d="m7 16.5 5-3"></path>
+            <path d="M7 16.5v5.17"></path>
+            <path
+              d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"
+            ></path>
+            <path d="m17 16.5-5-3"></path>
+            <path d="m17 16.5 4.74-2.85"></path>
+            <path d="M17 16.5v5.17"></path>
+            <path
+              d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"
+            ></path>
+            <path d="M12 8 7.26 5.15"></path>
+            <path d="m12 8 4.74-2.85"></path>
+            <path d="M12 13.5V8"></path></svg></i
+        ><span class="stack"><b>设计资源</b></span></span
+      ><small>MCP</small><small>在对话里读取画板与样式</small
+      ><svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m9 18 6-6-6-6"></path>
+      </svg>
+    </button>
+    <button
+      type="button"
+      aria-label="我的创作 · 拾色器"
+      class="row cols work"
+      data-action="profile-list-7"
+      data-go="56"
+      form="journey"
+      data-pass="review"
+      data-index="2"
+    >
+      <span class="duo"
+        ><i class="glyph orange"
+          ><svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="m12 9-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12"
+            ></path>
+            <path
+              d="m18 9 .4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3z"
+            ></path>
+            <path d="m2 22 .414-.414"></path></svg></i
+        ><span class="stack"><b>拾色器</b></span></span
+      ><small>插件</small><small>从页面取色并保存到色板</small
+      ><svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m9 18 6-6-6-6"></path>
+      </svg>
+    </button>
+  </div>
+</section>

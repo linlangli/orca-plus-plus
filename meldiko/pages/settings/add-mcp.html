@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MCP · 添加服务器 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/settings.css" />
+    <script defer src="../../components/activity.js"></script>
+    <script defer src="../../components/settings.js"></script>
+    <script defer src="../../components/integration-data.js"></script>
+    <script defer src="../../components/integrations.js"></script>
+  </head>
+  <body>
+    <main
+      data-page="add-mcp"
+      data-number="49"
+      data-current="mcp"
+      class="settings"
+      data-theme="dark"
+    >
+      <template data-component="settings-sidebar"></template>
+      <section class="workspace">
+        <template data-component="mcp-heading"></template>
+        <template data-component="mcp-metrics"></template>
+        <div class="split extensions">
+          <template data-component="mcp-list"></template>
+          <aside class="inspector">
+            <div class="line first inset">
+              <h2>
+                <button
+                  type="button"
+                  aria-label="返回MCP 服务器"
+                  class="backhead"
+                  data-action="open-mcp-488"
+                  data-go="48"
+                  form="journey"
+                  data-pass="review"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m12 19-7-7 7-7"></path>
+                    <path d="M19 12H5"></path></svg
+                  >添加服务器
+                </button>
+              </h2>
+            </div>
+            <label class="field"
+              >名称<input
+                id="server-name"
+                aria-label="名称"
+                maxlength="120"
+                type="text"
+                value="设计资源"
+                placeholder=""
+                autocomplete="off"
+            /></label>
+            <div class="line"><h2>传输方式</h2></div>
+            <div class="tabs">
+              <button
+                type="button"
+                aria-label="HTTP"
+                class=""
+                data-cmd="transport"
+                data-index="0"
+                aria-pressed="true"
+              >
+                HTTP
+              </button>
+              <button
+                type="button"
+                aria-label="stdio"
+                class=""
+                data-cmd="transport"
+                data-index="1"
+                aria-pressed="false"
+              >
+                stdio
+              </button>
+            </div>
+            <label class="field"
+              ><span id="endpoint-label">服务器地址</span
+              ><input
+                id="endpoint"
+                aria-label="服务器地址"
+                maxlength="120"
+                type="text"
+                value="https://design.example.com/mcp"
+                placeholder=""
+                autocomplete="off" /></label
+            ><label class="field"
+              ><span id="token-label">身份验证</span
+              ><input
+                id="auth-method"
+                aria-label="身份验证"
+                maxlength="120"
+                type="text"
+                value="Bearer Token"
+                placeholder=""
+                autocomplete="off" /></label
+            ><label class="field"
+              ><span id="token-value">访问令牌</span
+              ><input
+                id="access"
+                aria-label="访问令牌"
+                maxlength="120"
+                type="password"
+                value=""
+                placeholder="••••••••••••••••••"
+                autocomplete="off"
+            /></label>
+            <div class="item">
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"
+                  ></path></svg
+                ><span class="stack"
+                  ><b><span id="test-result">等待检测</span></b></span
+                ></span
+              >
+              <button type="button" aria-label="测试连接" class="btn" data-cmd="test">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+                  ></path></svg
+                >测试连接
+              </button>
+            </div>
+            <div class="foot">
+              <button
+                type="button"
+                aria-label="取消"
+                class="btn"
+                data-action="open-mcp-489"
+                data-go="48"
+                form="journey"
+                data-pass="review"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                aria-label="查看工具"
+                class="btn main"
+                data-action="open-tool-permissions-490"
+                data-go="50"
+                form="journey"
+                data-pass="review"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14"></path>
+                  <path d="m12 5 7 7-7 7"></path></svg
+                >查看工具
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden><template data-component="return-to-workspace"></template></div>
+    </main>
+  </body>
+</html>

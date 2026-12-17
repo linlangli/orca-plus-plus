@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>用量 · 账户额度 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/design.css" />
+    <script defer src="../../components/interactions.js"></script>
+  </head>
+  <body>
+    <main data-page="quota" data-number="8">
+      <nav class="sheet rail" aria-label="工作台导航" style="--cols: 267; --rows: 940" inert>
+        <img
+          class="layer"
+          data-xy="19 17"
+          data-layer="PanelLeft"
+          style="grid-area: 18 / 20 / span 19 / span 19"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/panel-left-333333.svg"
+        />
+        <span
+          class="layer swatch"
+          data-xy="12 62"
+          data-layer="主机选择器"
+          style="
+            grid-area: 63 / 13 / span 48 / span 243;
+            --fill: var(--tone-ebebeb);
+            --corner: 12px;
+          "
+          aria-hidden="true"
+        ></span>
+        <img
+          class="layer"
+          data-xy="25 76"
+          data-layer="Monitor"
+          style="grid-area: 77 / 26 / span 20 / span 20"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/monitor-444444.svg"
+        />
+        <span
+          class="layer swatch"
+          data-xy="38 88"
+          data-layer="在线描边"
+          style="grid-area: 89 / 39 / span 9 / span 9; --fill: var(--tone-ebebeb); --corner: 4.5px"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer swatch"
+          data-xy="39.5 89.5"
+          data-layer="主机在线"
+          style="
+            grid-area: 90 / 40 / span 6 / span 6;
+            translate: 0.5px 0.5px;
+            --fill: var(--tone-23a572);
+            --corner: 3px;
+          "
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer copy"
+          data-xy="56 75"
+          style="
+            grid-area: 76 / 57 / span 21 / span 75;
+            font-size: var(--section);
+            font-weight: 580;
+            color: var(--ink);
+          "
+          >Mac mini</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="183 77"
+          style="
+            grid-area: 78 / 184 / span 17 / span 26;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--secondary);
+          "
+          >远程</span
+        >
+        <img
+          class="layer"
+          data-xy="224 78"
+          data-layer="ChevronsUpDown"
+          style="grid-area: 79 / 225 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/chevrons-up-down-666666.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="21 138"
+          style="
+            grid-area: 139 / 22 / span 19 / span 34;
+            font-size: var(--label);
+            font-weight: 540;
+            color: var(--secondary);
+          "
+          >Bots</span
+        >
+        <img
+          class="layer"
+          data-xy="229 139"
+          data-layer="Plus"
+          style="grid-area: 140 / 230 / span 15 / span 15"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/plus-666666.svg"
+        />
+        <img
+          class="layer"
+          data-xy="18 171"
+          data-layer="orbit"
+          style="grid-area: 172 / 19 / span 28 / span 28"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/orbit-5e253a.png"
+        />
+        <span
+          class="layer copy"
+          data-xy="56 174"
+          style="
+            grid-area: 175 / 57 / span 21 / span 46;
+            font-size: 14.5px;
+            font-weight: 510;
+            color: var(--ink);
+          "
+          >Atlas</span
+        >
+        <span
+          class="layer swatch"
+          data-xy="198 182"
+          data-layer="状态"
+          style="grid-area: 183 / 199 / span 6 / span 6; --fill: var(--tone-7fb19c); --corner: 3px"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer copy zh"
+          data-xy="213 176"
+          style="
+            grid-area: 177 / 214 / span 17 / span 26;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--secondary);
+          "
+          >空闲</span
+        >
+        <img
+          class="layer"
+          data-xy="18 212"
+          data-layer="iris"
+          style="grid-area: 213 / 19 / span 28 / span 28"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/iris-9b7302.png"
+        />
+        <span
+          class="layer copy"
+          data-xy="56 215"
+          style="
+            grid-area: 216 / 57 / span 21 / span 46;
+            font-size: 14.5px;
+            font-weight: 510;
+            color: var(--ink);
+          "
+          >Pixel</span
+        >
+        <img
+          class="layer"
+          data-xy="181 219"
+          data-layer="LoaderCircle"
+          style="grid-area: 220 / 182 / span 14 / span 14"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/loader-circle-246bde-2-4.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="201 217"
+          style="
+            grid-area: 218 / 202 / span 17 / span 38;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--focus);
+          "
+          >运行中</span
+        >
+        <img
+          class="layer"
+          data-xy="18 253"
+          data-layer="ember"
+          style="grid-area: 254 / 19 / span 28 / span 28"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/ember-6431d5.png"
+        />
+        <span
+          class="layer copy"
+          data-xy="56 256"
+          style="
+            grid-area: 257 / 57 / span 21 / span 46;
+            font-size: 14.5px;
+            font-weight: 510;
+            color: var(--ink);
+          "
+          >Forge</span
+        >
+        <span
+          class="layer swatch"
+          data-xy="185 264"
+          data-layer="状态"
+          style="grid-area: 265 / 186 / span 6 / span 6; --fill: var(--tone-e19837); --corner: 3px"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer copy zh"
+          data-xy="200 258"
+          style="
+            grid-area: 259 / 201 / span 17 / span 38;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--warning);
+          "
+          >待确认</span
+        >
+        <span
+          class="layer copy"
+          data-xy="21 312"
+          style="
+            grid-area: 313 / 22 / span 19 / span 42;
+            font-size: var(--label);
+            font-weight: 540;
+            color: var(--secondary);
+          "
+          >Chats</span
+        >
+        <img
+          class="layer"
+          data-xy="229 313"
+          data-layer="Plus"
+          style="grid-area: 314 / 230 / span 15 / span 15"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/plus-666666.svg"
+        />
+        <img
+          class="layer"
+          data-xy="22 350"
+          data-layer="MessageCircle"
+          style="grid-area: 351 / 23 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/message-circle-777777.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="50 348"
+          style="
+            grid-area: 349 / 51 / span 20 / span 86;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--text);
+          "
+          >北欧路线灵感</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="198 350"
+          style="
+            grid-area: 351 / 199 / span 17 / span 48;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--quiet);
+          "
+          >12 分钟</span
+        >
+        <img
+          class="layer"
+          data-xy="22 387"
+          data-layer="MessageCircle"
+          style="grid-area: 388 / 23 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/message-circle-777777.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="50 385"
+          style="
+            grid-area: 386 / 51 / span 20 / span 114;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--text);
+          "
+          >整理本周阅读清单</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="215 387"
+          style="
+            grid-area: 388 / 216 / span 17 / span 26;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--quiet);
+          "
+          >昨天</span
+        >
+        <img
+          class="layer"
+          data-xy="22 424"
+          data-layer="MessageCircle"
+          style="grid-area: 425 / 23 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/message-circle-777777.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="50 422"
+          style="
+            grid-area: 423 / 51 / span 20 / span 114;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--text);
+          "
+          >给作品集取个名字</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="215 424"
+          style="
+            grid-area: 425 / 216 / span 17 / span 26;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--quiet);
+          "
+          >周一</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="21 482"
+          style="
+            grid-area: 483 / 22 / span 19 / span 28;
+            font-size: var(--label);
+            font-weight: 540;
+            color: var(--secondary);
+          "
+          >项目</span
+        >
+        <img
+          class="layer"
+          data-xy="229 483"
+          data-layer="Plus"
+          style="grid-area: 484 / 230 / span 15 / span 15"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/plus-666666.svg"
+        />
+        <img
+          class="layer"
+          data-xy="20 520"
+          data-layer="FolderOpen"
+          style="grid-area: 521 / 21 / span 18 / span 18"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/folder-open-444444.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="49 518"
+          style="
+            grid-area: 519 / 50 / span 21 / span 99;
+            font-size: 14.5px;
+            font-weight: 560;
+            color: var(--ink);
+          "
+          >Field Notes</span
+        >
+        <img
+          class="layer"
+          data-xy="226 521"
+          data-layer="Ellipsis"
+          style="grid-area: 522 / 227 / span 17 / span 17"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/more-horizontal-666666.svg"
+        />
+        <img
+          class="layer"
+          data-xy="30 561"
+          data-layer="ChevronDown"
+          style="grid-area: 562 / 31 / span 14 / span 14"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/chevron-down-666666.svg"
+        />
+        <img
+          class="layer"
+          data-xy="52 559"
+          data-layer="GitBranch"
+          style="grid-area: 560 / 53 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/git-branch-666666.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="75 557"
+          style="
+            grid-area: 558 / 76 / span 19 / span 109;
+            font-size: 13.5px;
+            font-weight: 510;
+            color: var(--text);
+          "
+          >web/portfolio</span
+        >
+        <img
+          class="layer"
+          data-xy="229 561"
+          data-layer="Plus"
+          style="grid-area: 562 / 230 / span 14 / span 14"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/plus-666666.svg"
+        />
+        <span
+          class="layer swatch"
+          data-xy="11 588"
+          data-layer="会话选中"
+          style="
+            grid-area: 589 / 12 / span 36 / span 245;
+            --fill: var(--tone-e8e8e8);
+            --corner: 10px;
+          "
+          aria-hidden="true"
+        ></span>
+        <img
+          class="layer"
+          data-xy="51 599"
+          data-layer="LoaderCircle"
+          style="grid-area: 600 / 52 / span 15 / span 15"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/loader-circle-246bde-2-4.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="75 596"
+          style="
+            grid-area: 597 / 76 / span 20 / span 100;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--ink);
+          "
+          >冰岛摄影集首页</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="215 598"
+          style="
+            grid-area: 599 / 216 / span 17 / span 26;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--secondary);
+          "
+          >现在</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="75 635"
+          style="
+            grid-area: 636 / 76 / span 20 / span 86;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--text);
+          "
+          >优化图片加载</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="203 637"
+          style="
+            grid-area: 638 / 204 / span 17 / span 41;
+            font-size: var(--small);
+            font-weight: 400;
+            color: var(--quiet);
+          "
+          >1 小时</span
+        >
+        <img
+          class="layer"
+          data-xy="30 679"
+          data-layer="ChevronRight"
+          style="grid-area: 680 / 31 / span 14 / span 14"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/chevron-right-888888.svg"
+        />
+        <img
+          class="layer"
+          data-xy="52 677"
+          data-layer="GitBranch"
+          style="grid-area: 678 / 53 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/git-branch-666666.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="75 675"
+          style="
+            grid-area: 676 / 76 / span 19 / span 35;
+            font-size: 13.5px;
+            font-weight: 480;
+            color: var(--text);
+          "
+          >main</span
+        >
+        <img
+          class="layer"
+          data-xy="20 717"
+          data-layer="Folder"
+          style="grid-area: 718 / 21 / span 18 / span 18"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/folder-555555.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="49 715"
+          style="
+            grid-area: 716 / 50 / span 20 / span 104;
+            font-size: var(--body);
+            font-weight: 490;
+            color: var(--text);
+          "
+          >Studio Index</span
+        >
+        <img
+          class="layer"
+          data-xy="20 756"
+          data-layer="Folder"
+          style="grid-area: 757 / 21 / span 18 / span 18"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/folder-555555.svg"
+        />
+        <span
+          class="layer copy"
+          data-xy="49 754"
+          style="
+            grid-area: 755 / 50 / span 20 / span 62;
+            font-size: var(--body);
+            font-weight: 490;
+            color: var(--text);
+          "
+          >Archive</span
+        >
+        <span
+          class="layer swatch"
+          data-xy="17 870"
+          data-layer="个人区域分隔"
+          style="grid-area: 871 / 18 / span 1 / span 233; --fill: var(--tone-e7e7e7)"
+          aria-hidden="true"
+        ></span>
+        <img
+          class="layer user-photo"
+          data-xy="17 889"
+          data-layer="Nexus 头像"
+          style="grid-area: 890 / 18 / span 35 / span 35; border-radius: 10px"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/nexus-avatar-968a4d.webp"
+        />
+        <span
+          class="layer user-name copy"
+          data-xy="63 896"
+          style="
+            grid-area: 897 / 64 / span 21 / span 64;
+            font-size: 14.5px;
+            font-weight: 550;
+            color: var(--ink);
+          "
+          >Linlang</span
+        >
+        <span
+          class="layer swatch"
+          data-xy="213 888"
+          data-layer="用量已选"
+          style="
+            grid-area: 889 / 214 / span 37 / span 37;
+            --fill: var(--tone-e7e7e7);
+            --corner: 9px;
+          "
+          aria-hidden="true"
+        ></span>
+        <img
+          class="layer"
+          data-xy="220.5 895.5"
+          data-layer="用量分析"
+          style="grid-area: 896 / 221 / span 22 / span 22; translate: 0.5px 0.5px"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/usage-761d3c.png"
+        />
+      </nav>
+      <section
+        class="sheet content"
+        aria-label="用量 · 账户额度"
+        style="--cols: 1233; --rows: 940"
+        inert
+      >
+        <template data-component="conversation-2"></template>
+      </section>
+      <button
+        type="button"
+        class="veil"
+        aria-label="关闭用量面板"
+        data-op="1"
+        data-xy="0 0"
+        data-action="back-workbench"
+        form="journey"
+        data-pass="review"
+      ></button>
+      <section class="sheet float" aria-label="账户用量" style="--cols: 1500; --rows: 940">
+        <span class="shield" style="grid-area: 333 / 16 / span 539 / span 400"></span>
+        <img
+          class="layer"
+          data-xy="-12 305"
+          data-layer="浮层"
+          style="grid-area: 306 / 1 / span 593 / span 454; translate: -12px 0px"
+          draggable="false"
+          alt=""
+          src="../../assets/illustrations/popup-09aac9.png"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="37 352"
+          style="
+            grid-area: 353 / 38 / span 26 / span 74;
+            font-size: 18px;
+            font-weight: 630;
+            color: var(--ink);
+          "
+          >账户用量</span
+        >
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="刷新额度"
+          data-op="sync"
+          data-xy="326 347"
+          style="grid-area: 348 / 327 / span 33 / span 39; --cols: 39; --rows: 33"
+        >
+          <img
+            class="layer"
+            data-xy="340 357"
+            data-layer="RefreshCw"
+            style="grid-area: 11 / 15 / span 16 / span 16"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/refresh-cw-666666.svg"
+          />
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="收起用量"
+          data-op="1"
+          data-xy="366 348"
+          data-action="back-workbench-2"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 349 / 367 / span 32 / span 36; --cols: 36; --rows: 32"
+        >
+          <img
+            class="layer"
+            data-xy="376 356"
+            data-layer="X"
+            style="grid-area: 9 / 11 / span 17 / span 17"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/x-444444.svg"
+          />
+        </button>
+        <span
+          class="layer copy zh"
+          data-xy="37 386"
+          style="
+            grid-area: 387 / 38 / span 18 / span 140;
+            font-size: var(--detail);
+            font-weight: 400;
+            color: var(--secondary);
+          "
+          >剩余额度 · 刚刚更新</span
+        >
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="管理账户"
+          data-op="26"
+          data-xy="25 421"
+          data-action="open-accounts"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 422 / 26 / span 435 / span 372; --cols: 372; --rows: 435"
+        >
+          <span
+            class="layer swatch"
+            data-xy="37 426"
+            data-layer="ChatGPT Plus · 图标底色"
+            style="grid-area: 6 / 13 / span 26 / span 26; --fill: var(--tone-f2f3f3); --corner: 8px"
+            aria-hidden="true"
+          ></span>
+          <img
+            class="layer"
+            data-xy="41.5 430.5"
+            data-layer="markOpenAI"
+            style="grid-area: 10 / 17 / span 17 / span 17; translate: 0.5px 0.5px"
+            draggable="false"
+            alt=""
+            src="../../assets/illustrations/mark-open-ai-bd72a6.png"
+          />
+          <span
+            class="layer copy zh"
+            data-xy="73 428"
+            style="
+              grid-area: 8 / 49 / span 21 / span 31;
+              font-size: 14.5px;
+              font-weight: 560;
+              color: var(--ink);
+            "
+            >个人</span
+          >
+          <span
+            class="layer copy"
+            data-xy="113 430"
+            style="
+              grid-area: 10 / 89 / span 19 / span 50;
+              font-size: var(--label);
+              font-weight: 450;
+              color: var(--secondary);
+            "
+            >OpenAI</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="38 465"
+            style="
+              grid-area: 45 / 14 / span 18 / span 43;
+              font-size: var(--detail);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >5 小时</span
+          >
+          <span
+            class="layer swatch"
+            data-xy="107 472"
+            data-layer="额度底轨"
+            style="
+              grid-area: 52 / 83 / span 6 / span 110;
+              --fill: var(--tone-ededed);
+              --corner: 3px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer swatch"
+            data-xy="107 472"
+            data-layer="剩余 78%"
+            style="
+              grid-area: 52 / 83 / span 6 / span 86;
+              --fill: var(--tone-5b957d);
+              --corner: 3px;
+              width: 85.80000000000001px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer copy"
+            data-xy="227 464"
+            style="
+              grid-area: 44 / 203 / span 19 / span 26;
+              font-size: var(--label);
+              font-weight: 550;
+              color: var(--text);
+            "
+            >78%</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="282 465"
+            style="
+              grid-area: 45 / 258 / span 17 / span 77;
+              font-size: var(--small);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >2 小时后重置</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="38 494"
+            style="
+              grid-area: 74 / 14 / span 18 / span 27;
+              font-size: var(--detail);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >本周</span
+          >
+          <span
+            class="layer swatch"
+            data-xy="107 501"
+            data-layer="额度底轨"
+            style="
+              grid-area: 81 / 83 / span 6 / span 110;
+              --fill: var(--tone-ededed);
+              --corner: 3px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer swatch"
+            data-xy="107 501"
+            data-layer="剩余 56%"
+            style="
+              grid-area: 81 / 83 / span 6 / span 62;
+              --fill: var(--tone-5b957d);
+              --corner: 3px;
+              width: 61.60000000000001px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer copy"
+            data-xy="227 493"
+            style="
+              grid-area: 73 / 203 / span 19 / span 26;
+              font-size: var(--label);
+              font-weight: 550;
+              color: var(--text);
+            "
+            >56%</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="282 494"
+            style="
+              grid-area: 74 / 258 / span 17 / span 50;
+              font-size: var(--small);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >周一重置</span
+          >
+          <span
+            class="layer swatch"
+            data-xy="37 531"
+            data-layer="分隔"
+            style="grid-area: 111 / 13 / span 1 / span 354; --fill: var(--line)"
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer swatch"
+            data-xy="37 547"
+            data-layer="Claude Pro · 图标底色"
+            style="
+              grid-area: 127 / 13 / span 26 / span 26;
+              --fill: var(--tone-fbefe8);
+              --corner: 8px;
+            "
+            aria-hidden="true"
+          ></span>
+          <img
+            class="layer"
+            data-xy="41.5 551.5"
+            data-layer="markClaude"
+            style="grid-area: 131 / 17 / span 17 / span 17; translate: 0.5px 0.5px"
+            draggable="false"
+            alt=""
+            src="../../assets/illustrations/mark-claude-98cb61.png"
+          />
+          <span
+            class="layer copy zh"
+            data-xy="73 549"
+            style="
+              grid-area: 129 / 49 / span 21 / span 31;
+              font-size: 14.5px;
+              font-weight: 560;
+              color: var(--ink);
+            "
+            >工作</span
+          >
+          <span
+            class="layer copy"
+            data-xy="113 551"
+            style="
+              grid-area: 131 / 89 / span 19 / span 73;
+              font-size: var(--label);
+              font-weight: 450;
+              color: var(--secondary);
+            "
+            >Anthropic</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="38 586"
+            style="
+              grid-area: 166 / 14 / span 18 / span 43;
+              font-size: var(--detail);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >5 小时</span
+          >
+          <span
+            class="layer swatch"
+            data-xy="107 593"
+            data-layer="额度底轨"
+            style="
+              grid-area: 173 / 83 / span 6 / span 110;
+              --fill: var(--tone-ededed);
+              --corner: 3px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer swatch"
+            data-xy="107 593"
+            data-layer="剩余 34%"
+            style="
+              grid-area: 173 / 83 / span 6 / span 37;
+              --fill: var(--tone-5b957d);
+              --corner: 3px;
+              width: 37.400000000000006px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer copy"
+            data-xy="227 585"
+            style="
+              grid-area: 165 / 203 / span 19 / span 26;
+              font-size: var(--label);
+              font-weight: 550;
+              color: var(--text);
+            "
+            >34%</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="282 586"
+            style="
+              grid-area: 166 / 258 / span 17 / span 84;
+              font-size: var(--small);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >48 分钟后重置</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="38 615"
+            style="
+              grid-area: 195 / 14 / span 18 / span 27;
+              font-size: var(--detail);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >本周</span
+          >
+          <span
+            class="layer swatch"
+            data-xy="107 622"
+            data-layer="额度底轨"
+            style="
+              grid-area: 202 / 83 / span 6 / span 110;
+              --fill: var(--tone-ededed);
+              --corner: 3px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer swatch"
+            data-xy="107 622"
+            data-layer="剩余 62%"
+            style="
+              grid-area: 202 / 83 / span 6 / span 68;
+              --fill: var(--tone-5b957d);
+              --corner: 3px;
+              width: 68.2px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer copy"
+            data-xy="227 614"
+            style="
+              grid-area: 194 / 203 / span 19 / span 26;
+              font-size: var(--label);
+              font-weight: 550;
+              color: var(--text);
+            "
+            >62%</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="282 615"
+            style="
+              grid-area: 195 / 258 / span 17 / span 50;
+              font-size: var(--small);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >周四重置</span
+          >
+          <span
+            class="layer swatch"
+            data-xy="37 652"
+            data-layer="分隔"
+            style="grid-area: 232 / 13 / span 1 / span 354; --fill: var(--line)"
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer swatch"
+            data-xy="37 668"
+            data-layer="Antigravity · 图标底色"
+            style="
+              grid-area: 248 / 13 / span 26 / span 26;
+              --fill: var(--tone-eef5fe);
+              --corner: 8px;
+            "
+            aria-hidden="true"
+          ></span>
+          <img
+            class="layer"
+            data-xy="40.5 671.5"
+            data-layer="markAntigravity"
+            style="grid-area: 251 / 16 / span 19 / span 19; translate: 0.5px 0.5px"
+            draggable="false"
+            alt=""
+            src="../../assets/illustrations/mark-antigravity-69bb52.png"
+          />
+          <span
+            class="layer copy zh"
+            data-xy="73 670"
+            style="
+              grid-area: 250 / 49 / span 21 / span 46;
+              font-size: 14.5px;
+              font-weight: 560;
+              color: var(--ink);
+            "
+            >主账户</span
+          >
+          <span
+            class="layer copy"
+            data-xy="128 672"
+            style="
+              grid-area: 252 / 104 / span 19 / span 89;
+              font-size: var(--label);
+              font-weight: 450;
+              color: var(--secondary);
+            "
+            >Antigravity</span
+          >
+          <span
+            class="layer copy"
+            data-xy="38 707"
+            style="
+              grid-area: 287 / 14 / span 18 / span 48;
+              font-size: var(--detail);
+              font-weight: 450;
+              color: var(--secondary);
+            "
+            >Gemini</span
+          >
+          <span
+            class="layer swatch"
+            data-xy="107 714"
+            data-layer="额度底轨"
+            style="
+              grid-area: 294 / 83 / span 6 / span 110;
+              --fill: var(--tone-ededed);
+              --corner: 3px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer swatch"
+            data-xy="107 714"
+            data-layer="剩余 86%"
+            style="
+              grid-area: 294 / 83 / span 6 / span 95;
+              --fill: var(--tone-5b957d);
+              --corner: 3px;
+              width: 94.60000000000001px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer copy"
+            data-xy="227 706"
+            style="
+              grid-area: 286 / 203 / span 19 / span 26;
+              font-size: var(--label);
+              font-weight: 550;
+              color: var(--text);
+            "
+            >86%</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="282 707"
+            style="
+              grid-area: 287 / 258 / span 17 / span 77;
+              font-size: var(--small);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >3 小时后重置</span
+          >
+          <span
+            class="layer copy"
+            data-xy="38 736"
+            style="
+              grid-area: 316 / 14 / span 18 / span 48;
+              font-size: var(--detail);
+              font-weight: 450;
+              color: var(--secondary);
+            "
+            >Claude</span
+          >
+          <span
+            class="layer swatch"
+            data-xy="107 743"
+            data-layer="额度底轨"
+            style="
+              grid-area: 323 / 83 / span 6 / span 110;
+              --fill: var(--tone-ededed);
+              --corner: 3px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer swatch"
+            data-xy="107 743"
+            data-layer="剩余 18%"
+            style="
+              grid-area: 323 / 83 / span 6 / span 20;
+              --fill: var(--tone-e2a044);
+              --corner: 3px;
+              width: 19.8px;
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer copy"
+            data-xy="227 735"
+            style="
+              grid-area: 315 / 203 / span 19 / span 26;
+              font-size: var(--label);
+              font-weight: 550;
+              color: var(--warning);
+            "
+            >18%</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="282 736"
+            style="
+              grid-area: 316 / 258 / span 17 / span 77;
+              font-size: var(--small);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >1 小时后重置</span
+          >
+          <span
+            class="layer swatch"
+            data-xy="37 773"
+            data-layer="分隔"
+            style="grid-area: 353 / 13 / span 1 / span 354; --fill: var(--line)"
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer swatch"
+            data-xy="37 789"
+            data-layer="中转站 · 图标底色"
+            style="
+              grid-area: 369 / 13 / span 26 / span 26;
+              --fill: var(--tone-f1ecfa);
+              --corner: 8px;
+            "
+            aria-hidden="true"
+          ></span>
+          <img
+            class="layer"
+            data-xy="41.5 793.5"
+            data-layer="Waypoints:7956BA:2.1"
+            style="grid-area: 373 / 17 / span 17 / span 17; translate: 0.5px 0.5px"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/waypoints-7956ba-2-1.svg"
+          />
+          <span
+            class="layer copy zh"
+            data-xy="73 791"
+            style="
+              grid-area: 371 / 49 / span 21 / span 31;
+              font-size: 14.5px;
+              font-weight: 560;
+              color: var(--ink);
+            "
+            >备用</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="113 792"
+            style="
+              grid-area: 372 / 89 / span 19 / span 41;
+              font-size: var(--label);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >中转站</span
+          >
+          <span
+            class="layer copy zh"
+            data-xy="38 828"
+            style="
+              grid-area: 408 / 14 / span 19 / span 54;
+              font-size: var(--label);
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >账户余额</span
+          >
+          <span
+            class="layer copy"
+            data-xy="301 824"
+            style="
+              grid-area: 404 / 277 / span 23 / span 80;
+              font-size: 16px;
+              font-weight: 600;
+              color: var(--ink);
+            "
+            >¥ 128.60</span
+          >
+        </button>
+      </section>
+      <template data-component="review-state"></template>
+    </main>
+  </body>
+</html>

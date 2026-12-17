@@ -1,0 +1,633 @@
+<section class="pane">
+  <div class="grid acct-table" style="--cols: 1.03fr 1.05fr 1.05fr 0.88fr 26px">
+    <div class="cols label" style="--cols: 1.03fr 1.05fr 1.05fr 0.88fr 26px">
+      <span class="">账户</span><span class="">常用模型</span><span class="">Token 用量</span
+      ><span class="">可用额度</span><span class=""></span>
+    </div>
+    <div class="account row cols" data-index="0">
+      <button
+        type="button"
+        aria-label="管理个人账户"
+        class="acct-name"
+        data-action="account-list-1"
+        data-go="61"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="duo"
+          ><i class="glyph brand0"
+            ><img
+              src="../assets/illustrations/mark-open-ai-bd72a6.png"
+              alt=""
+              class=""
+              draggable="false" /></i
+          ><span class="stack"
+            ><b><span id="alias0">个人</span> <span class="pill">默认</span></b
+            ><small>ChatGPT Plus</small></span
+          ></span
+        >
+      </button>
+      <button
+        type="button"
+        aria-label="配置个人模型"
+        class="acct-model"
+        data-action="account-list-2"
+        data-go="61"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="stack"><b>GPT-6.3 Astra</b><small>Codex · 高</small></span>
+      </button>
+      <button
+        type="button"
+        aria-label="分析个人用量"
+        class="acct-trend"
+        data-action="account-list-3"
+        data-go="63"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="">1,251,569</span
+        ><svg class="spark" width="68" height="24" viewBox="0 0 62 23" aria-hidden="true">
+          <polyline
+            points=""
+            stroke="currentColor"
+            stroke-width="1.35"
+            fill="none"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+      <button
+        type="button"
+        aria-label="查看个人额度"
+        class="balance"
+        data-action="account-list-4"
+        data-go="61"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="stack"
+          ><b><span class="pill green">剩余 78%</span></b
+          ><small>2 小时后重置</small></span
+        >
+      </button>
+      <button
+        type="button"
+        aria-label="个人账户操作"
+        class="tiny"
+        data-action="account-list-5"
+        data-go="62"
+        form="journey"
+        data-pass="review"
+        title="个人账户操作"
+        data-index="0"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="1"></circle>
+          <circle cx="19" cy="12" r="1"></circle>
+          <circle cx="5" cy="12" r="1"></circle>
+        </svg>
+      </button>
+    </div>
+    <div class="account row cols" data-index="1">
+      <button
+        type="button"
+        aria-label="管理工作账户"
+        class="acct-name"
+        data-action="account-list-6"
+        data-go="61"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="duo"
+          ><i class="glyph brand1"
+            ><img
+              src="../assets/illustrations/mark-claude-98cb61.png"
+              alt=""
+              class=""
+              draggable="false" /></i
+          ><span class="stack"
+            ><b><span id="alias1">工作</span> <span class="pill">默认</span></b
+            ><small>Claude Pro</small></span
+          ></span
+        >
+      </button>
+      <button
+        type="button"
+        aria-label="配置工作模型"
+        class="acct-model"
+        data-action="account-list-7"
+        data-go="61"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="stack"><b>Claude Opus</b><small>Claude Code · 中</small></span>
+      </button>
+      <button
+        type="button"
+        aria-label="分析工作用量"
+        class="acct-trend"
+        data-action="account-list-8"
+        data-go="63"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="">671,478</span
+        ><svg class="spark" width="68" height="24" viewBox="0 0 62 23" aria-hidden="true">
+          <polyline
+            points=""
+            stroke="currentColor"
+            stroke-width="1.35"
+            fill="none"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+      <button
+        type="button"
+        aria-label="查看工作额度"
+        class="balance"
+        data-action="account-list-9"
+        data-go="61"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="stack"
+          ><b><span class="pill orange">剩余 34%</span></b
+          ><small>48 分钟后重置</small></span
+        >
+      </button>
+      <button
+        type="button"
+        aria-label="工作账户操作"
+        class="tiny"
+        data-action="account-list-10"
+        data-go="62"
+        form="journey"
+        data-pass="review"
+        title="工作账户操作"
+        data-index="1"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="1"></circle>
+          <circle cx="19" cy="12" r="1"></circle>
+          <circle cx="5" cy="12" r="1"></circle>
+        </svg>
+      </button>
+    </div>
+    <div class="account row cols" data-index="2">
+      <button
+        type="button"
+        aria-label="管理主账户账户"
+        class="acct-name"
+        data-action="account-list-11"
+        data-go="61"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="duo"
+          ><i class="glyph brand2"
+            ><img
+              src="../assets/illustrations/mark-antigravity-69bb52.png"
+              alt=""
+              class=""
+              draggable="false" /></i
+          ><span class="stack"
+            ><b><span id="alias2">主账户</span> <span class="pill">默认</span></b
+            ><small>Antigravity</small></span
+          ></span
+        >
+      </button>
+      <button
+        type="button"
+        aria-label="配置主账户模型"
+        class="acct-model"
+        data-action="account-list-12"
+        data-go="61"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="stack"><b>Gemini Pro</b><small>Antigravity CLI · 中</small></span>
+      </button>
+      <button
+        type="button"
+        aria-label="分析主账户用量"
+        class="acct-trend"
+        data-action="account-list-13"
+        data-go="63"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="">339,778</span
+        ><svg class="spark" width="68" height="24" viewBox="0 0 62 23" aria-hidden="true">
+          <polyline
+            points=""
+            stroke="currentColor"
+            stroke-width="1.35"
+            fill="none"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+      <button
+        type="button"
+        aria-label="查看主账户额度"
+        class="balance"
+        data-action="account-list-14"
+        data-go="61"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="stack"
+          ><b><span class="pill green">剩余 86%</span></b
+          ><small>3 小时后重置</small></span
+        >
+      </button>
+      <button
+        type="button"
+        aria-label="主账户账户操作"
+        class="tiny"
+        data-action="account-list-15"
+        data-go="62"
+        form="journey"
+        data-pass="review"
+        title="主账户账户操作"
+        data-index="2"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="1"></circle>
+          <circle cx="19" cy="12" r="1"></circle>
+          <circle cx="5" cy="12" r="1"></circle>
+        </svg>
+      </button>
+    </div>
+    <div class="account row cols" data-index="3">
+      <button
+        type="button"
+        aria-label="管理备用账户"
+        class="acct-name"
+        data-action="account-list-16"
+        data-go="61"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="duo"
+          ><i class="glyph violet"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m10.586 5.414-5.172 5.172"></path>
+              <path d="m18.586 13.414-5.172 5.172"></path>
+              <path d="M6 12h12"></path>
+              <circle cx="12" cy="20" r="2"></circle>
+              <circle cx="12" cy="4" r="2"></circle>
+              <circle cx="20" cy="12" r="2"></circle>
+              <circle cx="4" cy="12" r="2"></circle></svg></i
+          ><span class="stack"
+            ><b><span id="alias3">备用</span> <span class="pill">默认</span></b
+            ><small>中转站</small></span
+          ></span
+        >
+      </button>
+      <button
+        type="button"
+        aria-label="配置备用模型"
+        class="acct-model"
+        data-action="account-list-17"
+        data-go="61"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="stack"><b>GPT-6.2 Sol</b><small>Codex · 高</small></span>
+      </button>
+      <button
+        type="button"
+        aria-label="分析备用用量"
+        class="acct-trend"
+        data-action="account-list-18"
+        data-go="63"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="">130,490</span
+        ><svg class="spark" width="68" height="24" viewBox="0 0 62 23" aria-hidden="true">
+          <polyline
+            points=""
+            stroke="currentColor"
+            stroke-width="1.35"
+            fill="none"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+      <button
+        type="button"
+        aria-label="查看备用额度"
+        class="balance"
+        data-action="account-list-19"
+        data-go="61"
+        form="journey"
+        data-pass="review"
+      >
+        <span class="stack"
+          ><b><span class="pill">¥128.60</span></b
+          ><small>按量计费</small></span
+        >
+      </button>
+      <button
+        type="button"
+        aria-label="备用账户操作"
+        class="tiny"
+        data-action="account-list-20"
+        data-go="62"
+        form="journey"
+        data-pass="review"
+        title="备用账户操作"
+        data-index="3"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="1"></circle>
+          <circle cx="19" cy="12" r="1"></circle>
+          <circle cx="5" cy="12" r="1"></circle>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div class="line"><h2>调用偏好</h2></div>
+  <button
+    type="button"
+    aria-label="默认模型"
+    class="item"
+    data-action="account-list-21"
+    data-go="9"
+    form="journey"
+    data-pass="review"
+  >
+    <span class="duo"
+      ><svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path
+          d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"
+        ></path>
+        <path d="M12 8v6"></path>
+        <path d="M9 11h6"></path></svg
+      ><span class="stack"><b>新会话默认模型</b></span></span
+    ><span class="trail"
+      ><span data-default>个人 · GPT-6.3 Astra · 高</span
+      ><svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m9 18 6-6-6-6"></path></svg
+    ></span>
+  </button>
+  <button type="button" aria-label="额度不足时" class="item" data-cmd="policy">
+    <span class="duo"
+      ><svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m2 9 3-3 3 3"></path>
+        <path d="M13 18H7a2 2 0 0 1-2-2V6"></path>
+        <path d="m22 15-3 3-3-3"></path>
+        <path d="M11 6h6a2 2 0 0 1 2 2v10"></path></svg
+      ><span class="stack"><b>额度不足时</b></span></span
+    ><span class="trail"
+      ><span id="policy">切换前询问</span
+      ><svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m6 9 6 6 6-6"></path></svg
+    ></span>
+  </button>
+  <div class="line">
+    <h2>模型与执行器</h2>
+    <button
+      type="button"
+      aria-label="模型与执行器"
+      class="link"
+      data-action="account-list-22"
+      data-go="30"
+      form="journey"
+      data-pass="review"
+    >
+      自动匹配<svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M7 7h10v10"></path>
+        <path d="M7 17 17 7"></path>
+      </svg>
+    </button>
+  </div>
+  <div class="grid" style="--cols: 1.1fr 2.65fr 1.6fr 64px">
+    <button
+      type="button"
+      aria-label="配置 Codex"
+      class="row cols executor"
+      data-action="account-list-23"
+      data-go="30"
+      form="journey"
+      data-pass="review"
+      data-k="0"
+    >
+      <span class="duo"
+        ><i class="glyph brand0"
+          ><img
+            src="../assets/illustrations/mark-open-ai-bd72a6.png"
+            alt=""
+            class=""
+            draggable="false" /></i
+        ><span class="stack"><b>GPT</b></span></span
+      ><small>GPT-6.3 Astra、GPT-6.2 Sol、GPT-6.2 Astra</small
+      ><span class="flex"
+        ><svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14"></path>
+          <path d="m12 5 7 7-7 7"></path></svg
+        >Codex</span
+      ><span class="dot green">可用</span>
+    </button>
+    <button
+      type="button"
+      aria-label="配置 Claude Code"
+      class="row cols executor"
+      data-action="account-list-24"
+      data-go="30"
+      form="journey"
+      data-pass="review"
+      data-k="1"
+    >
+      <span class="duo"
+        ><i class="glyph brand1"
+          ><img
+            src="../assets/illustrations/mark-claude-98cb61.png"
+            alt=""
+            class=""
+            draggable="false" /></i
+        ><span class="stack"><b>Claude</b></span></span
+      ><small>Claude Opus、Claude Sonnet、Claude Haiku</small
+      ><span class="flex"
+        ><svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14"></path>
+          <path d="m12 5 7 7-7 7"></path></svg
+        >Claude Code</span
+      ><span class="dot green">可用</span>
+    </button>
+    <button
+      type="button"
+      aria-label="配置 Antigravity CLI"
+      class="row cols executor"
+      data-action="account-list-25"
+      data-go="30"
+      form="journey"
+      data-pass="review"
+      data-k="2"
+    >
+      <span class="duo"
+        ><i class="glyph brand2"
+          ><img
+            src="../assets/illustrations/mark-antigravity-69bb52.png"
+            alt=""
+            class=""
+            draggable="false" /></i
+        ><span class="stack"><b>Gemini</b></span></span
+      ><small>Gemini Pro、Gemini Flash</small
+      ><span class="flex"
+        ><svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.65"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14"></path>
+          <path d="m12 5 7 7-7 7"></path></svg
+        >Antigravity CLI</span
+      ><span class="dot green">可用</span>
+    </button>
+  </div>
+</section>

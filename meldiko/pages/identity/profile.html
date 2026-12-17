@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>个人资料 · Nexus 账户 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/settings.css" />
+    <script defer src="../../components/activity.js"></script>
+    <script defer src="../../components/settings.js"></script>
+    <script defer src="../../components/portfolio.js"></script>
+  </head>
+  <body>
+    <main
+      data-page="profile"
+      data-number="51"
+      data-current="profile"
+      class="settings"
+      data-theme="dark"
+    >
+      <template data-component="settings-sidebar"></template>
+      <section class="workspace">
+        <header>
+          <h1>个人资料</h1>
+          <div class="tools">
+            <button
+              type="button"
+              aria-label="查看使用分析"
+              class="link"
+              data-action="open-usage-285"
+              data-go="55"
+              form="journey"
+              data-pass="review"
+            >
+              查看使用分析<svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 7h10v10"></path>
+                <path d="M7 17 17 7"></path>
+              </svg>
+            </button>
+          </div>
+        </header>
+        <div class="split profile">
+          <template data-component="profile-list"></template>
+          <aside class="inspector">
+            <div class="identity">
+              <span class="duo">
+                <button
+                  type="button"
+                  aria-label="更换头像"
+                  class=""
+                  data-action="open-edit-profile-270"
+                  data-go="52"
+                  form="journey"
+                  data-pass="review"
+                >
+                  <img
+                    src="../../assets/illustrations/nexus-avatar-968a4d.webp"
+                    alt=""
+                    class="portrait"
+                    draggable="false"
+                  /></button
+                ><span class="stack"
+                  ><b
+                    ><span id="profile-name-label">Linlang</span>
+                    <span class="pill">Nexus 账户</span></b
+                  ><small>linlang@example.com</small></span
+                ></span
+              >
+              <button
+                type="button"
+                aria-label="编辑资料"
+                class="btn"
+                data-action="open-edit-profile-271"
+                data-go="52"
+                form="journey"
+                data-pass="review"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                  ></path>
+                  <path d="m15 5 4 4"></path></svg
+                >编辑资料
+              </button>
+            </div>
+            <div class="line"><h2>账户信息</h2></div>
+            <div class="item">
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="8" r="5"></circle>
+                  <path d="M20 21a8 8 0 0 0-16 0"></path></svg
+                ><span class="stack"><b>名称</b></span></span
+              ><span id="display">Linlang</span>
+            </div>
+            <div class="item">
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"></path>
+                  <rect x="2" y="4" width="20" height="16" rx="2"></rect></svg
+                ><span class="stack"><b>邮箱</b></span></span
+              >linlang@example.com
+            </div>
+            <div class="line">
+              <h2>近 30 天用量</h2>
+              <button
+                type="button"
+                aria-label="查看近 30 天用量"
+                class="link"
+                data-action="open-usage-279"
+                data-go="55"
+                form="journey"
+                data-pass="review"
+              >
+                使用分析<svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 7h10v10"></path>
+                  <path d="M7 17 17 7"></path>
+                </svg>
+              </button>
+            </div>
+            <div class="summary"><strong>2,393,315</strong><small>Tokens</small></div>
+            <div class="trend">
+              <div class="spread"><small>每日用量</small><b></b></div>
+              <div
+                class="bars"
+                tabindex="0"
+                role="slider"
+                aria-label="每日用量"
+                aria-valuemin="1"
+              ></div>
+              <small class="spread"><time></time><time></time><time></time></small>
+            </div>
+            <div class="line">
+              <h2>活跃项目</h2>
+              <button
+                type="button"
+                aria-label="查看项目用量"
+                class="link"
+                data-action="open-usage-projects-280"
+                data-go="64"
+                form="journey"
+                data-pass="review"
+              >
+                按项目查看<svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 7h10v10"></path>
+                  <path d="M7 17 17 7"></path>
+                </svg>
+              </button>
+            </div>
+            <button
+              type="button"
+              aria-label="分析项目 Field Notes"
+              class="item projreport"
+              data-action="open-usage-projects-281"
+              data-go="64"
+              form="journey"
+              data-pass="review"
+              data-index="0"
+            >
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+                  ></path></svg
+                ><span class="stack"><b>Field Notes</b></span></span
+              ><span class="flex"
+                ><svg class="spark" width="68" height="24" viewBox="0 0 62 23" aria-hidden="true">
+                  <polyline
+                    points=""
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    fill="none"
+                    stroke-linejoin="round"
+                  /></svg
+                >864,044</span
+              >
+            </button>
+            <button
+              type="button"
+              aria-label="分析项目 Studio Index"
+              class="item projreport"
+              data-action="open-usage-projects-282"
+              data-go="64"
+              form="journey"
+              data-pass="review"
+              data-index="1"
+            >
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+                  ></path></svg
+                ><span class="stack"><b>Studio Index</b></span></span
+              ><span class="flex"
+                ><svg class="spark" width="68" height="24" viewBox="0 0 62 23" aria-hidden="true">
+                  <polyline
+                    points=""
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    fill="none"
+                    stroke-linejoin="round"
+                  /></svg
+                >688,162</span
+              >
+            </button>
+            <button
+              type="button"
+              aria-label="分析项目 Archive"
+              class="item projreport"
+              data-action="open-usage-projects-283"
+              data-go="64"
+              form="journey"
+              data-pass="review"
+              data-index="2"
+            >
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+                  ></path></svg
+                ><span class="stack"><b>Archive</b></span></span
+              ><span class="flex"
+                ><svg class="spark" width="68" height="24" viewBox="0 0 62 23" aria-hidden="true">
+                  <polyline
+                    points=""
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    fill="none"
+                    stroke-linejoin="round"
+                  /></svg
+                >319,241</span
+              >
+            </button>
+            <button
+              type="button"
+              aria-label="分析项目 Nexus"
+              class="item projreport"
+              data-action="open-usage-projects-284"
+              data-go="64"
+              form="journey"
+              data-pass="review"
+              data-index="3"
+            >
+              <span class="duo"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+                  ></path></svg
+                ><span class="stack"><b>Nexus</b></span></span
+              ><span class="flex"
+                ><svg class="spark" width="68" height="24" viewBox="0 0 62 23" aria-hidden="true">
+                  <polyline
+                    points=""
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    fill="none"
+                    stroke-linejoin="round"
+                  /></svg
+                >279,968</span
+              >
+            </button>
+            <p class="note">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="16" r="1"></circle>
+                <rect x="3" y="10" width="18" height="12" rx="2"></rect>
+                <path d="M7 10V7a5 5 0 0 1 10 0v3"></path></svg
+              ><span>仅自己可见邮箱和使用数据。</span>
+            </p>
+          </aside>
+        </div>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden>
+        <div id="sources">
+          <img
+            src="../../assets/illustrations/nexus-avatar-968a4d.webp"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/orbit-5e253a.png"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/iris-9b7302.png"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/ember-6431d5.png"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/images/field-notes-24ea82.webp"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/studio-index-d5bf25.webp"
+            alt=""
+            class=""
+            draggable="false"
+          /><img
+            src="../../assets/illustrations/archive-c026aa.webp"
+            alt=""
+            class=""
+            draggable="false"
+          />
+        </div>
+        <input type="file" accept="image/png,image/jpeg,image/webp" id="file" /><template
+          data-component="return-to-workspace"
+        ></template>
+      </div>
+    </main>
+  </body>
+</html>

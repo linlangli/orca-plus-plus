@@ -1,0 +1,92 @@
+const catalog = {
+  skills: [
+    [
+      '界面审查',
+      'ui-review',
+      'Palette:9661ba',
+      'Pixel',
+      '检查页面',
+      '在桌面和手机宽度下分别查看页面。',
+      '检查文字截断、元素重叠和可点击区域。',
+      '给出问题所在的页面和截图，再按影响排序。'
+    ],
+    [
+      '图片优化',
+      'image-optimize',
+      'Aperture:3176BD',
+      'Pixel、Forge',
+      '检查资源',
+      '记录原始大小和尺寸。',
+      '比较压缩前后的文件大小和观感。',
+      '保留原图和优化建议。'
+    ],
+    [
+      '阅读笔记',
+      'reading-notes',
+      'FileType:AF681E',
+      'Atlas',
+      '整理笔记',
+      '保留标题、作者和原文链接。',
+      '分开整理主要论点和支撑材料。',
+      '列出仍需核实的问题。'
+    ],
+    [
+      '提交检查',
+      'preflight',
+      'TestTubeDiagonal:17885B',
+      'Forge',
+      '检查改动',
+      '确认工作树中的修改。',
+      '记录构建结果。',
+      '汇总可能影响提交的问题。'
+    ],
+    [
+      '文档整理',
+      'document-sort',
+      'BookOpen:666666',
+      '全部 Bots',
+      '归档规则',
+      '识别项目和会议记录。',
+      '按日期整理并保留来源。',
+      '遇到同名文档时先询问。'
+    ]
+  ],
+  servers: [
+    [
+      '浏览器',
+      'Playwright',
+      'Globe',
+      'blue',
+      'stdio',
+      'Pixel',
+      '打开页面 navigate|读取快照 snapshot|列出标签 list_tabs|截取页面 screenshot|点击元素 click|输入内容 type|后退 back|前进 forward|选择标签 select_tab|读取日志 logs|调整窗口 resize|关闭页面 close'
+    ],
+    [
+      '设计资源',
+      'Design',
+      'Boxes',
+      'violet',
+      'HTTP',
+      'Pixel',
+      '列出文件 list_files|读取画板 get_frame|读取样式 get_styles|导出图片 export_image|添加评论 add_comment|编辑画板 edit_frame'
+    ],
+    [
+      '文档检索',
+      'Docs',
+      'Folder',
+      'orange',
+      'HTTP',
+      'Atlas',
+      '查找文档 search_docs|打开文档 read_doc|查看目录 list_docs|查询历史 get_history'
+    ],
+    [
+      'GitHub',
+      'GitHub',
+      'Github',
+      'gray',
+      'HTTP',
+      'Forge',
+      '查询仓库 list_repos|读取文件 get_file|查看提交 commits|创建议题 create_issue'
+    ]
+  ]
+}

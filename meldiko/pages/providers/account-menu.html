@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>账户 · 更多操作 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/settings.css" />
+    <script defer src="../../components/activity.js"></script>
+    <script defer src="../../components/settings.js"></script>
+    <script defer src="../../components/accounts.js"></script>
+  </head>
+  <body>
+    <main
+      data-page="account-menu"
+      data-number="62"
+      data-current="accounts"
+      class="settings"
+      data-theme="dark"
+    >
+      <template data-component="settings-sidebar"></template>
+      <section class="workspace">
+        <template data-component="account-heading"></template>
+        <template data-component="account-metrics"></template>
+        <div class="split billing">
+          <template data-component="account-list"></template
+          ><template data-component="account-inspector"></template>
+        </div>
+        <div class="scrim">
+          <button
+            type="button"
+            aria-label="关闭账户操作"
+            class="dismiss"
+            data-action="open-accounts-261"
+            data-go="26"
+            form="journey"
+            data-pass="review"
+            data-dismiss
+          >
+            <span></span>
+          </button>
+          <div class="menu actions">
+            <button
+              type="button"
+              aria-label="账户详情"
+              class=""
+              data-action="open-account-detail-262"
+              data-go="61"
+              form="journey"
+              data-pass="review"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 20a6 6 0 0 0-12 0"></path>
+                <circle cx="12" cy="10" r="4"></circle>
+                <circle cx="12" cy="12" r="10"></circle></svg
+              >账户详情
+            </button>
+            <button
+              type="button"
+              aria-label="查看使用分析"
+              class=""
+              data-action="open-usage-models-263"
+              data-go="63"
+              form="journey"
+              data-pass="review"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 16v5"></path>
+                <path d="M16 14v7"></path>
+                <path d="M20 10v11"></path>
+                <path
+                  d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15"
+                ></path>
+                <path d="M4 18v3"></path>
+                <path d="M8 14v7"></path></svg
+              >使用分析
+            </button>
+            <button
+              type="button"
+              aria-label="设为默认账户"
+              class="set-default"
+              data-action="open-accounts-264"
+              data-go="26"
+              form="journey"
+              data-pass="review"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 6 9 17l-5-5"></path></svg
+              ><span class="">设为默认账户</span>
+            </button>
+          </div>
+        </div>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden>
+        <button
+          type="button"
+          aria-label="claude-picker"
+          class=""
+          data-action="open-claude-picker-265"
+          data-go="10"
+          form="journey"
+          data-pass="review"
+          data-route="model1"
+          hidden
+        >
+          claude-picker
+        </button>
+        <button
+          type="button"
+          aria-label="gemini-picker"
+          class=""
+          data-action="open-gemini-picker-266"
+          data-go="21"
+          form="journey"
+          data-pass="review"
+          data-route="model2"
+          hidden
+        >
+          gemini-picker
+        </button>
+        <button
+          type="button"
+          aria-label="relay-picker"
+          class=""
+          data-action="open-relay-picker-267"
+          data-go="22"
+          form="journey"
+          data-pass="review"
+          data-route="model3"
+          hidden
+        >
+          relay-picker
+        </button>
+        <button
+          type="button"
+          aria-label="relay-setup"
+          class=""
+          data-action="open-relay-setup-268"
+          data-go="29"
+          form="journey"
+          data-pass="review"
+          data-route="relay"
+          hidden
+        >
+          relay-setup
+        </button>
+        <button
+          type="button"
+          aria-label="account-detail"
+          class=""
+          data-action="open-account-detail-269"
+          data-go="61"
+          form="journey"
+          data-pass="review"
+          data-route="manage"
+          hidden
+        >
+          account-detail</button
+        ><template data-component="return-to-workspace"></template>
+      </div>
+    </main>
+  </body>
+</html>

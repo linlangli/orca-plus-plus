@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>项目 · 创建工作树 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/design.css" />
+    <script defer src="../../components/interactions.js"></script>
+  </head>
+  <body>
+    <main data-page="create-tree" data-number="41">
+      <nav class="sheet rail" aria-label="工作台导航" style="--cols: 267; --rows: 940">
+        <template data-component="workspace-sidebar"></template>
+      </nav>
+      <section
+        class="sheet content"
+        aria-label="项目 · 创建工作树"
+        style="--cols: 1233; --rows: 940"
+      >
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="返回项目与工作树"
+          data-op="40"
+          data-xy="518 31"
+          data-action="back-projects"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 32 / 252 / span 34 / span 116; --cols: 116; --rows: 34"
+        >
+          <img
+            class="layer"
+            data-xy="524 41"
+            data-layer="ChevronLeft"
+            style="grid-area: 11 / 7 / span 15 / span 15"
+            draggable="false"
+            alt=""
+            src="../../assets/icons/chevron-left-444444.svg"
+          />
+          <span
+            class="layer copy zh"
+            data-xy="545 39"
+            style="
+              grid-area: 9 / 28 / span 19 / span 83;
+              font-size: 13.5px;
+              font-weight: 400;
+              color: var(--secondary);
+            "
+            >项目与工作树</span
+          >
+        </button>
+        <h1
+          class="layer copy zh"
+          data-xy="524 81"
+          style="
+            grid-area: 82 / 258 / span 35 / span 127;
+            font-size: var(--headline);
+            font-weight: 620;
+            color: var(--ink);
+          "
+        >
+          新建工作树
+        </h1>
+        <span
+          class="layer copy zh"
+          data-xy="524 132"
+          style="
+            grid-area: 133 / 258 / span 19 / span 259;
+            font-size: 13.5px;
+            font-weight: 400;
+            color: var(--secondary);
+          "
+          >使用独立目录，保留当前工作树里的修改。</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="524 218"
+          style="
+            grid-area: 219 / 258 / span 20 / span 30;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--text);
+          "
+          >项目</span
+        >
+        <span
+          class="layer field-bg swatch"
+          data-xy="819 210"
+          data-layer="输入区"
+          style="grid-area: 211 / 553 / span 36 / span 425; --fill: var(--rail); --corner: 9px"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer copy"
+          data-xy="832 218"
+          style="
+            grid-area: 219 / 566 / span 20 / span 96;
+            font-size: var(--body);
+            font-weight: 450;
+            color: var(--ink);
+          "
+          >Field Notes</span
+        >
+        <img
+          class="layer"
+          data-xy="1214 220"
+          data-layer="ChevronsUpDown"
+          style="grid-area: 221 / 948 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/chevrons-up-down-666666.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="524 274"
+          style="
+            grid-area: 275 / 258 / span 20 / span 58;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--text);
+          "
+          >起始分支</span
+        >
+        <span
+          class="layer field-bg swatch"
+          data-xy="819 266"
+          data-layer="输入区"
+          style="grid-area: 267 / 553 / span 36 / span 425; --fill: var(--rail); --corner: 9px"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer copy"
+          data-xy="832 274"
+          style="
+            grid-area: 275 / 566 / span 20 / span 36;
+            font-size: var(--body);
+            font-weight: 450;
+            color: var(--ink);
+          "
+          >main</span
+        >
+        <img
+          class="layer"
+          data-xy="1214 276"
+          data-layer="ChevronDown"
+          style="grid-area: 277 / 948 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/chevron-down-444444.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="524 330"
+          style="
+            grid-area: 331 / 258 / span 20 / span 44;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--text);
+          "
+          >新分支</span
+        >
+        <span
+          class="layer field-bg swatch"
+          data-xy="819 322"
+          data-layer="输入区"
+          style="grid-area: 323 / 553 / span 36 / span 425; --fill: var(--rail); --corner: 9px"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer copy"
+          data-xy="832 330"
+          style="
+            grid-area: 331 / 566 / span 20 / span 155;
+            font-size: var(--body);
+            font-weight: 450;
+            color: var(--ink);
+          "
+          >web/mobile-preview</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="524 386"
+          style="
+            grid-area: 387 / 258 / span 20 / span 72;
+            font-size: var(--body);
+            font-weight: 400;
+            color: var(--text);
+          "
+          >工作树目录</span
+        >
+        <span
+          class="layer field-bg swatch"
+          data-xy="819 378"
+          data-layer="输入区"
+          style="grid-area: 379 / 553 / span 36 / span 425; --fill: var(--rail); --corner: 9px"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="layer copy"
+          data-xy="832 386"
+          style="
+            grid-area: 387 / 566 / span 20 / span 367;
+            font-size: var(--body);
+            font-weight: 450;
+            color: var(--ink);
+          "
+          >~/Projects/field-notes-trees/mobile-preview</span
+        >
+        <img
+          class="layer"
+          data-xy="1214 388"
+          data-layer="Folder"
+          style="grid-area: 389 / 948 / span 16 / span 16"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/folder-555555.svg"
+        />
+        <img
+          class="layer"
+          data-xy="821 434"
+          data-layer="CircleCheck"
+          style="grid-area: 435 / 555 / span 15 / span 15"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/circle-check-168255.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="843 432"
+          style="
+            grid-area: 433 / 577 / span 18 / span 115;
+            font-size: var(--detail);
+            font-weight: 400;
+            color: var(--accent);
+          "
+          >分支名和目录均可用</span
+        >
+        <span
+          class="layer swatch"
+          data-xy="524 491"
+          data-layer="行分隔"
+          style="grid-area: 492 / 258 / span 1 / span 720; --fill: var(--row-line)"
+          aria-hidden="true"
+        ></span>
+        <img
+          class="layer"
+          data-xy="525 523"
+          data-layer="MessagesSquare"
+          style="grid-area: 524 / 259 / span 18 / span 18"
+          draggable="false"
+          alt=""
+          src="../../assets/icons/messages-square-444444.svg"
+        />
+        <span
+          class="layer copy zh"
+          data-xy="556 511"
+          style="
+            grid-area: 512 / 290 / span 21 / span 118;
+            font-size: 14.5px;
+            font-weight: 400;
+            color: var(--ink);
+          "
+          >创建后打开新会话</span
+        >
+        <span
+          class="layer copy zh"
+          data-xy="556 534"
+          style="
+            grid-area: 535 / 290 / span 18 / span 183;
+            font-size: var(--detail);
+            font-weight: 400;
+            color: var(--secondary);
+          "
+          >Bot 将在新工作树中执行任务。</span
+        >
+        <button
+          type="button"
+          class="hit sheet switch no-fill"
+          aria-label="创建后打开"
+          data-op="toggle"
+          data-xy="1201 513"
+          role="switch"
+          data-initial="true"
+          aria-checked="true"
+          style="grid-area: 514 / 935 / span 37 / span 48; --cols: 48; --rows: 37"
+        >
+          <span
+            class="layer track swatch"
+            data-xy="1207 521"
+            data-layer="开关"
+            style="grid-area: 9 / 7 / span 21 / span 36; --fill: var(--tone-292929); --corner: 11px"
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer thumb swatch"
+            data-xy="1224 523"
+            data-layer="滑块"
+            style="grid-area: 11 / 24 / span 17 / span 17; --fill: var(--paper); --corner: 8.5px"
+            aria-hidden="true"
+          ></span>
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="取消"
+          data-op="40"
+          data-xy="1046 611"
+          data-action="back-projects-2"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 612 / 780 / span 34 / span 72; --cols: 72; --rows: 34"
+        >
+          <span
+            class="layer swatch"
+            data-xy="1046 611"
+            data-layer="取消"
+            style="grid-area: 1 / 1 / span 34 / span 72; --fill: var(--control); --corner: 17px"
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer copy zh"
+            data-xy="1068 618"
+            style="
+              grid-area: 8 / 23 / span 20 / span 30;
+              font-size: var(--body);
+              font-weight: 540;
+              color: var(--text);
+            "
+            >取消</span
+          >
+        </button>
+        <button
+          type="button"
+          class="hit sheet"
+          aria-label="创建工作树"
+          data-op="42"
+          data-xy="1130 611"
+          data-action="open-new-session"
+          form="journey"
+          data-pass="review"
+          style="grid-area: 612 / 864 / span 34 / span 114; --cols: 114; --rows: 34"
+        >
+          <span
+            class="layer swatch"
+            data-xy="1130 611"
+            data-layer="创建工作树"
+            style="grid-area: 1 / 1 / span 34 / span 114; --fill: var(--ink); --corner: 17px"
+            aria-hidden="true"
+          ></span>
+          <span
+            class="layer copy zh"
+            data-xy="1152 618"
+            style="
+              grid-area: 8 / 23 / span 20 / span 72;
+              font-size: var(--body);
+              font-weight: 540;
+              color: var(--paper);
+            "
+            >创建工作树</span
+          >
+        </button>
+      </section>
+      <template data-component="review-state"></template>
+      <div hidden class="context-actions">
+        <button
+          type="button"
+          form="journey"
+          data-pass="review"
+          data-option="trees"
+          data-value="40"
+          data-action="trees-projects"
+        >
+          返回项目列表
+        </button>
+      </div>
+    </main>
+  </body>
+</html>
