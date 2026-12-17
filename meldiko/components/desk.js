@@ -1,0 +1,1127 @@
+;(() => {
+  const root = document.querySelector('main')
+  const $ = (s) => document.querySelector(s),
+    main = $('#mock'),
+    board = root.dataset.page,
+    secondary = root.classList.contains('settings')
+  const data = secondary ? ui.state : { flags: {}, theme: 'dark' }
+  const stateInput = $('#journey').elements.review
+  const images = Object.fromEntries(
+    [...document.querySelectorAll('[data-asset]')].map((i) => [i.dataset.asset, i.src])
+  )
+  const accountInfo = usageData
+  let page = secondary ? root.dataset.current : '',
+    pop = '',
+    side = true,
+    right = true,
+    wide = false,
+    tool = 'preview',
+    tools = ['diff', 'preview']
+  let details = {},
+    drafts = {},
+    host = 0,
+    session = 0,
+    account = 0,
+    model = 0,
+    level = 2,
+    permit = 0,
+    stopped = false,
+    phone = false,
+    fold = {},
+    extra = '',
+    toastTimer,
+    slide = 0,
+    sent = {},
+    scrollMemo = {},
+    st = {},
+    modelOpen = null
+  const levels = accountInfo.levels
+  const accounts = accountInfo.profiles.map((n, i) => [
+    n,
+    accountInfo.plans[i],
+    ['gpt', 'claude', 'gem', 'relay'][i],
+    accountInfo.modelSet[i][0],
+    accountInfo.tools[i],
+    accountInfo.quota[i].replace('剩余 ', ''),
+    ['green', 'orange', 'green', 'sub'][i],
+    accountInfo.resets[i]
+  ])
+  const cli = (index, m) => (index === 3 && m ? 'Claude Code' : accounts[index][4])
+  const defaultModel = () => data.accounts?.base || [0, 0, 2]
+  const sampleId = +root.dataset.number
+  const inComposer = [9, 10, 21, 22].includes(sampleId)
+  const chartData = accountInfo.stat(accountInfo.seedState()).values
+  const total = (k, n) =>
+    Array.from({ length: n }, (_, i) =>
+      k === 'mcp'
+        ? (i !== 3 || data.connected) && data.flags['srv-' + i] !== false
+        : (data.flags['skill-' + i] ?? i !== 4)
+    ).filter(Boolean).length
+
+  const ic = (n, z = 16, cl = '') =>
+    `<svg aria-hidden="true" class="ico ${cl}" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="#ic${n}"/></svg>`
+  const img = (n, z = 20, cl = '') =>
+    `<img src="${images[n]}" width="${z}" height="${z}" class="${n} ${cl}" alt="" draggable="false">`
+  const esc = (s) =>
+    String(s)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+  const btn = (id, c, cl = '', tip = '') =>
+    `<button type="button" data-act="${id}" class="${cl}" ${tip ? `aria-label="${tip}" title="${tip}"` : ''}>${c}</button>`
+  const ib = (id, n, tip, z = 16, cl = '') => btn(id, ic(n, z), 'ib ' + cl, tip)
+  const dot = (c = 'green') => `<i class="pin ${c}"></i>`
+  const chip = (s, c = '') => `<span class="chip ${c}">${s}</span>`
+  const stack = (a, b) => `<span class="stack"><b>${a}</b><small>${b}</small></span>`
+  const fill = '<span class="fill"></span>',
+    down = ic('ChevronDown', 13, 'mut'),
+    more = ic('ChevronRight', 13, 'mut'),
+    line = '<div class="menu-rule"></div>'
+  const tabs = {
+    preview: ['Globe', '页面'],
+    diff: ['FileDiff', '变更'],
+    terminal: ['SquareTerminal', '终端'],
+    files: ['FolderTree', '文件'],
+    canvas: ['PenLine', '画布'],
+    chat: ['MessageSquare', '临时聊天'],
+    start: ['Plus', '新页面']
+  }
+  const menu = {
+    accounts: ['CircleUserRound', '账户管理'],
+    usage: ['ChartNoAxesColumn', '用量详情'],
+    devices: ['MonitorSmartphone', '连接配置'],
+    mcp: ['Cable', 'MCP 集成'],
+    skills: ['Layers', 'SKILL 集成']
+  }
+  const hosts = [
+    ['Mac mini', '远程', '12 ms', 'Monitor', 'Field Notes', 'web/portfolio', '冰岛摄影集首页'],
+    ['MacBook Pro', '本机', '本机', 'Laptop', 'Nexus', 'main', '工作台交互评审'],
+    ['Studio PC', '远程', '28 ms', 'Monitor', 'Studio Index', 'feat/archive', '作品归档筛选']
+  ]
+  const acctIcon = (i) =>
+    `<span class="badge-img l${i}">${i == 3 ? ic('ArrowRightLeft', 15) : img(accounts[i][2], 17)}</span>`
+  const bots = [
+    ['atlas', 'Atlas', '空闲', 'green'],
+    ['pixel', 'Pixel', '运行中', 'blue'],
+    ['forge', 'Forge', '待确认', 'orange']
+  ]
+  const hostNow = () => hosts[host]
+  const chats = () =>
+    [
+      ['北欧路线灵感', '整理本周阅读清单', '给作品集取个名字'],
+      ['周会备忘', '开发计划'],
+      ['拍摄日程', '素材备份']
+    ][host]
+  const names = () => [
+    hostNow()[6],
+    ['优化图片加载', '统一导航图标', '参考图整理'][host],
+    ...chats(),
+    ...bots.map((x) => x[1])
+  ]
+  const curr = () =>
+    session === -1
+      ? '新对话'
+      : session === -2
+        ? '检查首页构建'
+        : session === -3
+          ? '首页与图片加载'
+          : names()[session] || names()[0]
+  const key = () => host + '-' + session
+  const running = () => !stopped && host == 0 && session == 0
+  const smallSpark = (i = 0, w = 64, h = 21) => {
+    const a = chartData.map((n) => 2 + (26 * n) / Math.max(...chartData))
+    return `<svg width="${w}" height="${h}" viewBox="0 0 100 30" preserveAspectRatio="none" class="rail-spark" aria-hidden="true"><polyline stroke-width="1.2" stroke-linejoin="round" fill="none" vector-effect="non-scaling-stroke" stroke="currentColor" points="${a.map((n, j) => `${(j * 100) / 29},${30 - a[(j + i * 5) % a.length]}`).join(' ')}"/></svg>`
+  }
+  function rail() {
+    const hostInfo = hostNow(),
+      [hn, ht, hp, hic, proj, branch] = hostInfo,
+      other =
+        host == 0
+          ? ['Studio Index', 'Archive']
+          : host == 1
+            ? ['Launchpad', 'Dotfiles']
+            : ['Motion', 'Playground']
+    const section = (n, title, k, items) =>
+      `<div class="rail-group"><div class="group-title">${btn('fold:' + n, title + ic(fold[n] ? 'ChevronRight' : 'ChevronDown', 12))}${fill}${n === 'bots' ? ib('open:bots', 'Ellipsis', '管理 Bots', 15) : n === 'projects' ? ib('open:merge-sessions', 'GitMerge', '合并会话', 14) : ''}${ib('new:' + n, 'Plus', k, 15)}</div>${fold[n] ? '' : items}</div>`
+    const row = (i, t, when, indent = 0, icon = 'MessageCircle') =>
+      btn(
+        'session:' + i,
+        (i === 0 && !host && !stopped ? ic('LoaderCircle', 13, 'blue spin') : ic(icon, 14, 'mut')) +
+          `<span class="el">${t}</span>` +
+          fill +
+          `<small>${when}</small>`,
+        `r-row in${indent} ${i == session ? 'cur' : ''}`
+      )
+    const botlist = bots
+      .map((a, i) => {
+        const [pic, n, s, c] = a,
+          active = i == 1 && !host && !stopped
+        return btn(
+          'session:' + (2 + chats().length + i),
+          `${img(pic, 21)}${n}${fill}<small class="${active ? 'blue' : c == 'orange' && !host && !data.approval ? c : 'mut'}">${active ? ic('LoaderCircle', 12, 'spin') : dot(c == 'orange' && !host && !data.approval ? c : 'green')}${active || (i == 2 && !host && !data.approval) ? s : '空闲'}</small>`,
+          `r-row bot ${curr() == n ? 'cur' : ''}`
+        )
+      })
+      .filter((a, i) => host == 0 || (host == 1 ? i != 2 : i != 0))
+      .join('')
+    const cs =
+      (session === -1 ? row(-1, '新对话', '现在') : '') +
+      chats()
+        .map((n, i) => row(i + 2, n, ['12 分钟', '昨天', '周一'][i]))
+        .join('')
+    const ts =
+      btn(
+        'fold:project',
+        ic(fold.project ? 'FolderClosed' : 'FolderOpen', 16, 'sub') +
+          proj +
+          fill +
+          ic('ChevronDown', 13, 'mut'),
+        'r-row topfolder'
+      ) +
+      (fold.project
+        ? ''
+        : btn(
+            'fold:tree',
+            ic(fold.tree ? 'ChevronRight' : 'ChevronDown', 12, 'mut') +
+              ic('GitBranch', 14, 'mut') +
+              branch +
+              fill +
+              `<small>2</small>`,
+            'r-row in1'
+          ) +
+          (fold.tree
+            ? ''
+            : (session < -1 ? row(session, curr(), '现在', 2) : '') +
+              row(0, names()[0], '现在', 2, 'MessageSquare') +
+              row(1, names()[1], '1 小时', 2, 'MessageSquare')) +
+          btn(
+            'fold:main',
+            ic(fold.main ? 'ChevronDown' : 'ChevronRight', 12, 'mut') +
+              ic('GitBranch', 14, 'mut') +
+              (host == 1 ? 'ui/compact' : 'main'),
+            'r-row in1'
+          ) +
+          (fold.main ? btn('new:tree', '新建会话', 'r-row in2 mut') : '')) +
+      other
+        .map(
+          (n, i) =>
+            btn('other:' + i, ic('FolderClosed', 16, 'mut') + n, 'r-row topfolder') +
+            (fold['other' + i]
+              ? btn('new:tree', ic('GitBranch', 14) + 'main' + fill + ic('Plus', 14), 'r-row in1')
+              : '')
+        )
+        .join('')
+    return `<div class="desk-rail" role="navigation" aria-label="工作台"><div class="railhead">${ib('side', 'PanelLeft', '收起侧栏', 17)}</div>${btn('pop:host', `<span class="host-icon">${ic(hic, 17)}${dot()}</span><b>${hn}</b>${fill}<small>${ht}</small>${ic('ChevronsUpDown', 14, 'mut')}`, 'hostbtn ' + (pop == 'host' ? 'sel' : ''), '切换主机')}<div class="railbody" data-scroll="rail${host}">${section('bots', 'Bots', '添加 Bot', botlist)}${section('chats', 'Chats', '临时聊天', cs)}${section('projects', '项目', '打开项目', ts)}</div>
+<div class="railfoot">${btn('pop:user', img('user', 27) + '<b>' + esc(data.name || 'Linlang') + '</b>' + ic(pop == 'user' ? 'ChevronUp' : 'ChevronDown', 13, 'mut'), 'userbtn ' + (pop == 'user' ? 'sel' : ''), 'Linlang 的账户菜单')}${btn('pop:quota', img('usage', 20), 'ib quota-shortcut ' + (pop == 'quota' ? 'sel' : ''), '查看各账户额度')}</div>${['user', 'quota', 'host'].includes(pop) ? railpop() : ''}</div>`
+  }
+  function railpop() {
+    if (pop === 'user') return '<div class="menu-space"></div>'
+    if (pop == 'host')
+      return `<div class="pop hostmenu"><div class="caption-label">我的设备</div>${hosts.map(([n, t, l, icn], i) => btn('host:' + i, ic(icn, 17) + stack(n, (t == '远程' ? t + ' · ' : '') + l) + fill + (i == host ? ic('Check', 15) : dot()), 'mi')).join('')}${line}${btn('page:devices', ic('MonitorSmartphone', 16) + '连接配置' + fill + more, 'mi')}</div>`
+    return `<div class="pop quotamenu"><div class="caption-label fl">账户额度${fill}${btn('page:usage', '用量详情' + ic('ArrowUpRight', 13), 'blue')}</div>${accounts.map((a, i) => btn('page:accounts:' + i, acctIcon(i) + stack(a[0] + ' · ' + a[1], a[7]) + fill + chip(a[5], a[6]), 'mi')).join('')}</div>`
+  }
+  function headControls() {
+    return `<div class="traffic"><div><i></i><i></i><i></i></div></div>`
+  }
+  const actions = [
+    [
+      'FolderSearch',
+      '读取项目',
+      '3 个文件',
+      '1.1 s',
+      0,
+      1.1,
+      'blue',
+      'read_file  src/pages/Home.tsx\nread_file  src/styles/home.css\nread_file  src/data/journal.ts'
+    ],
+    [
+      'Image',
+      '分析图片',
+      'iceland-red-house.jpg',
+      '0.6 s',
+      1.1,
+      0.6,
+      'purple',
+      'identify  public/iceland-red-house.jpg\n700 × 700 px · 焦点 (0.71, 0.66)'
+    ],
+    [
+      'FilePenLine',
+      '修改文件',
+      'Home.tsx',
+      '1.4 s',
+      1.7,
+      1.4,
+      'blue',
+      'apply_patch  src/pages/Home.tsx\n+24  −11   ·   封面结构与地点信息'
+    ],
+    [
+      'FilePenLine',
+      '修改文件',
+      'home.css',
+      '1.1 s',
+      3.1,
+      1.1,
+      'blue',
+      'apply_patch  src/styles/home.css\n+18  −5   ·   图片焦点与标题渐变'
+    ],
+    [
+      'SquareTerminal',
+      '执行命令',
+      'pnpm build',
+      '2.4 s',
+      4.2,
+      2.4,
+      'orange',
+      '$ pnpm build\nvite build  ·  42 modules transformed\ndist/index.html     1.48 kB\n✓ built in 2.4s'
+    ],
+    [
+      'Globe',
+      '浏览器',
+      '390 × 844',
+      '1.0 s',
+      6.6,
+      1,
+      'green',
+      'browser_navigate  http://localhost:5173\nbrowser_resize  390 × 844\nbrowser_take_screenshot  mobile.png'
+    ]
+  ]
+  function trace(i, chart = false) {
+    const [icon, title, file, time, start, duration, color, raw] = actions[i],
+      open = details[i],
+      busy = i == 5 && running(),
+      c = busy ? 'blue' : color
+    return `<div class="tracerow">${btn('log:' + i, ic(busy ? 'LoaderCircle' : icon, 14, busy ? 'spin blue' : 'mut') + `<span>${chart && i >= 2 && i <= 4 ? file : busy && !chart ? '正在检查手机端布局' : title}</span>` + (!chart ? `<span class="file el">${file}</span>` + (i == 4 ? ic('Check', 13, 'green') : '') + fill : '') + (chart ? `<div class="bartrack"><i class="${c} ${busy ? 'pulsing' : ''}" style="left:${(start / 8) * 100}%;width:${(duration / 8) * 100}%"></i></div>` : '') + `<small>${busy ? '运行中' : time}</small>` + ic(open ? 'ChevronDown' : 'ChevronRight', 12, 'mut'), 'step ' + (chart ? 'chartstep' : '') + (busy ? ' active' : ''))}${open ? `<div class="logtext"><pre>${esc(raw)}</pre>${btn('tab:' + (i < 2 ? 'files' : i < 4 ? 'diff' : i == 4 ? 'terminal' : 'preview'), ['文件', '文件', '变更', '变更', '终端', '页面'][i] + ic('ArrowUpRight', 13), 'micro')}</div>` : ''}</div>`
+  }
+  function flowChart() {
+    return `<div class="waterfall"><div class="waterhead fl">${ic('ChartGantt', 15)}<b>执行时间线</b><small>6 步</small>${fill}<small>7.6 s</small></div><div class="fl axes"><span>工具调用</span><div>${[0, 2, 4, 6, 8].map((x) => `<small>${x}s</small>`).join('')}</div></div>${actions.map((_, i) => trace(i, true)).join('')}</div>`
+  }
+  function changes() {
+    return `<div class="changes">${btn('logs', '<span class="fl">' + ic('Files', 14) + '已修改 2 个文件</span>' + `<span class="green">+42</span><span class="red">−16</span>${fill}` + ic(details.files ? 'ChevronRight' : 'ChevronDown', 13), 'changeheader')}${
+      details.files
+        ? ''
+        : [
+            ['Home.tsx', '+24', '−11', 'src/pages/'],
+            ['home.css', '+18', '−5', 'src/styles/']
+          ]
+            .map(([n, p, m, dir], i) =>
+              btn(
+                'tab:diff',
+                ic(i ? 'Braces' : 'FileCode2', 14, i ? 'purple' : 'blue') +
+                  `<span class="el"><span class="mut">${dir}</span>${n}</span>` +
+                  fill +
+                  `<span class="green">${p}</span><span class="red">${m}</span>${more}`,
+                'changerow'
+              )
+            )
+            .join('')
+    }</div>`
+  }
+  function inlineShot() {
+    return btn(
+      'tab:preview',
+      `<div class="shot">${img('field', 200)}<div><span>FIELD NOTES &nbsp;&nbsp; / &nbsp;&nbsp; 01</span><strong>Iceland</strong></div><i>${ic('ArrowUpRight', 16)}</i></div><div class="shottitle fl">${ic('Globe', 14)}Field Notes <small>localhost:5173</small>${fill}打开预览 ${ic('PanelRight', 14)}</div>`,
+      'inlineshot'
+    )
+  }
+
+  function chatText() {
+    const bot = bots.find((a) => a[1] == curr()) || bots[1]
+    const snippets = {
+      工作台交互评审: [
+        '检查一下账户菜单的层级。',
+        '头像和名称都能打开菜单。账户、用量、连接、MCP 和 SKILL 各有一个直接入口，返回时会保留草稿。'
+      ],
+      作品归档筛选: [
+        '按年份和地点整理归档，保留原来的排序。',
+        '年份已经放在筛选栏前面，拍摄地点按照片数量排列。切换筛选条件时会保留原来的排序。'
+      ],
+      优化图片加载: [
+        '先找出影响首页加载速度的图片。',
+        '首屏最大的资源是冰岛南岸的封面。我会优先加载它，再延迟加载下面的相册。'
+      ],
+      北欧路线灵感: [
+        '推荐一条冰岛南岸的一日摄影路线。',
+        '清晨从塞里雅兰瀑布出发，中午到斯科加瀑布，傍晚抵达维克镇的黑沙滩。'
+      ],
+      整理本周阅读清单: [
+        '把本周收藏的文章分个类。',
+        '本周的收藏主要集中在三个主题：交互原型、暗色界面和风景摄影。'
+      ],
+      给作品集取个名字: [
+        '想找一个简洁的英文名，能体现旅行记录的感觉。',
+        '可以用 Field Notes，像随手写在旅途笔记里的观察。'
+      ],
+      首页与图片加载: [
+        '把首页和图片优化两段讨论汇总到一起。',
+        '两个会话的摘要已合并。首页保留小屋作为裁切焦点，首屏封面优先加载，其余照片延迟加载。'
+      ],
+      Atlas: [
+        '帮我整理今天的工作。',
+        '首页的封面已调整，Pixel 正在确认手机端布局。Forge 的构建任务还在等待审批。'
+      ],
+      Pixel: ['检查今天的界面改动。', '冰岛系列首页已调整，改动集中在封面裁切和标题对比度。'],
+      Forge: ['检查构建环境。', '已经读取项目依赖，当前工作树可以运行构建。']
+    }
+    const [q, a] = snippets[curr()] || [
+      curr(),
+      '已保留这次讨论的上下文。可以继续补充需要处理的内容。'
+    ]
+    if (session === -1)
+      return `<div class="fresh">${img('pixel', 38)}<b>临时聊天</b><span>与 Pixel 对话，不关联任何项目。</span></div>`
+    if (session === -2)
+      return `<div class="question">检查首页构建，确认可以正常运行。</div><div class="author fl">${img('forge', 23)}<b>Forge</b><small>10:48</small></div><p>将在 ${hostNow()[0]} 的 ${hostNow()[5]} 工作树里构建项目，输出到 dist 目录。</p><div class="approve">${ic('ShieldCheck', 16)} 允许 Forge 执行命令 <code>pnpm build</code>？${fill}${data.approval ? chip(data.approval) : btn('deny', '拒绝', 'quiet') + btn('approve', '允许一次', 'contrast')}</div>${data.approval === '已允许' ? trace(4) : ''}`
+    return `<div class="question">${esc(q)}</div><div class="author fl">${img(bot[0], 23)}<b>${bot[1]}</b><small>10:42</small></div><p>${esc(a)}</p>`
+  }
+  function journal() {
+    const thread = document.querySelector('#journal')
+    const content = thread.content.cloneNode(true)
+    const put = (slot, value) => {
+      content.querySelector('[data-insert="' + slot + '"]').innerHTML = value
+    }
+    put('photo', btn('tab:preview', img('field', 52), 'thumb', '预览封面'))
+    put(
+      'byline',
+      img('pixel', 24) +
+        '<b>Pixel</b><small>10:42</small>' +
+        fill +
+        btn(
+          'timeline',
+          ic('ChartGantt', 15) +
+            '执行时间线' +
+            ic(details.timeline ? 'ChevronUp' : 'ChevronDown', 12),
+          'tracepick ' + (details.timeline ? 'sel' : ''),
+          '执行时间线'
+        )
+    )
+    put(
+      'steps',
+      details.timeline
+        ? flowChart()
+        : `${btn('summary', ic('ListChecks', 15) + '已读取 3 个文件，分析了 1 张图片' + fill + '1.7 s' + ic(details.summary ? 'ChevronDown' : 'ChevronRight', 12), 'step compact')}${details.summary ? `<div class="grouped">${trace(0)}${trace(1)}</div>` : ''}`
+    )
+    put('patch', changes())
+    put('build', details.timeline ? '' : trace(4))
+    put('followup', img('pixel', 23) + '<b>Pixel</b><small>10:43</small>')
+    put(
+      'inspect',
+      running()
+        ? trace(5)
+        : `<div class="paused fl">${ic('Pause', 14)} 已暂停手机端检查 ${btn('stop', '继续检查', 'blue')}</div>`
+    )
+    if (details.timeline) content.querySelector('.followup').classList.add('compact-followup')
+    const wrap = document.createElement('div')
+    wrap.append(content)
+    return wrap.innerHTML
+  }
+  function thread() {
+    return `<div class="messages" data-scroll="msg${key()}"><div class="inner">${!host && !session ? journal() : chatText()}${(sent[key()] || []).map((t) => `<div class="question">${esc(t)}</div>`).join('')}</div></div>`
+  }
+  function modelPopup() {
+    const a = accounts[account]
+    return `<div class="pop pickmodel"><div class="pickgrid"><div><div class="caption-label">账户</div>${accounts.map((ac, i) => btn('account:' + i, acctIcon(i) + ac[0] + fill + (account == i ? ic('Check', 14) : ''), 'mi ' + (account == i ? 'sel' : ''))).join('')}</div><div><div class="caption-label">模型</div>${accountInfo.modelSet[account].map((n, i) => btn('model:' + i, n + fill + (model == i ? ic('Check', 14) : ''), 'mi ' + (model == i ? 'sel' : ''))).join('')}</div></div>${line}<div class="fl effort"><small>推理等级</small>${fill}${levels.map((l, i) => btn('level:' + i, l, level == i ? 'sel' : '')).join('')}</div>${line}<div class="fl modelbottom">${chip('剩余 ' + a[5], a[6])}${chip(ic('Terminal', 12) + cli(account, model))}${fill}${btn('cancelmodel', '取消', 'quiet')}${btn('applymodel', '应用', 'contrast')}</div></div>`
+  }
+
+  function composer() {
+    const a = accounts[account],
+      name = accountInfo.modelSet[account][model],
+      permissions = ['按需审批', '只读', '自动执行'],
+      pic = curr() == 'Atlas' || curr() == 'Forge' ? curr() : 'Pixel',
+      value = drafts[key()] || ''
+    return `<div class="composer-wrap"><div class="compose-inner"><div class="composer"><textarea aria-label="消息草稿" id="draft" rows="2" placeholder="给 ${pic} 发消息，@ 引用文件，/ 使用技能">${esc(value)}</textarea><div class="composeactions fl">${ib('pop:attach', 'Plus', '添加内容', 18)}${btn('pop:mode', ic('ShieldCheck', 14) + `<span>${permissions[permit]}</span>` + down, 'approval blue')}${fill}${btn('pop:model', `<span>${a[0]}</span><b>${name}</b><span>${levels[level]}</span>` + down, 'modelpick', '选择账户、模型与等级')}${ib('voice', details.listening ? 'Pause' : 'Mic', '语音输入', 16, 'mic ' + (details.listening ? 'sel' : ''))}${btn('send', ic(value.trim() || !running() ? 'ArrowUp' : 'Square', value.trim() || !running() ? 17 : 11), 'send', value.trim() || !running() ? '发送' : '暂停任务')}</div></div>
+<div class="statusbar fl">${btn('pop:quota', chip('剩余 ' + a[5], a[6]), '', '查看账户额度')}${session === -3 || session === -2 || session === 0 || session === 1 ? btn('treeinfo', ic('GitBranch', 13) + hostNow()[5] + down, 'treebtn') : ''}${fill}${chip(ic('Terminal', 12) + cli(account, model), 'agent')}</div>
+${
+  pop == 'model'
+    ? modelPopup()
+    : pop == 'mode'
+      ? `<div class="pop modest">${permissions.map((n, i) => btn('mode:' + i, n + fill + (i == permit ? ic('Check', 14) : ''), 'mi')).join('')}</div>`
+      : pop == 'attach'
+        ? `<div class="pop attach">${btn('tab:files', ic('File', 15) + '引用文件', 'mi')}${btn('tab:canvas', ic('PenLine', 15) + '打开画布', 'mi')}${btn('page:skills', ic('Layers', 15) + 'SKILL 集成', 'mi')}</div>`
+        : pop == 'tree'
+          ? `<div class="pop treemenu"><div class="caption-label">${hostNow()[4]} · ${hostNow()[5]}</div>${names()
+              .slice(0, 2)
+              .map((n, i) =>
+                btn('session:' + i, n + fill + (session == i ? ic('Check', 14) : ''), 'mi')
+              )
+              .join(
+                ''
+              )}${line}${btn('open:merge-sessions', ic('GitMerge', 14) + '合并会话', 'mi')}</div>`
+          : ''
+}</div></div>`
+  }
+  function middle() {
+    return `<section class="middle"><header class="conversationbar">${!side ? ib('side', 'PanelLeft', '展开侧栏', 17) : ''}<b>${curr()}</b>${!right ? ib('right', 'PanelRight', '展开右栏', 17) : ''}</header>${thread()}${composer()}</section>`
+  }
+  const webmark = `<svg width="27" height="18" viewBox="0 0 32 19" fill="currentColor" aria-hidden="true"><path d="M0 18 10 1l3.5 6L7 18zm10 0L20 1l11 17h-7L20 11l-4 7Z"/></svg>`
+  function browser() {
+    return `<div class="web"><div class="urlbar fl">${ib('reload', 'RotateCw', '刷新页面', 14)}<div class="url fl">${ic('Globe', 13, 'mut')}<span class="el">localhost:5173</span>${fill}${ic('ExternalLink', 12, 'mut')}</div>${ib('inspect', 'MousePointerClick', '选择元素', 15, details.inspect ? 'sel' : '')}${ib('phone', phone ? 'Monitor' : 'Smartphone', '切换手机预览', 15, phone ? 'sel' : '')}</div>
+<div class="webview ${phone ? 'narrow' : ''}" data-scroll="site"><div class="site ${details.inspect ? 'inspect' : ''}"><div class="sitebrand fl">${webmark}<b>Field Notes</b>${fill}${ib('sitemenu', 'Menu', '作品目录', 19)}</div>
+${details.contents ? `<div class="contents">${['Iceland', 'Vík', 'South Coast'].map((t, i) => btn('slide:' + i, '0' + (i + 1) + '　' + t, 'mi')).join('')}</div>` : ''}
+<div class="hero scene${slide}">${img('field', 500)}<div class="herotext"><div>FIELD JOURNAL &nbsp; / &nbsp; 0${slide + 1}</div><h2>${['Iceland', 'Vík', 'South Coast'][slide]}</h2></div></div>
+<div class="caption fl"><span>ICELAND &nbsp; / &nbsp; 0${slide + 1}</span>${fill}SEP 2026</div><h3>${['South Coast', 'Red House', 'Green Valley'][slide]}</h3><div class="place">Vík, Iceland · 63°25′ N &nbsp; 19°00′ W</div>
+<div class="sitefoot fl">0${slide + 1} <span>/ &nbsp;03</span>${fill}${ib('prev', 'ArrowLeft', '上一张', 18)}${ib('next', 'ArrowRight', '下一张', 18)}</div></div></div></div>`
+  }
+  function diff() {
+    /** @type {[string, number, string[]][]} */
+    const sets = [
+      [
+        'Home.tsx',
+        17,
+        [
+          ' <main>',
+          '-  <Header title="Field Notes" />',
+          '+  <section className="cover">',
+          '+    <img src={journal.cover}',
+          '+      alt="冰岛南岸的红屋顶小屋" />',
+          '+    <h1>Iceland</h1>',
+          '+  </section>',
+          '   <Gallery entries={photos} />',
+          ' </main>'
+        ]
+      ],
+      [
+        'home.css',
+        42,
+        [
+          ' .cover img {',
+          '   object-fit: cover;',
+          '-  object-position: center;',
+          '+  object-position: 71% 66%;',
+          ' }',
+          ' ',
+          '+.cover h1 {',
+          '+  position: absolute;',
+          '+  bottom: 24px;',
+          '+  left: 24px;',
+          '+  color: #fff;',
+          '+}'
+        ]
+      ]
+    ]
+    return `<div class="diffbody" data-scroll="diff"><div class="diffintro fl">工作树变更${fill}<small>2 个文件</small><span class="green">+42</span><span class="red">−16</span></div>${sets.map(([file, start, ls], i) => `${btn('diff:' + i, ic(details['diff' + i] ? 'ChevronRight' : 'ChevronDown', 13) + ic(i ? 'Braces' : 'FileCode2', 14, i ? 'purple' : 'blue') + file + fill + `<small class="green">+${i ? 18 : 24}</small><small class="red">−${i ? 5 : 11}</small>`, 'diffheader')}${details['diff' + i] ? '' : `<div class="snippet">${ls.map((s, j) => `<div class="${s[0] == '+' ? 'ins' : s[0] == '-' ? 'del' : ''}"><span>${start + j}</span>${esc(s)}</div>`).join('')}</div>`}`).join('')}</div>`
+  }
+  function toolBody(k) {
+    if (k == 'preview') return browser()
+    if (k == 'diff') return diff()
+    if (k == 'terminal')
+      return `<div class="term"><div class="diffintro fl">${dot()} zsh ${fill}<small>${hostNow()[0]} · ${hostNow()[5]}</small></div><pre><span class="green">❯</span> pnpm build\n\n<span class="blue">vite</span> building for production…\n<span class="green">✓</span> 42 modules transformed.\n\ndist/index.html          1.48 kB\ndist/assets/home.css    10.87 kB\ndist/assets/index.js   132.44 kB\n\n<span class="green">✓ built in 2.4s</span>\n\n<span class="green">❯</span> pnpm dev\n\n  Local   <span class="blue">http://localhost:5173/</span>\n  <span class="caret"></span></pre></div>`
+    if (k == 'files')
+      return `<div class="filesview"><div class="diffintro fl">${ic('FolderOpen', 15)}${hostNow()[4]}${fill}${ic('GitBranch', 13)}${hostNow()[5]}</div>${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '　styles', '　　home.css', '　data', '　　journal.ts', 'package.json'].map((f, i) => ((i === 1 && details.dir0) || (i >= 3 && i <= 8 && details.dir2) || (i === 4 && details.dir3) || (i === 6 && details.dir5) || (i === 8 && details.dir7) ? '' : btn(i == 1 ? 'tab:preview' : i == 4 || i == 6 ? 'tab:diff' : f.includes('.') ? 'attachfile:' + f.trim() : 'file:' + i, ic(f.includes('.') ? 'File' : details['dir' + i] ? 'FolderClosed' : 'FolderOpen', 14) + f + fill + ([4, 6].includes(i) ? '<small class="orange">M</small>' : ''), 'mi'))).join('')}</div>`
+    if (k == 'canvas') return `<div class="canvasview">${inlineShot()}</div>`
+    if (k == 'chat')
+      return `<div class="empty">${ic('MessageCircle', 21)}<b>临时聊天</b><input aria-label="临时聊天" placeholder="开始一段独立对话" value="${esc(extra)}" id="extra"></div>`
+    return `<div class="empty"><div class="addtools">${btn('pop:tools', ic('Plus', 17) + '添加页面' + down, 'quiet')}<div class="fl">${['terminal', 'files', 'preview', 'canvas', 'chat'].map((k) => ib('tab:' + k, tabs[k][0], tabs[k][1])).join('')}</div></div></div>`
+  }
+  function panel() {
+    const all = tabs
+    const tab = (k) =>
+      `<div class="tab ${tool == k ? 'picked' : ''}">${btn('tab:' + k, ic(all[k][0], 14) + all[k][1], 'tabbtn')}${ib('close:' + k, 'X', '关闭' + all[k][1], 12)}</div>`
+    return `<section class="panel "><header class="tabstrip fl"><div class="tabflow fl" data-scroll="tabs">${tools.map(tab).join('')}</div>${ib('pop:tools', 'Plus', '添加页面', 16)}${fill}${ib('wide', wide ? 'Minimize' : 'Maximize', wide ? '退出全屏' : '全屏显示右栏', 15)}${ib('right', 'PanelRight', '收起右栏', 17)}</header>${pop == 'tools' ? `<div class="pop toolpop">${['terminal', 'files', 'preview', 'canvas', 'chat', 'diff'].map((k) => btn('tab:' + k, ic(tabs[k][0], 15) + tabs[k][1] + fill + (tools.includes(k) ? ic('Check', 13) : ''), 'mi')).join('')}</div>` : ''}${toolBody(tool)}</section>`
+  }
+
+  function screenshotPreset() {
+    const panels = {
+      terminal: 'terminal',
+      files: 'files',
+      'web-preview': 'preview',
+      canvas: 'canvas',
+      'side-chat': 'chat',
+      'side-chat-new': 'chat',
+      'file-diff': 'diff',
+      'tool-fullscreen': 'preview',
+      'split-view': 'preview'
+    }
+    const picks = {
+      'model-picker': 0,
+      'claude-picker': 1,
+      'gemini-picker': 2,
+      'relay-picker': 3,
+      'model-applied': 1
+    }
+    const menus = {
+      'workspace-menu': 'user',
+      quota: 'quota',
+      'host-switch': 'host',
+      'tabs-add': 'tools',
+      'tools-add': 'tools'
+    }
+    if (Object.hasOwn(picks, board)) {
+      account = picks[board]
+      model = data.pick?.[0] === account ? data.pick[1] : 0
+      level = data.pick?.[0] === account ? data.pick[2] : account === 0 ? 2 : 1
+      if (board !== 'model-applied') pop = 'model'
+    }
+    if (board === 'window-controls') main.classList.add('show-controls')
+    if (['focus', 'split-view'].includes(board)) side = false
+    if (board === 'focus') right = false
+    if (board === 'chat') {
+      session = 2
+      right = false
+    }
+    if (board === 'chat-new') {
+      session = -1
+      right = false
+    }
+    if (board === 'approve-task') {
+      session = -2
+      right = false
+      account = 1
+      level = 1
+    }
+    if (board === 'merged-session') {
+      session = -3
+      right = false
+    }
+    if (board === 'local-mac') chooseHost(1)
+    if (board === 'remote-studio') chooseHost(2)
+    if (board === 'execution-trace') details.timeline = true
+    if (board === 'execution-log') {
+      details.summary = true
+      details[4] = true
+    }
+    if (['tools-empty', 'tools-add'].includes(board)) {
+      tool = 'start'
+      tools = ['start']
+    }
+    if (panels[board]) {
+      tool = panels[board]
+      tools = ['terminal', 'files', 'preview']
+      if (!tools.includes(tool)) tools.push(tool)
+    }
+    if (board === 'side-chat') extra = '这张照片还能怎样裁切？'
+    if (board === 'tool-fullscreen') wide = true
+    if (menus[board]) pop = menus[board]
+  }
+  function snapshot() {
+    return {
+      side,
+      right,
+      tool,
+      tools,
+      details,
+      drafts,
+      host,
+      session,
+      account,
+      model,
+      level,
+      permit,
+      stopped,
+      phone,
+      fold,
+      extra,
+      slide,
+      sent,
+      scrollMemo,
+      st
+    }
+  }
+  function remember() {
+    main
+      .querySelectorAll('[data-scroll]')
+      .forEach((el) => (scrollMemo[el.dataset.scroll] = [el.scrollLeft, el.scrollTop]))
+  }
+  function save() {
+    remember()
+    data.desk = snapshot()
+    stateInput.value = JSON.stringify(data)
+  }
+  function restore() {
+    const d = data.desk
+    ;[account, model, level] = defaultModel()
+    if (d) {
+      ;({
+        side,
+        right,
+        tool,
+        tools,
+        details,
+        drafts,
+        host,
+        session,
+        account,
+        model,
+        level,
+        permit,
+        stopped,
+        phone,
+        fold,
+        extra,
+        slide,
+        sent,
+        scrollMemo,
+        st
+      } = d)
+    }
+    accounts.forEach((a, i) => (a[0] = esc(data.accounts?.aliases?.[i] || accountInfo.profiles[i])))
+    if (!secondary) {
+      if (!d || board !== 'workbench') screenshotPreset()
+      if (inComposer && data.origin) modelOpen = d ? [d.account, d.model, d.level] : defaultModel()
+      if (data.destination != null) {
+        chooseHost(data.destination)
+        delete data.destination
+      }
+      if (board === 'workbench' && data.resume) {
+        session = data.resume.session
+        if (data.resume.account) {
+          ;[account, model, level] = data.resume.account
+        }
+        delete data.resume
+      }
+    }
+  }
+  function menuMount() {
+    const dock = $('#desk-dock')
+    if (!dock) return
+    const portal = $('.menu-space')
+    if (!portal) {
+      dock.hidden = true
+      return
+    }
+    portal.append(dock)
+    dock.hidden = false
+    const info = {
+      accounts: '4 个',
+      usage: smallSpark(0, 54, 15),
+      devices: `${dot()} ${hostNow()[2]}`,
+      mcp: `${total('mcp', 4)} / 4`,
+      skills: `${total('skills', 5)} / 5`
+    }
+    for (const item of dock.querySelectorAll('button')) {
+      const k = item.dataset.remote
+      item.classList.toggle('sel', k === page)
+      item.querySelector('small').innerHTML = k === page ? ic('Check', 14) : info[k]
+    }
+  }
+  function render() {
+    remember()
+    const dock = $('#desk-dock')
+    if (dock) {
+      dock.hidden = true
+      $('#desk-links').append(dock)
+    }
+    main.classList.toggle('light', data.theme === 'light')
+    main.classList.toggle('wide', wide)
+    main.classList.toggle('noleft', !side)
+    const nav = side && !wide ? rail() : ''
+    if (secondary) {
+      main.innerHTML = nav
+      root.classList.toggle('collapsed', !side)
+      $('#desk-current').textContent = curr()
+      $('#desk-restore').hidden = side
+    } else {
+      main.innerHTML = headControls() + nav + (!wide ? middle() : '') + (right ? panel() : '')
+    }
+    menuMount()
+    main.querySelectorAll('[data-scroll]').forEach((el) => {
+      const pos = scrollMemo[el.dataset.scroll]
+      if (pos) {
+        el.scrollLeft = pos[0]
+        el.scrollTop = pos[1]
+      }
+    })
+    const bar = $('.tabflow'),
+      tab = $('.picked')
+    if (bar && tab) {
+      if (tab.offsetLeft + tab.offsetWidth > bar.offsetLeft + bar.clientWidth)
+        bar.scrollLeft += tab.offsetLeft + tab.offsetWidth - bar.offsetLeft - bar.clientWidth
+      if (tab.offsetLeft < bar.offsetLeft) bar.scrollLeft += tab.offsetLeft - bar.offsetLeft
+    }
+    save()
+  }
+  function tabTo(k) {
+    if (!tools.includes(k)) {
+      tools = tools.filter((x) => x !== 'start')
+      tools.push(k)
+    }
+    tool = k
+    right = true
+    pop = ''
+  }
+  function toast(message) {
+    if (secondary) {
+      ui.notify(message)
+      return
+    }
+    clearTimeout(toastTimer)
+    const element = $('#toast')
+    element.textContent = message
+    element.hidden = false
+    toastTimer = setTimeout(() => (element.hidden = true), 2450)
+  }
+  function chooseHost(i) {
+    if (host === i) return
+    st[host] = {
+      session,
+      right,
+      tools,
+      tool,
+      account,
+      model,
+      level,
+      details,
+      fold,
+      phone,
+      slide,
+      extra,
+      permit
+    }
+    host = i
+    const h = st[i] || {
+      session: 0,
+      right: false,
+      tool: 'start',
+      tools: ['start'],
+      account: defaultModel()[0],
+      model: defaultModel()[1],
+      level: defaultModel()[2],
+      details: {},
+      fold: {},
+      phone: false,
+      slide: 0,
+      extra: '',
+      permit: 0
+    }
+    ;({
+      session,
+      right,
+      tools,
+      tool,
+      account,
+      model,
+      level,
+      details,
+      fold,
+      phone,
+      slide,
+      extra,
+      permit
+    } = h)
+    wide = false
+    pop = ''
+  }
+  function go(to) {
+    if (to === board) {
+      pop = ''
+      render()
+      return
+    }
+    const link = $('[data-remote="' + to + '"]')
+    if (link) {
+      save()
+      link.click()
+    }
+  }
+  function jumpSession(i) {
+    session = i
+    if (secondary) return go('workbench')
+  }
+  function dismissModel() {
+    if (pop === 'model' && modelOpen) {
+      ;[account, model, level] = modelOpen
+      modelOpen = null
+    }
+  }
+  function act(id) {
+    const [a, b, c] = id.split(':'),
+      n = Number(b),
+      was = pop
+    let msg = '',
+      end = false,
+      focus = ''
+    if (!['account', 'model', 'level', 'applymodel'].includes(a)) dismissModel()
+    pop = ''
+    switch (a) {
+      case 'side':
+        side = !side
+        break
+      case 'pop':
+        pop = b == was ? '' : b
+        if (pop === 'model') modelOpen = [account, model, level]
+        if (['host', 'quota', 'user'].includes(pop)) side = true
+        break
+      case 'page':
+        if (c != null) {
+          data.account = +c
+          return go('account-detail')
+        }
+        return go(b)
+      case 'host':
+        chooseHost(n)
+        if (secondary) return go('workbench')
+        break
+      case 'fold':
+        fold[b] = !fold[b]
+        break
+      case 'other':
+        fold['other' + b] = !fold['other' + b]
+        break
+      case 'session':
+        if (n > chats().length + 1) {
+          const name = bots[n - chats().length - 2][1]
+          if (name === 'Forge' && !host && !data.approval) {
+            return go('approve-task')
+          }
+        }
+        jumpSession(n)
+        if (secondary) return
+        break
+      case 'new':
+        if (b === 'chats') {
+          right = false
+          jumpSession(-1)
+          if (secondary) return
+          focus = '#draft'
+        } else return go({ bots: 'create-bot', projects: 'projects', tree: 'new-session' }[b])
+        break
+      case 'open':
+        return go(b)
+      case 'timeline':
+        details.timeline = !details.timeline
+        break
+      case 'log':
+        details[n] = !details[n]
+        break
+      case 'logs':
+        details.files = !details.files
+        break
+      case 'summary':
+        details.summary = !details.summary
+        break
+      case 'tab':
+        tabTo(b)
+        break
+      case 'close':
+        tools = tools.filter((x) => x != b)
+        if (tool == b) tabTo(tools.at(-1) || 'start')
+        break
+      case 'wide':
+        wide = !wide
+        break
+      case 'right':
+        wide = false
+        right = !right
+        break
+      case 'treeinfo':
+        pop = was == 'tree' ? '' : 'tree'
+        break
+      case 'diff':
+        details['diff' + b] = !details['diff' + b]
+        break
+      case 'phone':
+        phone = !phone
+        break
+      case 'reload':
+        msg = '预览已刷新'
+        break
+      case 'inspect':
+        details.inspect = !details.inspect
+        break
+      case 'prev':
+      case 'next':
+      case 'slide':
+        slide = a == 'slide' ? n : (3 + slide + (a == 'prev' ? -1 : 1)) % 3
+        details.contents = false
+        break
+      case 'sitemenu':
+        details.contents = !details.contents
+        break
+      case 'file':
+        details['dir' + n] = !details['dir' + n]
+        break
+      case 'account':
+        account = n
+        ;[model, level] = data.accounts?.prefs?.[n] || accountInfo.seedState().prefs[n]
+        pop = 'model'
+        break
+      case 'model':
+        model = n
+        pop = 'model'
+        break
+      case 'level':
+        level = n
+        pop = 'model'
+        break
+      case 'cancelmodel':
+        if (inComposer && data.origin) {
+          const returnTarget = data.origin === 30 ? 'executors' : 'accounts'
+          delete data.origin
+          delete data.pick
+          return go(returnTarget)
+        }
+        break
+      case 'applymodel':
+        if (inComposer && [26, 30, 59, 61, 62].includes(data.origin)) {
+          const config = (data.accounts ??= {})
+          config.base = [account, model, level]
+          config.prefs ??= accountInfo.seedState().prefs
+          config.prefs[account] = [model, level]
+          const to = data.origin === 30 ? 'executors' : 'accounts'
+          if (modelOpen) [account, model, level] = modelOpen
+          modelOpen = null
+          delete data.origin
+          delete data.pick
+          return go(to)
+        }
+        modelOpen = null
+        break
+      case 'mode':
+        permit = n
+        break
+      case 'send':
+        if (drafts[key()]?.trim()) {
+          ;(sent[key()] ||= []).push(drafts[key()].trim())
+          drafts[key()] = ''
+          end = true
+          msg = '演示消息已添加到当前会话'
+        } else if (running()) stopped = true
+        else {
+          $('#draft')?.focus()
+          return
+        }
+        break
+      case 'stop':
+        stopped = !stopped
+        break
+      case 'attachfile':
+        drafts[key()] = (drafts[key()] || '') + '@' + b + ' '
+        focus = '#draft'
+        break
+      case 'approve':
+      case 'deny':
+        data.approval = a === 'approve' ? '已允许' : '已拒绝'
+        break
+      case 'voice':
+        details.listening = !details.listening
+        msg = details.listening ? '语音输入演示 · 再点一次结束' : '已结束语音输入'
+        break
+    }
+    render()
+    if (focus) $(focus)?.focus()
+    if (end) {
+      const el = $('.messages')
+      el.scrollTop = el.scrollHeight
+    }
+    if (msg) toast(msg)
+  }
+  function bind() {
+    root.addEventListener('click', (e) => {
+      const to = e.target.closest('[data-remote]')
+      if (to) {
+        const id = to.dataset.remote
+        if (id === 'usage') delete data.stats
+        if (id === 'accounts') delete data.reauth
+        if (id === 'workbench' && secondary && board === 'executors') delete data.origin
+        if (!secondary) data.home = 1
+        save()
+        return
+      }
+      const elem = e.target.closest('[data-act]')
+      if (elem) {
+        act(elem.dataset.act)
+        return
+      }
+      if (pop && !e.target.closest('.pop')) {
+        dismissModel()
+        pop = ''
+        if (e.target.closest('textarea,input')) {
+          const dock = $('#desk-dock')
+          if (dock) {
+            dock.hidden = true
+            $('#desk-links').append(dock)
+          }
+          main.querySelectorAll('.pop').forEach((n) => n.remove())
+          main
+            .querySelectorAll('.userbtn,.quota-shortcut,.hostbtn')
+            .forEach((n) => n.classList.remove('sel'))
+          $('.userbtn use')?.setAttribute('href', '#icChevronDown')
+          save()
+        } else render()
+      }
+    })
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (pop === 'model' && inComposer && data.origin) {
+          act('cancelmodel')
+          return
+        }
+        if (pop) {
+          dismissModel()
+          pop = ''
+          render()
+        } else if (wide) {
+          wide = false
+          render()
+        } else if (
+          secondary &&
+          !e.target.closest('input,.floating') &&
+          !$('.floating') &&
+          board !== 'account-menu'
+        )
+          go('workbench')
+      }
+      if (
+        e.target.id === 'draft' &&
+        e.key === 'Enter' &&
+        !e.shiftKey &&
+        !e.isComposing &&
+        e.target.value.trim()
+      ) {
+        e.preventDefault()
+        act('send')
+      }
+    })
+    main.addEventListener('input', (e) => {
+      if (e.target.id === 'extra') extra = e.target.value
+      if (e.target.id === 'draft') {
+        const value = e.target.value
+        drafts[key()] = value
+        const stop = running() && !value.trim(),
+          send = $('.send')
+        send.innerHTML = stop ? ic('Square', 11) : ic('ArrowUp', 17)
+        send.title = stop ? '暂停任务' : '发送'
+        send.setAttribute('aria-label', send.title)
+      }
+      save()
+    })
+  }
+  bind()
+  if (secondary) {
+    ui.hooks.push(() => {
+      restore()
+      render()
+    })
+    root.addEventListener('click', (e) => {
+      if (e.target.closest('[data-cmd=theme]'))
+        main.classList.toggle('light', data.theme === 'light')
+      const b = e.target.closest('[data-go]')
+      if (!b) return
+      const t = Number(b.dataset.go)
+      if (t === 1 && b.closest('.devices') && b.classList.contains('task'))
+        data.resume = { session: 0 }
+      if (t === 6 || t === 7) data.destination = t === 6 ? 1 : 2
+      if (t === 1 && b.closest('.devices')) data.destination = 0
+      save()
+    })
+  } else {
+    function restoreField(value) {
+      if (value) {
+        try {
+          Object.assign(data, JSON.parse(value))
+        } catch {
+          return
+        }
+      }
+      restore()
+      render()
+    }
+    const out = $('output[data-bind]')
+    new MutationObserver(() => restoreField(out.value)).observe(out, {
+      childList: true,
+      subtree: true,
+      characterData: true
+    })
+    stateInput.addEventListener('input', () => restoreField(stateInput.value))
+    document.addEventListener('DOMContentLoaded', () => restoreField(out.value || stateInput.value))
+  }
+})()

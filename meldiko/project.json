@@ -15,7 +15,21 @@
         {
           "id": "conversations",
           "name": "会话与布局",
-          "pages": ["workbench", "window-controls", "focus", "chat", "chat-new"]
+          "pages": [
+            "workbench",
+            "workspace-menu",
+            "execution-trace",
+            "execution-log",
+            "window-controls",
+            "focus",
+            "chat",
+            "chat-new"
+          ]
+        },
+        {
+          "id": "account-shortcuts",
+          "name": "账户菜单 · 五个二级页",
+          "pages": ["accounts", "usage", "devices", "mcp", "skills"]
         },
         {
           "id": "hosts",
@@ -73,8 +87,8 @@
         },
         {
           "id": "connections",
-          "name": "多设备与手机",
-          "pages": ["devices", "pair-device", "resume-remote", "mobile"]
+          "name": "配对与远程会话",
+          "pages": ["pair-device", "resume-remote", "mobile"]
         }
       ]
     },
@@ -95,8 +109,50 @@
       ]
     },
     {
+      "id": "providers",
+      "name": "账户与用量",
+      "groups": [
+        {
+          "id": "management",
+          "name": "账户操作",
+          "pages": ["account-detail", "account-menu"]
+        },
+        {
+          "id": "onboarding",
+          "name": "授权与执行器",
+          "pages": ["add-account", "authorize", "relay-setup", "executors"]
+        },
+        {
+          "id": "analytics",
+          "name": "用量维度",
+          "pages": ["usage-models", "usage-projects", "usage-bots", "usage-hosts"]
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "name": "集成与授权",
+      "groups": [
+        {
+          "id": "extensions",
+          "name": "服务器与权限",
+          "pages": ["add-mcp", "tool-permissions", "plugins"]
+        },
+        {
+          "id": "skill-management",
+          "name": "SKILL",
+          "pages": ["skill-detail", "import-skill"]
+        },
+        {
+          "id": "application",
+          "name": "早期方案 · 应用偏好",
+          "pages": ["preferences", "browser-settings", "canvas-settings"]
+        }
+      ]
+    },
+    {
       "id": "identity",
-      "name": "个人资料",
+      "name": "早期方案 · 个人资料",
       "groups": [
         {
           "id": "personal",
@@ -109,54 +165,12 @@
           "pages": ["showcase", "edit-project", "project-detail"]
         }
       ]
-    },
-    {
-      "id": "providers",
-      "name": "账户与用量",
-      "groups": [
-        {
-          "id": "management",
-          "name": "账户管理",
-          "pages": ["accounts", "account-detail", "account-menu"]
-        },
-        {
-          "id": "onboarding",
-          "name": "授权与执行器",
-          "pages": ["add-account", "authorize", "relay-setup", "executors"]
-        },
-        {
-          "id": "analytics",
-          "name": "使用分析",
-          "pages": ["usage", "usage-models", "usage-projects", "usage-bots", "usage-hosts"]
-        }
-      ]
-    },
-    {
-      "id": "settings",
-      "name": "集成与应用",
-      "groups": [
-        {
-          "id": "extensions",
-          "name": "MCP 与插件",
-          "pages": ["mcp", "add-mcp", "tool-permissions", "plugins"]
-        },
-        {
-          "id": "skill-management",
-          "name": "SKILL",
-          "pages": ["skills", "skill-detail", "import-skill"]
-        },
-        {
-          "id": "application",
-          "name": "配置与预览",
-          "pages": ["preferences", "browser-settings", "canvas-settings"]
-        }
-      ]
     }
   ],
   "pages": [
     {
       "id": "workbench",
-      "name": "工作台 · 默认",
+      "name": "工作台 · 并排预览",
       "number": 1,
       "kind": "html",
       "src": "pages/workspace/workbench.html"
@@ -331,7 +345,7 @@
     },
     {
       "id": "accounts",
-      "name": "账户 · 账户管理",
+      "name": "账户管理",
       "number": 26,
       "kind": "html",
       "src": "pages/providers/accounts.html"
@@ -401,7 +415,7 @@
     },
     {
       "id": "devices",
-      "name": "连接 · 我的设备",
+      "name": "连接配置",
       "number": 36,
       "kind": "html",
       "src": "pages/collaboration/devices.html"
@@ -464,7 +478,7 @@
     },
     {
       "id": "skills",
-      "name": "Skills · 已安装",
+      "name": "SKILL 集成",
       "number": 45,
       "kind": "html",
       "src": "pages/settings/skills.html"
@@ -485,7 +499,7 @@
     },
     {
       "id": "mcp",
-      "name": "MCP · 服务器",
+      "name": "MCP 集成",
       "number": 48,
       "kind": "html",
       "src": "pages/settings/mcp.html"
@@ -534,7 +548,7 @@
     },
     {
       "id": "usage",
-      "name": "账户 · 使用分析",
+      "name": "用量详情",
       "number": 55,
       "kind": "html",
       "src": "pages/providers/usage.html"
@@ -615,6 +629,27 @@
       "number": 66,
       "kind": "html",
       "src": "pages/providers/usage-hosts.html"
+    },
+    {
+      "id": "workspace-menu",
+      "name": "工作台 · 账户菜单",
+      "number": 67,
+      "kind": "html",
+      "src": "pages/workspace/workspace-menu.html"
+    },
+    {
+      "id": "execution-trace",
+      "name": "会话 · 执行时间线",
+      "number": 68,
+      "kind": "html",
+      "src": "pages/workspace/execution-trace.html"
+    },
+    {
+      "id": "execution-log",
+      "name": "会话 · 命令详情",
+      "number": 69,
+      "kind": "html",
+      "src": "pages/workspace/execution-log.html"
     }
   ],
   "flows": "flows.json",

@@ -1,0 +1,1767 @@
+#mock * {
+  box-sizing: border-box;
+}
+#mock [hidden],
+#desk-dock[hidden],
+#desk-links[hidden] {
+  display: none !important;
+}
+#mock button,
+#mock input,
+#mock textarea {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  background: none;
+  border: none;
+}
+#mock button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  transition:
+    background 0.13s,
+    color 0.13s;
+  border-radius: 6px;
+}
+#mock button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+#mock input:focus,
+#mock textarea:focus {
+  outline: none;
+}
+#mock svg,
+#mock img {
+  display: block;
+  flex-shrink: 0;
+}
+@font-face {
+  font-family: Geist;
+  src: url(../assets/fonts/geist.woff2) format('woff2');
+  font-weight: 100 900;
+}
+body {
+  margin: 0;
+}
+#mock {
+  --bg: #171717;
+  --rail: #121212;
+  --panel: #151515;
+  --fg: #f0f0f0;
+  --sub: #d4d4d4;
+  --mut: #a6a6a6;
+  --dim: #919191;
+  --hair: var(--desk-hair);
+  --shade: #222;
+  --sel: #2a2a2a;
+  --green: #6ed5ad;
+  --blue: #90bafb;
+  --purple: #c4a6fa;
+  --orange: #f4b775;
+  --red: #ff9797;
+  --pop: #262626;
+  --elev: 0 7px 25px #0005, 0 0 0 1px var(--hair);
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --ls: var(--desk-nav);
+  --rs: var(--right-width);
+  --pad: clamp(22px, 5.5cqw, 48px);
+  color-scheme: dark;
+  display: flex;
+  align-items: stretch;
+  background: var(--bg);
+  color: var(--fg);
+  text-align: left;
+  font:
+    var(--label)/1.5 Geist,
+    'PingFang SC',
+    'Microsoft Yahei',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+  isolation: isolate;
+  position: relative;
+  transform-origin: 0 0;
+  overflow: hidden;
+  container-type: inline-size;
+  user-select: none;
+}
+#mock.light {
+  --bg: #fff;
+  --rail: #f8f8f8;
+  --panel: #fcfcfc;
+  --fg: #171717;
+  --sub: #404040;
+  --mut: #696969;
+  --dim: #757575;
+  --hair: rgb(0 0 0/0.087);
+  --shade: #f5f5f5;
+  --sel: #ececec;
+  --green: #18845b;
+  --blue: #326dc2;
+  --purple: #8058b6;
+  --orange: #af681e;
+  --red: #c94a4a;
+  --pop: #fff;
+  --elev: 0 7px 25px #0002, 0 0 0 1px var(--hair);
+  color-scheme: light;
+}
+#mock * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--mut) 30%, transparent) transparent;
+}
+#mock h1,
+#mock h2,
+#mock h3,
+#mock p,
+#mock pre {
+  margin: 0;
+}
+#mock b {
+  font-weight: 545;
+}
+#mock button:focus-visible {
+  outline-color: var(--blue);
+}
+#mock button:hover {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+#mock .sel,
+#mock .sel:hover,
+#mock .cur {
+  background: var(--sel);
+  color: var(--fg);
+}
+#mock .ico {
+  vertical-align: middle;
+}
+#mock small,
+.mut {
+  font-size: 12px;
+  color: var(--mut);
+}
+#mock :is(.sub) {
+  color: var(--sub);
+}
+#mock
+  :is(
+    .fl,
+    .stack,
+    .ib,
+    .mi,
+    .r-row,
+    .group-title,
+    .railhead,
+    .railfoot,
+    .pin,
+    .chip,
+    .conversationbar
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#mock :is(.fill) {
+  flex: 1 1 auto;
+}
+#mock :is(.el) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+#mock :is(.stack) {
+  flex-direction: column;
+  align-items: start;
+  gap: 1px;
+  min-width: 0;
+  text-align: left;
+}
+#mock :is(.stack > *) {
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#mock .blue {
+  color: var(--blue);
+}
+#mock .green {
+  color: var(--green);
+}
+#mock .orange {
+  color: var(--orange);
+}
+#mock .purple {
+  color: var(--purple);
+}
+#mock .red {
+  color: var(--red);
+}
+#mock :is(.pin) {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  background: currentColor;
+  border-radius: 50%;
+}
+#mock :is(.chip) {
+  color: var(--mut);
+  display: inline-flex;
+  gap: 4px;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  font-size: 11px;
+  font-weight: 515;
+  line-height: 19px;
+  white-space: nowrap;
+  padding: 0 7px;
+  border-radius: 5px;
+}
+#mock :is(.ib) {
+  width: 28px;
+  height: 28px;
+  color: var(--sub);
+  flex: none;
+  gap: 0;
+}
+#mock :is(.menu-rule) {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--hair);
+}
+#mock .ib:hover {
+  color: var(--fg);
+}
+#mock :is(.traffic) {
+  position: absolute;
+  z-index: 25;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 7px;
+}
+#mock :is(.traffic div) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  padding: 17px 14px;
+  transition: opacity 0.16s;
+  pointer-events: none;
+  background: var(--rail);
+  border-radius: 0 0 9px 0;
+}
+#mock :is(.traffic i) {
+  width: 12px;
+  height: 12px;
+  background: #ff6058;
+  border-radius: 50%;
+}
+#mock :is(.traffic i + i) {
+  background: #ffbe30;
+}
+#mock :is(.traffic i:last-child) {
+  background: #27cb41;
+}
+#mock :is(.traffic:hover div) {
+  pointer-events: auto;
+  opacity: 1;
+}
+#mock
+  :is(
+    .traffic:hover ~ .desk-rail .railhead .ib,
+    .traffic:hover ~ .middle .conversationbar .ib:first-child
+  ) {
+  transform: translateX(75px);
+}
+#mock :is(.railhead .ib, .conversationbar .ib) {
+  transition: transform 0.17s;
+}
+#mock :is(.desk-rail) {
+  display: flex;
+  flex-direction: column;
+  width: var(--ls);
+  flex: none;
+  background: var(--rail);
+  border-right: 1px solid var(--hair);
+  position: relative;
+  z-index: 5;
+}
+#mock :is(.railhead, .conversationbar, .tabstrip) {
+  height: 46px;
+  flex: none;
+  padding: 0 12px;
+}
+#mock :is(.hostbtn) {
+  background: var(--shade);
+  height: 38px;
+  margin: 3px 11px 0;
+  padding: 0 11px;
+  gap: 10px;
+  border-radius: 9px;
+  flex: none;
+}
+#mock :is(.host-icon) {
+  position: relative;
+  display: block;
+}
+#mock :is(.host-icon .pin) {
+  position: absolute;
+  right: -1px;
+  bottom: 1px;
+  box-shadow: 0 0 0 1.5px var(--shade);
+}
+#mock .hostbtn small {
+  font-size: 11px;
+}
+#mock :is(.railbody) {
+  padding: 5px 10px 18px;
+  overflow: auto;
+  flex: 1;
+  scrollbar-width: none !important;
+}
+#mock :is(.rail-group) {
+  margin-top: 13px;
+}
+#mock :is(.group-title) {
+  height: 27px;
+  padding: 0 1px 0 8px;
+  color: var(--mut);
+  font-size: 12px;
+}
+#mock :is(.group-title button:first-child) {
+  gap: 5px;
+  font-weight: 520;
+}
+#mock :is(.group-title button:first-child svg) {
+  opacity: 0;
+}
+#mock :is(.group-title:hover button svg) {
+  opacity: 1;
+}
+#mock :is(.group-title .ib) {
+  color: var(--mut);
+  width: 25px;
+  height: 24px;
+}
+#mock :is(.r-row) {
+  width: 100%;
+  justify-content: start;
+  gap: 10px;
+  padding: 0 9px;
+  height: 31px;
+  color: var(--sub);
+  border-radius: 7px;
+  position: relative;
+}
+#mock :is(.r-row.bot) {
+  height: 33px;
+}
+#mock :is(.r-row.in1) {
+  padding-left: 17px;
+  gap: 6px;
+  font-size: 12px;
+}
+#mock :is(.r-row.in2) {
+  padding-left: 34px;
+  gap: 8px;
+  font-size: 12px;
+}
+#mock :is(.r-row.in2:before) {
+  content: '';
+  position: absolute;
+  left: 22px;
+  top: 0;
+  height: 100%;
+  width: 1px;
+  background: var(--hair);
+}
+#mock .r-row small,
+#mock .mi > small {
+  font-size: 11px;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--dim);
+}
+#mock .bot small.blue {
+  color: var(--blue);
+}
+#mock .bot small.orange {
+  color: var(--orange);
+}
+#mock :is(.bot img, .author img) {
+  object-fit: contain;
+  border-radius: 50%;
+}
+#mock :is(.bot .pin) {
+  height: 5px;
+  width: 5px;
+}
+#mock :is(.railfoot) {
+  flex: none;
+  margin: 0 10px;
+  border-top: 1px solid var(--hair);
+  height: 61px;
+  gap: 6px;
+}
+#mock :is(.userbtn) {
+  flex: 1;
+  height: 40px;
+  justify-content: start;
+  padding: 0 8px;
+  gap: 10px;
+  border-radius: 8px;
+}
+#mock :is(.userbtn svg) {
+  margin-left: auto;
+}
+#mock :is(.user) {
+  border-radius: 7px;
+}
+#mock :is(.quota-shortcut) {
+  width: 35px;
+  height: 38px;
+}
+#mock:not(.light) img.usage,
+#mock:not(.light) img.gpt {
+  filter: invert(1);
+}
+#mock :is(.quota-shortcut img) {
+  opacity: 0.91;
+}
+#mock :is(.pop) {
+  box-shadow: var(--elev);
+  background: var(--pop);
+  color: var(--fg);
+  position: absolute;
+  border-radius: 12px;
+  padding: 6px;
+  z-index: 12;
+  animation: appear 0.16s ease-out;
+}
+#mock :is(.mi) {
+  height: 35px;
+  padding: 0 10px;
+  gap: 10px;
+  justify-content: start;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+#mock :is(.mi > .ico:first-child) {
+  color: var(--sub);
+}
+#mock :is(.usermenu) {
+  bottom: 62px;
+  left: 10px;
+  right: 10px;
+}
+#mock :is(.usermenu .mi) {
+  height: 35px;
+}
+#mock :is(.usermenu .rail-spark) {
+  color: var(--blue);
+}
+#mock .mi > small {
+  color: var(--mut);
+  font-size: 12px;
+}
+#mock :is(.hostmenu) {
+  top: 91px;
+  left: 11px;
+  width: 246px;
+}
+#mock :is(.quota-shortcutmenu) {
+  bottom: 62px;
+  left: 10px;
+  width: 284px;
+}
+#mock :is(.hostmenu .mi:has(.stack), .quota-shortcutmenu .mi) {
+  height: 51px;
+}
+#mock .stack small {
+  font-size: 11px;
+}
+#mock :is(.caption-label) {
+  padding: 6px 10px;
+  color: var(--mut);
+  font-size: 12px;
+}
+#mock :is(.badge-img) {
+  height: 28px;
+  width: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  flex: none;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+#mock :is(.l0) {
+  color: var(--sub);
+}
+#mock :is(.l1) {
+  color: var(--orange);
+}
+#mock :is(.l2) {
+  color: var(--blue);
+}
+#mock :is(.l3) {
+  color: var(--purple);
+}
+#mock :is(.middle) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  background: var(--bg);
+}
+#mock :is(.conversationbar) {
+  position: relative;
+  text-align: center;
+  justify-content: center;
+}
+#mock :is(.conversationbar .ib) {
+  position: absolute;
+  left: 12px;
+}
+#mock :is(.conversationbar .ib[data-act='right']) {
+  left: auto;
+  right: 12px;
+}
+#mock :is(.messages) {
+  flex: 1;
+  min-height: 0;
+  padding: 22px var(--pad) 18px;
+  overflow: auto;
+  user-select: text;
+}
+#mock :is(.inner, .compose-inner) {
+  max-width: 760px;
+  margin: auto;
+  position: relative;
+}
+#mock :is(.question) {
+  background: var(--sel);
+  border-radius: 16px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: fit-content;
+  max-width: 94%;
+  margin: 0 0 26px auto;
+  font-size: 14px;
+  line-height: 1.72;
+  white-space: pre-wrap;
+}
+#mock :is(.question:has(.thumb)) {
+  padding: 10px 16px 10px 10px;
+}
+#mock :is(.question:not(:first-child)) {
+  margin-top: 19px;
+}
+#mock :is(.thumb, .thumb img) {
+  border-radius: 9px;
+  object-fit: cover;
+}
+#mock :is(.author) {
+  gap: 8px;
+  margin: 0 0 12px;
+}
+#mock :is(.author small) {
+  margin-left: 1px;
+}
+#mock .author small {
+  color: var(--dim);
+  font-size: 11px;
+}
+#mock .inner p {
+  font-size: 14px;
+  line-height: 1.83;
+  color: var(--fg);
+  margin: 12px 0;
+}
+#mock :is(.steps) {
+  margin: 13px 0 14px;
+}
+#mock :is(.step, .changeheader, .changerow, .summary, .waterhead, .axes) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 9px;
+  height: 30px;
+  font-size: 12px;
+  justify-content: flex-start;
+  color: var(--mut);
+  padding: 0 4px;
+}
+#mock :is(.step .file) {
+  color: var(--sub);
+}
+#mock :is(.step small, .step .file, .changerow, .logtext pre, .snippet, .term pre) {
+  font: 12px/1.65 var(--mono);
+}
+#mock :is(.step small) {
+  font-family: Geist;
+}
+#mock .step small {
+  color: var(--dim);
+  font-size: 11px;
+}
+#mock :is(.steps .tracerow:not(:last-child)) {
+  position: relative;
+}
+#mock :is(.steps .tracerow:not(:last-child)::after) {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 24px;
+  bottom: -6px;
+  border-left: 1px solid var(--hair);
+}
+#mock :is(.step.active) {
+  color: var(--blue);
+}
+#mock :is(.step.active .file) {
+  font: 12px Geist;
+  color: var(--mut);
+}
+#mock :is(.steps.endsteps) {
+  margin-top: 3px;
+}
+#mock :is(.changes) {
+  margin: 14px 0 12px;
+  padding: 6px 0 7px;
+  border-block: 1px solid var(--hair);
+}
+#mock :is(.changeheader) {
+  color: var(--sub);
+  height: 29px;
+}
+#mock :is(.changerow) {
+  padding-left: 27px;
+  color: var(--sub);
+  height: 27px;
+  gap: 8px;
+}
+#mock :is(.changerow .green, .changerow .red) {
+  font: 12px Geist;
+  min-width: 22px;
+  text-align: right;
+}
+#mock :is(.logtext) {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  background: var(--shade);
+  margin: 4px 0 9px 22px;
+  border-radius: 7px;
+  padding: 9px 10px;
+  justify-content: space-between;
+  color: var(--sub);
+}
+#mock :is(.logtext pre) {
+  font-size: 11px;
+  overflow-x: auto;
+}
+#mock :is(.micro) {
+  color: var(--mut);
+  font-size: 11px;
+  gap: 4px;
+  flex: none;
+}
+#mock :is(.paused) {
+  color: var(--mut);
+  font-size: 12px;
+}
+#mock :is(.composer-wrap) {
+  padding: 12px max(17px, calc(var(--pad) - 6px)) 14px;
+  flex: none;
+}
+#mock :is(.compose-inner) {
+  max-width: 772px;
+}
+#mock :is(.composer) {
+  background: var(--shade);
+  padding: 13px 10px 9px;
+  border-radius: 17px;
+  box-shadow:
+    0 0 0 1px var(--hair),
+    0 2px 6px #0001;
+}
+#mock :is(.light .composer) {
+  background: var(--bg);
+}
+#mock :is(.composer textarea) {
+  display: block;
+  padding: 0 6px;
+  width: 100%;
+  resize: none;
+  font-size: 14px;
+  height: 51px;
+  line-height: 1.6;
+}
+#mock :is(.composer textarea::placeholder) {
+  color: var(--dim);
+}
+#mock :is(.composeactions) {
+  gap: 6px;
+}
+#mock :is(.composeactions button) {
+  height: 30px;
+  gap: 6px;
+}
+#mock :is(.composeactions .approval, .composeactions .modelpick) {
+  font-size: 12px;
+  padding: 0 6px;
+}
+#mock :is(.composeactions .modelpick) {
+  gap: 7px;
+}
+#mock .send {
+  background: var(--fg);
+  color: var(--bg);
+  height: 30px;
+  width: 30px;
+  border-radius: 50%;
+}
+#mock :is(.send svg[width='11']) {
+  fill: currentColor;
+}
+#mock :is(.statusbar) {
+  padding: 11px 8px 0;
+  gap: 14px;
+}
+#mock :is(.treebtn) {
+  font-size: 11px;
+  color: var(--mut);
+  gap: 5px;
+}
+#mock :is(.pickmodel, .modest, .attach, .treemenu) {
+  bottom: 76px;
+  right: 11px;
+}
+#mock :is(.pickmodel) {
+  width: min(406px, 100%);
+}
+#mock :is(.modest, .attach, .treemenu) {
+  right: auto;
+  left: 8px;
+  width: 174px;
+}
+#mock :is(.treemenu) {
+  width: 220px;
+  bottom: 27px;
+  left: 72px;
+}
+#mock :is(.pickgrid) {
+  display: grid;
+  grid-template-columns: 42% 58%;
+}
+#mock :is(.pickgrid > div) {
+  padding: 2px 5px;
+}
+#mock :is(.pickgrid > div + div) {
+  border-left: 1px solid var(--hair);
+  padding-left: 10px;
+}
+#mock :is(.pickgrid .mi) {
+  height: 37px;
+  font-size: 12px;
+}
+#mock :is(.pickgrid .badge-img) {
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+}
+#mock :is(.pickgrid img) {
+  width: 15px;
+  height: 15px;
+}
+#mock :is(.effort, .modelbottom) {
+  padding: 4px 10px;
+  gap: 5px;
+}
+#mock :is(.effort button) {
+  font-size: 12px;
+  height: 25px;
+  padding: 0 11px;
+}
+#mock :is(.modelbottom) {
+  padding: 7px 10px;
+}
+#mock :is(.summary) {
+  margin: 13px 0;
+}
+#mock :is(.inlineshot) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+  background: var(--shade);
+  border-radius: 11px;
+  gap: 0;
+  width: 100%;
+  text-align: left;
+}
+#mock :is(.shot) {
+  position: relative;
+  height: clamp(160px, 34cqw, 264px);
+  overflow: hidden;
+  color: white;
+  isolation: isolate;
+}
+#mock :is(.shot img, .hero img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 61%;
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+#mock :is(.shot img) {
+  object-position: 50% 57%;
+}
+#mock :is(.shot div) {
+  position: absolute;
+  left: 26px;
+  bottom: 22px;
+}
+#mock :is(.shot i) {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  background: #10101060;
+  border-radius: 50%;
+  padding: 7px;
+}
+#mock :is(.shot span, .herotext div) {
+  font-size: 10px;
+  font-weight: 570;
+  letter-spacing: 2px;
+}
+#mock :is(.shot strong) {
+  font:
+    normal 53px/1.1 Georgia,
+    serif;
+  display: block;
+  margin-top: 5px;
+}
+#mock :is(.shottitle) {
+  padding: 11px 15px;
+  font-size: 12px;
+  color: var(--sub);
+}
+#mock :is(.waterfall) {
+  border-block: 1px solid var(--hair);
+  margin: 15px 0 12px;
+  padding: 3px 0 8px;
+}
+#mock :is(.waterhead) {
+  height: 36px;
+  color: var(--sub);
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+}
+#mock :is(.axes, .chartstep) {
+  display: grid;
+  grid-template-columns: 15px 93px minmax(0, 1fr) 46px 14px;
+  gap: 7px;
+}
+#mock :is(.axes) {
+  height: 25px;
+  color: var(--dim);
+  font-size: 11px;
+}
+#mock :is(.axes span) {
+  grid-column: 1/3;
+}
+#mock :is(.axes div) {
+  display: flex;
+  justify-content: space-between;
+}
+#mock .axes small {
+  font-size: 10px;
+}
+#mock :is(.chartstep) {
+  height: 28px;
+}
+#mock :is(.chartstep small) {
+  text-align: right;
+}
+#mock :is(.bartrack) {
+  height: 100%;
+  background: linear-gradient(to right, var(--hair) 1px, transparent 1px) left top / 25% 100%;
+  border-right: 1px solid var(--hair);
+  position: relative;
+}
+#mock :is(.bartrack i) {
+  display: block;
+  border-radius: 3px;
+  height: 12px;
+  position: absolute;
+  top: 8px;
+  background: currentColor;
+  opacity: 0.6;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+#mock :is(.spin) {
+  animation: spin 1.65s linear infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+#mock :is(.pulsing) {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#mock :is(.panel) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+  container-type: inline-size;
+  width: var(--rs);
+  flex: none;
+  border-left: 1px solid var(--hair);
+  background: var(--panel);
+}
+#mock :is(.wide .panel) {
+  width: 100%;
+  border: 0;
+}
+#mock :is(.tabstrip) {
+  gap: 2px;
+  border-bottom: 1px solid var(--hair);
+  padding: 0 10px;
+}
+#mock :is(.tabflow) {
+  gap: 4px;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: none !important;
+}
+#mock :is(.tab) {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--mut);
+  border-radius: 7px;
+}
+#mock :is(.tab.picked) {
+  background: var(--sel);
+  color: var(--fg);
+}
+#mock :is(.tab .tabbtn) {
+  height: 29px;
+  padding: 0 9px;
+  gap: 6px;
+}
+#mock :is(.tab .ib) {
+  width: 20px;
+  height: 21px;
+  margin: 0 4px 0 -3px;
+  color: var(--mut);
+}
+#mock :is(.tab:not(.picked) .ib) {
+  display: none;
+}
+#mock :is(.tab:not(.picked):hover .ib) {
+  display: flex;
+}
+#mock :is(.toolpop) {
+  top: 41px;
+  right: 39px;
+  width: 179px;
+}
+#mock :is(.web, .webview, .empty, .diffbody, .canvasview, .term, .filesview) {
+  flex: 1;
+  min-height: 0;
+}
+#mock :is(.web) {
+  display: flex;
+  flex-direction: column;
+}
+#mock :is(.urlbar) {
+  height: 44px;
+  flex: none;
+  gap: 5px;
+  border-bottom: 1px solid var(--hair);
+  padding: 0 10px;
+}
+#mock :is(.urlbar .ib) {
+  width: 24px;
+}
+#mock :is(.url) {
+  border-radius: 7px;
+  background: var(--shade);
+  font-size: 12px;
+  min-width: 0;
+  flex: 1;
+  height: 27px;
+  padding: 0 10px;
+  color: var(--sub);
+}
+#mock :is(.webview) {
+  padding: 15px 18px 18px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+#mock :is(.webview.narrow) {
+  padding-inline: 9%;
+  background: var(--rail);
+}
+#mock :is(.site) {
+  position: relative;
+  margin: 0 auto;
+  background: #f9f8f2;
+  color: #1e231e;
+  width: 100%;
+  max-width: 740px;
+  min-height: 100%;
+  padding: 0 clamp(14px, 4.1cqw, 25px);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  container-type: inline-size;
+  overflow: hidden;
+}
+#mock :is(.narrow .site) {
+  max-width: 390px;
+}
+#mock .site button {
+  color: inherit;
+}
+#mock .site button:hover {
+  background: #0000000c;
+}
+#mock :is(.sitebrand) {
+  height: 64px;
+  font-size: 17px;
+  gap: 7px;
+  letter-spacing: -0.6px;
+}
+#mock .sitebrand b {
+  font-weight: 655;
+}
+#mock :is(.hero) {
+  min-height: 250px;
+  flex: 1;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  border-radius: 5px;
+}
+#mock :is(.inspect .hero) {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+#mock :is(.hero.scene1 img) {
+  transform: scale(1.4);
+  transform-origin: 75% 69%;
+}
+#mock :is(.hero.scene2 img) {
+  transform: scale(1.32);
+  transform-origin: 29% 21%;
+}
+#mock :is(.hero:after, .shot:after) {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 56%, #080b078c 100%);
+}
+#mock :is(.herotext) {
+  position: absolute;
+  left: 5%;
+  bottom: 5%;
+}
+#mock :is(.herotext div) {
+  font-size: clamp(8px, 2.4cqw, 12px);
+  font-weight: 600;
+}
+#mock .herotext h2 {
+  font:
+    400 clamp(43px, 16cqw, 96px)/1.06 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.04em;
+  margin-top: 6px;
+}
+#mock .scene2 h2 {
+  font-size: 13cqw;
+}
+#mock :is(.caption) {
+  font-size: 10px;
+  font-weight: 525;
+  color: #737670;
+  margin-top: 23px;
+  letter-spacing: 0.035em;
+}
+#mock .site h3 {
+  margin-top: 8px;
+  font-size: clamp(20px, 6cqw, 32px);
+  font-weight: 580;
+  letter-spacing: -0.55px;
+}
+#mock :is(.place) {
+  font-size: 12px;
+  margin-top: 5px;
+}
+#mock :is(.sitefoot) {
+  font-size: 12px;
+  border-top: 1px solid #1e231e26;
+  margin-top: 22px;
+  height: 55px;
+  gap: 8px;
+}
+#mock :is(.sitefoot span) {
+  color: #75796e;
+}
+#mock :is(.contents) {
+  position: absolute;
+  right: 14px;
+  top: 52px;
+  padding: 7px;
+  background: #f9f8f2;
+  width: 160px;
+  border-radius: 6px;
+  z-index: 2;
+  box-shadow: 0 3px 18px #0002;
+}
+#mock :is(.diffbody, .filesview) {
+  overflow: auto;
+}
+#mock :is(.diffintro) {
+  height: 44px;
+  color: var(--sub);
+  font-size: 12px;
+  padding: 0 17px;
+}
+#mock :is(.diffheader) {
+  background: var(--shade);
+  height: 34px;
+  justify-content: start;
+  width: 100%;
+  border-radius: 0;
+  padding: 0 16px;
+  font-size: 12px;
+}
+#mock :is(.snippet) {
+  padding: 9px 0 17px;
+  color: var(--sub);
+  line-height: 1.89;
+  overflow: auto;
+  user-select: text;
+}
+#mock :is(.snippet > div) {
+  display: flex;
+  align-items: center;
+  white-space: pre;
+  min-width: max-content;
+  padding-right: 10px;
+}
+#mock :is(.snippet span) {
+  color: var(--dim);
+  width: 45px;
+  text-align: center;
+  flex: none;
+  font-size: 11px;
+}
+#mock :is(.ins) {
+  background: color-mix(in srgb, var(--green) 9%, transparent);
+  color: var(--green);
+}
+#mock :is(.del) {
+  background: color-mix(in srgb, var(--red) 9%, transparent);
+  color: var(--red);
+}
+#mock :is(.term pre) {
+  padding: 12px 18px;
+  user-select: text;
+}
+#mock :is(.caret) {
+  display: inline-block;
+  height: 14px;
+  width: 7px;
+  background: var(--sub);
+  animation: pulse 1.5s infinite;
+}
+#mock :is(.filesview .mi) {
+  padding: 0 19px;
+  font-size: 12px;
+}
+#mock :is(.empty, .canvasview) {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+}
+#mock :is(.empty input) {
+  background: var(--shade);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+#mock :is(.addtools) {
+  text-align: center;
+}
+#mock :is(.addtools > div) {
+  margin-top: 14px;
+  gap: 5px;
+}
+#mock :is(.quiet) {
+  background: var(--shade);
+  padding: 0 10px;
+  height: 29px;
+  font-size: 12px;
+  color: var(--sub);
+}
+#mock :is(.addtools .quiet) {
+  height: 37px;
+  padding-inline: 16px;
+}
+#mock :is(.canvasview) {
+  background: radial-gradient(circle at 1px 1px, var(--hair) 1px, transparent 1px) 0 0/13px 13px;
+  padding: 24px;
+}
+#mock :is(.canvasview .inlineshot) {
+  width: 88cqw;
+  max-width: 650px;
+}
+@container (max-width:520px) {
+  #mock :is(.composer-wrap) {
+    padding-inline: 15px;
+  }
+  #mock :is(.messages) {
+    padding-inline: 19px;
+  }
+  #mock :is(.question) {
+    font-size: 13px;
+  }
+  #mock :is(.composeactions) {
+    gap: 1px;
+  }
+  #mock :is(.composeactions .modelpick) {
+    gap: 5px;
+  }
+  #mock .inner p {
+    font-size: 13px;
+  }
+  #mock :is(.composeactions .approval span) {
+    display: none;
+  }
+  #mock :is(.hero) {
+    min-height: 220px;
+  }
+  #mock :is(.shottitle small) {
+    display: none;
+  }
+}
+@container (max-width:390px) {
+  #mock :is(.mic, .approval .mut) {
+    display: none;
+  }
+  #mock :is(.question br) {
+    display: none;
+  }
+  #mock :is(.sitebrand) {
+    height: 53px;
+  }
+  #mock :is(.sitefoot) {
+    height: 46px;
+  }
+  #mock :is(.webview) {
+    padding: 10px;
+  }
+  #mock :is(.hero) {
+    min-height: 180px;
+  }
+  #mock :is(.step .file) {
+    max-width: 42%;
+  }
+  #mock :is(.axes, .chartstep) {
+    grid-template-columns: 15px 72px minmax(0, 1fr) 42px 14px;
+  }
+}
+
+#mock {
+  height: 940px;
+  width: 1500px;
+  --dim: #969696;
+}
+#mock.light {
+  --dim: var(--secondary);
+}
+#mock .desk-rail {
+  width: var(--desk-nav);
+}
+#mock .railbody {
+  padding-inline: 12px;
+}
+#mock .rail-group {
+  margin-top: 18px;
+}
+#mock .group-title {
+  height: 30px;
+}
+#mock .r-row {
+  height: 34px;
+}
+#mock .r-row.bot {
+  height: 36px;
+}
+#mock .railfoot {
+  height: 65px;
+  padding-inline: 2px;
+}
+#mock .usermenu,
+#mock .quotamenu {
+  bottom: 66px;
+}
+#mock .hostbtn {
+  margin: 6px 13px 0;
+  height: 40px;
+}
+#mock .railhead,
+#mock .conversationbar,
+#mock .tabstrip {
+  height: 49px;
+}
+#mock .hostmenu {
+  top: 102px;
+  left: 13px;
+}
+#mock .userbtn {
+  max-width: calc(100% - 41px);
+}
+#mock .userbtn b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mock .userbtn .user {
+  width: 28px;
+  height: 28px;
+}
+#mock .mi .usage {
+  opacity: 0.84;
+}
+#mock .rail-spark {
+  color: var(--blue);
+}
+#mock .mi > small {
+  font-size: 12px;
+}
+#mock .r-row small.blue {
+  color: var(--blue);
+}
+#mock .r-row small.orange {
+  color: var(--orange);
+}
+#mock .usermenu {
+  left: 11px;
+  right: 11px;
+}
+#mock .usermenu .mi {
+  height: 36px;
+}
+#mock .usermenu .mi:hover {
+  background: var(--sel);
+}
+#mock .pin {
+  font-style: normal;
+}
+#mock:has(.usermenu) .railfoot,
+#mock:has(.quotamenu) .railfoot {
+  border-color: transparent;
+}
+#mock .railhead button {
+  margin-left: 1px;
+}
+#mock .ico {
+  flex: none;
+}
+#mock .tracepick {
+  color: var(--dim);
+  font-weight: 450;
+  gap: 6px;
+  padding: 4px 6px;
+  font-size: 11.5px;
+}
+#mock .chartstep > span {
+  text-align: left;
+}
+#mock .chartstep,
+#mock .axes {
+  grid-template-columns: 15px 98px minmax(0, 1fr) 46px 14px;
+}
+#mock .chartstep {
+  height: 31px;
+}
+#mock .chartstep .bartrack i {
+  top: 10px;
+}
+#mock .messages {
+  padding-top: 24px;
+}
+#mock .steps {
+  margin-block: 12px;
+}
+#mock .steps:empty {
+  display: none;
+}
+#mock .question {
+  margin-bottom: 25px;
+}
+#mock .question .thumb {
+  display: flex;
+}
+#mock .grouped {
+  padding-left: 22px;
+  border-left: 1px solid var(--hair);
+  margin: 4px 0 4px 10px;
+}
+#mock .changes {
+  padding-block: 8px;
+}
+#mock .changerow {
+  height: 30px;
+}
+#mock .composer-wrap {
+  padding-bottom: 18px;
+}
+#mock .statusbar .chip {
+  line-height: 20px;
+  font-size: 11.5px;
+}
+#mock .composer {
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px var(--hair),
+    0 2px 6px #0001;
+}
+#mock .composer:focus-within {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sub) 22%, transparent);
+}
+#mock .composer textarea {
+  height: 56px;
+}
+#mock .composeactions button {
+  font-size: 12.5px;
+}
+#mock .followup {
+  padding-top: 21px;
+}
+#mock .followup .question {
+  padding: 10px 15px;
+  margin-bottom: 20px;
+}
+#mock .followup .author {
+  margin-bottom: 6px;
+}
+#mock .followup .endsteps {
+  margin-top: 7px;
+}
+#mock .contrast {
+  color: var(--bg);
+  background: var(--fg);
+  padding: 5px 13px;
+  font-size: 12px;
+  font-weight: 540;
+}
+#mock .contrast:hover {
+  background: var(--sub);
+}
+#mock .approve {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-block: 1px solid var(--hair);
+  padding: 18px 2px;
+  margin-top: 22px;
+}
+#mock .fresh {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding-top: 250px;
+}
+#mock .fresh b {
+  font-size: 17px;
+}
+#mock .fresh span {
+  color: var(--mut);
+}
+#mock .show-controls .traffic div,
+#mock.show-controls .traffic div {
+  opacity: 1;
+}
+#mock.show-controls .railhead button {
+  transform: translateX(75px);
+}
+#mock .site .hero img {
+  object-position: 71% 66%;
+}
+#mock .site {
+  padding-inline: 18px;
+}
+#mock .site .sitebrand {
+  height: 66px;
+}
+#mock .site .sitefoot {
+  height: 59px;
+}
+#mock .webview {
+  padding: 18px 20px 22px;
+}
+#mock .webview.narrow {
+  padding-inline: 9%;
+}
+#mock .webview.narrow .site {
+  max-width: 390px;
+}
+#mock .urlbar {
+  height: 45px;
+}
+#mock .modelbottom .chip {
+  padding-inline: 5px;
+}
+#mock .tabflow {
+  overflow: auto;
+  scrollbar-width: none !important;
+}
+#mock .tab:not(.picked):hover .ib {
+  display: none;
+}
+#mock .approval {
+  color: var(--blue);
+}
+#mock .hero .herotext {
+  bottom: 5%;
+}
+#mock .hero .herotext h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+#mock .active.step {
+  color: var(--blue);
+}
+#mock .menu-rule {
+  background: var(--hair);
+  margin: 5px 6px;
+  height: 1px;
+}
+#mock .tracepick:hover {
+  background: var(--shade);
+  color: var(--fg);
+}
+#mock [data-act='side'] {
+  z-index: 1;
+}
+#mock .modelbottom {
+  gap: 8px;
+}
+#mock .webview .site .ib {
+  color: inherit;
+}
+#mock .site .sitebrand b {
+  font-weight: 665;
+}
+#mock .usermenu .mi .fill {
+  flex: 1;
+}
+#mock .fl {
+  align-items: center;
+}
+#mock .modelpick {
+  max-width: 65%;
+  overflow: hidden;
+}
+#mock .modelpick span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mock .step .file {
+  font-size: 12px;
+}
+#mock .steps .tracerow:after {
+  pointer-events: none;
+}
+#mock .modelbottom .quiet {
+  background: none;
+}
+#mock .tab:not(.picked) .ib {
+  display: none;
+}
+#mock .tab .tabbtn {
+  height: 30px;
+}
+#mock .webview .hero img {
+  width: 100%;
+  height: 100%;
+}
+#mock .webview .hero {
+  border-radius: 6px;
+}
+#mock .desk-rail {
+  max-width: 100%;
+}
+#mock.wide .panel {
+  width: 100%;
+}
+.desk-stage #toast {
+  background: #2a2a2a;
+  color: #f0f0f0;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 24px;
+  border-radius: 8px;
+  font:
+    12px/1.5 Geist,
+    'PingFang SC',
+    sans-serif;
+  padding: 9px 16px;
+  box-shadow: 0 7px 25px #0005;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #mock *,
+  #mock ::before,
+  #mock ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+#mock .chip.green {
+  color: var(--green);
+}
+#mock .chip.orange {
+  color: var(--orange);
+}
+#mock .chip.sub {
+  color: var(--sub);
+}
+#mock .userbtn > img {
+  flex: none;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+#mock .userbtn > svg {
+  margin-left: auto;
+}
+#mock .quotamenu {
+  bottom: 66px;
+  left: 10px;
+  width: 284px;
+}
+#mock .quotamenu .mi {
+  height: 51px;
+}
+#mock .menu-space .mi {
+  justify-content: start;
+}
+#mock .mi > small.blue {
+  color: var(--blue);
+}
+#mock .site .caption {
+  margin-top: 23px;
+}
+#mock .webview .site .hero img {
+  object-position: 71% 66%;
+}
+#mock .statusbar button .chip {
+  font-weight: 530;
+}
+#mock .railfoot .userbtn {
+  justify-content: start;
+}
+
+#mock .compact-followup {
+  padding-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#mock .compact-followup .question {
+  margin: 0 0 10px auto;
+  width: fit-content;
+  flex: none;
+}
+#mock .compact-followup .author {
+  display: none;
+}
+#mock .compact-followup .steps {
+  display: none;
+}
+#mock .messages:has(.waterfall) .author {
+  margin-bottom: 5px;
+}
+#mock .messages:has(.waterfall) .waterfall {
+  margin-block: 9px;
+}
+#mock .messages:has(.waterfall) .chartstep {
+  height: 29px;
+}
+#mock .messages:has(.waterfall) .bartrack i {
+  top: 8px;
+}
+#mock .messages:has(.waterfall) p {
+  margin-block: 9px;
+}
+#mock .desk-rail .railbody {
+  scrollbar-width: thin !important;
+}
+#mock .usermenu .mi small {
+  font-size: 11.5px;
+}
+#mock .mi img.usage {
+  width: 16px;
+  height: 16px;
+}
+#mock .thumb {
+  overflow: hidden;
+}
+#mock .question b {
+  font-weight: 545;
+}
+#mock .desk-rail .userbtn:hover {
+  background: var(--shade);
+}
+#mock .desk-rail .userbtn.sel {
+  background: var(--sel);
+}
+#mock .usermenu .mi svg {
+  opacity: 0.94;
+}

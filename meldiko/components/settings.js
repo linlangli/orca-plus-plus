@@ -107,9 +107,9 @@ const ui = (() => {
   }
   function paint() {
     main.dataset.theme = state.theme
-    $(`nav [data-setting="${main.dataset.current}"]`).setAttribute('aria-current', 'page')
+    $(`nav [data-setting="${main.dataset.current}"]`)?.setAttribute('aria-current', 'page')
     txt('.person', state.name || 'Linlang')
-    if (state.picture) {
+    if (state.picture && $('nav .avatar')) {
       $('nav .avatar').src = state.picture
     }
     for (let el of all('[data-default]')) {

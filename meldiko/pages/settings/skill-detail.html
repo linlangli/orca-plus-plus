@@ -10,17 +10,25 @@
     <script defer src="../../components/settings.js"></script>
     <script defer src="../../components/integration-data.js"></script>
     <script defer src="../../components/integrations.js"></script>
+    <link rel="stylesheet" href="../../components/desk.css" />
+    <script defer src="../../components/desk.js"></script>
+    <link rel="stylesheet" href="../../components/desk-pages.css" />
+    <script defer src="../../components/desk-pages.js"></script>
   </head>
   <body>
     <main
       data-page="skill-detail"
       data-number="46"
       data-current="skills"
-      class="settings"
+      class="settings dashboard"
       data-theme="dark"
     >
-      <template data-component="settings-sidebar"></template>
+      <div id="mock"></div>
+      <template data-component="desk-links"></template>
+      <template data-component="desk-assets"></template>
+
       <section class="workspace">
+        <template data-component="desk-bar"></template>
         <template data-component="skill-heading"></template>
         <template data-component="skill-metrics"></template>
         <div class="split extensions">
@@ -346,7 +354,7 @@
         </div>
       </section>
       <template data-component="review-state"></template>
-      <div hidden><template data-component="return-to-workspace"></template></div>
+      <div hidden></div>
     </main>
   </body>
 </html>

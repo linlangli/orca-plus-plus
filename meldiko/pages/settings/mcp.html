@@ -3,18 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>MCP · 服务器 · Nexus</title>
+    <title>MCP 集成 · Nexus</title>
     <link rel="stylesheet" href="../../tokens/theme.css" />
     <link rel="stylesheet" href="../../components/settings.css" />
     <script defer src="../../components/activity.js"></script>
     <script defer src="../../components/settings.js"></script>
     <script defer src="../../components/integration-data.js"></script>
     <script defer src="../../components/integrations.js"></script>
+    <link rel="stylesheet" href="../../components/desk.css" />
+    <script defer src="../../components/desk.js"></script>
+    <link rel="stylesheet" href="../../components/desk-pages.css" />
+    <script defer src="../../components/desk-pages.js"></script>
   </head>
   <body>
-    <main data-page="mcp" data-number="48" data-current="mcp" class="settings" data-theme="dark">
-      <template data-component="settings-sidebar"></template>
+    <main
+      data-page="mcp"
+      data-number="48"
+      data-current="mcp"
+      class="settings dashboard landing"
+      data-theme="dark"
+    >
+      <div id="mock"></div>
+      <template data-component="desk-links"></template>
+      <template data-component="desk-assets"></template>
+
       <section class="workspace">
+        <template data-component="desk-bar"></template>
         <template data-component="mcp-heading"></template>
         <template data-component="mcp-metrics"></template>
         <div class="split extensions">
@@ -546,7 +560,7 @@
         </div>
       </section>
       <template data-component="review-state"></template>
-      <div hidden><template data-component="return-to-workspace"></template></div>
+      <div hidden></div>
     </main>
   </body>
 </html>
