@@ -1,0 +1,690 @@
+#mock .ws-item {
+  position: relative;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#mock .ws-controls {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+#mock .ws-controls .ib {
+  height: 24px;
+  width: 24px;
+  color: var(--mut);
+}
+#mock .ws-controls .ib:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+#mock .ws-tail {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+#mock .ws-item:is(:hover, :focus-within, .is-open) .ws-controls {
+  opacity: 1;
+  pointer-events: auto;
+}
+#mock .ws-item:is(:hover, :focus-within, .is-open) .ws-tail {
+  display: none;
+}
+#mock .ws-item:is(:hover, :focus-within, .is-open) > .r-row {
+  padding-right: 54px;
+}
+#mock .ws-item:is(:hover, :focus-within, .is-open) > .in2 {
+  padding-right: 30px;
+}
+#mock .ws-item:hover > .r-row:not(.cur),
+#mock .ws-item.is-open > .r-row:not(.cur) {
+  background: var(--shade);
+}
+#mock .ws-item.ws-before:before,
+#mock .ws-item.ws-after:after {
+  display: block;
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  background: var(--blue);
+  border-radius: 4px;
+  z-index: 2;
+}
+#mock .ws-item.ws-after:after {
+  bottom: 0;
+}
+#mock .ws-item .r-row.ws-edit {
+  background: var(--sel);
+  padding-right: 6px;
+}
+#mock #ws-inline {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  height: 24px;
+  border-radius: 5px;
+  padding: 0 5px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+#mock .ws-menu {
+  width: 204px;
+  z-index: 45;
+}
+#mock .ws-menu-head {
+  font-size: 12px;
+  color: var(--mut);
+  padding: 5px 9px 8px;
+  gap: 9px;
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 4px;
+}
+#mock .ws-menu .mi {
+  height: 32px;
+  gap: 10px;
+  font-size: 12.5px;
+}
+#mock .ws-menu .mi:is(.red, .orange) svg {
+  color: inherit;
+}
+#mock .ws-menu .mi:focus:not(:focus-visible) {
+  outline: none;
+}
+#mock .ws-menu .menu-rule {
+  margin: 4px 6px;
+}
+#mock .ws-shield {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inset: 0;
+  z-index: 50;
+  background: color-mix(in srgb, black 52%, transparent);
+}
+.dashboard #mock .ws-shield {
+  width: 1500px;
+}
+#mock .ws-sheet {
+  width: 418px;
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 72px);
+  background: var(--pop);
+  border-radius: 15px;
+  box-shadow: var(--elev);
+  animation: appear 0.16s ease-out;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#mock .ws-head {
+  height: 57px;
+  flex: none;
+  padding: 0 15px 0 21px;
+  gap: 9px;
+}
+#mock .ws-head b {
+  font-size: var(--section);
+}
+#mock .ws-head .ib {
+  color: var(--mut);
+}
+#mock .ws-body {
+  min-height: 0;
+  overflow: auto;
+  padding: 2px 22px 21px;
+}
+#mock .ws-body > small {
+  display: block;
+  line-height: 1.65;
+}
+#mock .ws-brand {
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+#mock .ws-brand > .ico {
+  margin-bottom: 7px;
+}
+#mock .ws-brand label {
+  flex: 1;
+}
+#mock .ws-field {
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--sub);
+  min-width: 0;
+}
+#mock .ws-field + .ws-field {
+  margin-top: 15px;
+}
+#mock .ws-field input,
+#mock .ws-git input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--bg);
+  padding-inline: 11px;
+  font-size: 13px;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+#mock .ws-field input:focus {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 75%, transparent);
+}
+#mock .ws-field input[name='path'],
+#mock .ws-path {
+  font: 12px/1.55 var(--mono);
+}
+#mock .ws-path {
+  color: var(--mut);
+  margin: 9px 0 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+#mock .ws-choices {
+  gap: 7px;
+  margin-top: 18px;
+}
+#mock .ws-choices span {
+  color: var(--sub);
+  font-size: 12px;
+  width: 44px;
+}
+#mock .ws-choice {
+  width: 31px;
+  height: 29px;
+  background: var(--shade);
+}
+#mock .ws-choice[aria-pressed='true'] {
+  background: var(--sel);
+  box-shadow: 0 0 0 1px var(--mut);
+}
+#mock .ws-choice i {
+  background: currentColor;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+#mock .ws-check {
+  margin: 16px 0 8px;
+  cursor: pointer;
+}
+#mock .ws-git {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+#mock .ws-git .ws-field {
+  margin: 0;
+}
+#mock .ws-body input[type='checkbox'] {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--fg);
+  flex: none;
+  cursor: pointer;
+}
+#mock .ws-body input[type='checkbox']:disabled {
+  cursor: default;
+}
+#mock .ws-foot {
+  padding: 13px 21px;
+  justify-content: end;
+  gap: 9px;
+  flex: none;
+  border-top: 1px solid var(--hair);
+}
+#mock .ws-foot button {
+  height: 30px;
+  font-size: 12.5px;
+  padding: 0 14px;
+}
+#mock .ws-foot .ws-danger {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+}
+#mock .ws-foot .contrast:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+#mock .ws-stored {
+  height: 58px;
+  border-top: 1px solid var(--hair);
+  gap: 12px;
+}
+#mock .ws-stored .quiet {
+  font-size: 12px;
+  height: 28px;
+  padding-inline: 9px;
+}
+#mock .ws-none {
+  text-align: center;
+  color: var(--mut);
+  padding: 34px 0;
+  font-size: 13px;
+}
+#mock .ws-trail {
+  color: var(--mut);
+  font-size: 12px;
+  gap: 7px;
+  overflow: hidden;
+}
+#mock .ws-body > .ws-trail {
+  margin-bottom: 18px;
+}
+#mock .ws-merge {
+  width: 512px;
+}
+#mock .ws-merge .ws-head {
+  height: 52px;
+  padding-top: 4px;
+}
+#mock .ws-subhead {
+  font-size: 12px;
+  font-weight: 520;
+  color: var(--sub);
+  padding-bottom: 8px;
+}
+#mock .ws-subhead small {
+  font-size: 11px;
+  font-weight: 400;
+}
+#mock .ws-sources {
+  max-height: 319px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--hair);
+}
+#mock .ws-source {
+  height: 44px;
+  gap: 8px;
+}
+#mock .ws-source:not(:first-child) {
+  border-top: 1px solid var(--hair);
+}
+#mock .ws-source label {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  gap: 9px;
+  padding-block: 6px;
+}
+#mock .ws-source input:disabled {
+  opacity: 0.68;
+}
+#mock .ws-source .ws-badge {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  color: var(--mut);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  border-radius: 5px;
+  flex: none;
+}
+#mock .ws-source > small {
+  font-size: 11.5px;
+}
+#mock .ws-source .ib {
+  width: 22px;
+  height: 24px;
+  color: var(--mut);
+}
+#mock .ws-history {
+  font-size: 12px;
+  color: var(--sub);
+  padding: 11px 13px;
+  background: var(--shade);
+  border-radius: 8px;
+  user-select: text;
+  margin-bottom: 11px;
+  line-height: 1.62;
+}
+#mock .ws-record {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 4px;
+  align-items: baseline;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#mock .ws-record + .ws-record {
+  margin-top: 9px;
+}
+#mock .ws-record small {
+  font-size: 11px;
+}
+#mock .ws-record pre,
+#mock .ws-side-tool pre {
+  font: 11px/1.55 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--mut);
+}
+#mock .ws-file-tags {
+  flex-wrap: wrap;
+  margin-top: 13px;
+  gap: 6px;
+  color: var(--mut);
+}
+#mock .ws-file-tags span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--bg);
+}
+#mock .ws-modes {
+  margin: 15px 0 6px;
+  font-size: 13px;
+  font-weight: 510;
+}
+#mock .ws-modes > div {
+  padding: 3px;
+  display: flex;
+  border-radius: 8px;
+  background: var(--panel);
+  gap: 3px;
+}
+#mock .ws-modes button {
+  font-size: 12px;
+  padding: 4px 11px;
+  font-weight: 430;
+  color: var(--mut);
+}
+#mock .ws-modes button[aria-pressed='true'] {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  font-weight: 540;
+}
+#mock .ws-merge .ws-field {
+  margin-top: 19px;
+}
+#mock .ws-result {
+  margin: 12px 0 28px;
+}
+#mock .ws-result-top {
+  gap: 10px;
+  font-size: var(--section);
+}
+#mock .ws-result-top > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--purple) 12%, transparent);
+  color: var(--purple);
+}
+#mock .ws-result-meta {
+  color: var(--mut);
+  margin: 10px 0 18px;
+  font-size: 12px;
+}
+#mock .ws-history-item {
+  border-block-start: 1px solid var(--hair);
+  font-size: 13px;
+}
+#mock .ws-history-item:last-child {
+  border-bottom: 1px solid var(--hair);
+}
+#mock .ws-history-item summary,
+#mock .ws-side-tool summary {
+  height: 42px;
+  cursor: pointer;
+  list-style: none;
+}
+#mock .ws-history-item summary:hover,
+#mock .ws-side-tool summary:hover {
+  color: var(--blue);
+}
+#mock .ws-history-item[open] summary > svg {
+  transform: rotate(90deg);
+}
+#mock .ws-source-link {
+  font-size: 12px;
+  color: var(--blue);
+  margin: 0 0 12px;
+}
+#mock .ws-brief p {
+  margin-bottom: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#mock .ws-side {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#mock .ws-side-head {
+  padding: 9px 16px 8px;
+}
+#mock .ws-side-feed {
+  overflow: auto;
+  flex: 1;
+  padding: 15px 24px 25px;
+  user-select: text;
+  font-size: 13px;
+  line-height: 1.7;
+}
+#mock .ws-side-feed .question {
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+#mock .ws-side-feed .author {
+  margin: 16px 0 7px;
+}
+#mock .ws-side-feed p {
+  margin-bottom: 13px;
+}
+#mock .ws-side-tool summary {
+  height: 31px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+}
+#mock .ws-reply {
+  margin: 13px 19px 26px;
+  gap: 8px;
+  padding: 13px;
+  border-radius: 14px;
+  background: var(--shade);
+  align-items: end;
+}
+#mock .ws-reply textarea {
+  resize: none;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.6;
+}
+#mock .ws-directory {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  user-select: text;
+  color: var(--mut);
+  padding: 0 8px 12px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--hair);
+  margin-block-end: 7px;
+}
+#mock .ws-directory .ib {
+  margin-left: auto;
+}
+#mock .tab .tabbtn[data-act='tab:linked'] {
+  display: block;
+  line-height: 30px;
+  max-width: 158px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mock .tab .tabbtn[data-act='tab:linked'] svg {
+  display: inline-block;
+  margin-right: 6px;
+}
+#mock .treebtn {
+  max-width: 36%;
+}
+#mock .conversationbar b.el {
+  max-width: 76%;
+}
+#mock .question {
+  overflow-wrap: anywhere;
+}
+#mock .treemenu {
+  max-height: 330px;
+  overflow: auto;
+}
+#mock .ws-body small,
+#mock .ws-foot small,
+#mock .ws-menu .mi {
+  white-space: normal;
+}
+.desk-stage #toast {
+  z-index: 70;
+}
+
+[data-page='mobile-actions'] {
+  display: grid;
+  place-items: center;
+  width: 1500px;
+  height: 940px;
+  background: var(--ink);
+}
+[data-page='mobile-actions'] #mock {
+  width: 390px;
+  height: 844px;
+  border-radius: 22px;
+  --desk-nav: 390px;
+  --rs: 390px;
+  --pad: 16px;
+  box-shadow: var(--elev);
+}
+[data-page='mobile-actions'] #mock :is(.traffic, .middle, .panel, .railhead, .ws-controls) {
+  display: none;
+}
+[data-page='mobile-actions'] #mock .desk-rail {
+  border-right: none;
+  padding: 15px 3px 0;
+}
+[data-page='mobile-actions'] #mock .rail-group {
+  margin-top: 10px;
+}
+[data-page='mobile-actions'] #mock .r-row {
+  height: 39px;
+  font-size: 14px;
+}
+[data-page='mobile-actions'] #mock .ws-menu {
+  bottom: 10px;
+  inset-inline: 10px;
+  width: auto;
+  border-radius: 18px;
+  padding: 9px;
+}
+[data-page='mobile-actions'] #mock:has(.ws-menu):before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, black 44%, transparent);
+  z-index: 10;
+}
+[data-page='mobile-actions'] #mock .ws-menu .mi {
+  height: 46px;
+  font-size: 14px;
+  padding-inline: 12px;
+  gap: 14px;
+}
+[data-page='mobile-actions'] #mock .ws-menu-head {
+  height: 39px;
+  font-size: 13px;
+  padding: 3px 12px 9px;
+}
+[data-page='mobile-actions'] #mock:is(.show-panel, .show-content) .desk-rail {
+  display: none;
+}
+[data-page='mobile-actions'] #mock.show-content .middle,
+[data-page='mobile-actions'] #mock.show-panel .panel {
+  display: flex;
+}
+[data-page='mobile-actions'] #mock [data-ws='phoneBack'] {
+  left: 10px;
+}
+[data-page='mobile-actions'] #mock .ws-body {
+  padding-inline: 15px;
+}
+[data-page='mobile-actions'] #mock .ws-source > small {
+  font-size: 10px;
+}
+[data-page='mobile-actions'] #mock .ws-source .ws-badge {
+  display: none;
+}
+[data-page='mobile-actions'] #mock .ws-sheet {
+  max-width: calc(100% - 20px);
+}
+[data-page='mobile-actions'] #mock .ws-foot {
+  padding: 12px;
+}
+[data-page='mobile-actions'] #mock .ws-foot .fl {
+  font-size: 11px;
+}
+[data-page='mobile-actions'] #mock .ws-sources {
+  max-height: 283px;
+}
+[data-page='mobile-actions'] #mock .ws-modes button {
+  padding-inline: 7px;
+}
+[data-page='mobile-actions'] #mock .ws-modes {
+  gap: 6px;
+}
+[data-page='mobile-actions'] #mock .ws-reply {
+  margin-bottom: 16px;
+}
+[data-page='mobile-actions'] #mock .composer-wrap {
+  padding-inline: 10px;
+}
+[data-page='mobile-actions'] #mock .composeactions :is(.mic, .approval span, .modelpick b + span),
+[data-page='mobile-actions'] #mock .conversationbar .ib[data-act='right'] {
+  display: none;
+}
+[data-page='mobile-actions'] #mock .conversationbar [data-ws='phoneBack'] {
+  position: absolute;
+  left: 10px;
+}
+[data-page='mobile-actions'] #mock .treemenu {
+  left: 0;
+  right: auto;
+}
+
+#mock .ws-merge .ws-foot > small {
+  order: -2;
+}
+#mock .ws-merge .ws-foot > .fill {
+  order: -1;
+}
+#mock .ws-merge .ws-foot .quiet {
+  background: none;
+}
+#mock .ws-merge .ws-foot .quiet:hover {
+  background: var(--shade);
+}

@@ -1,13 +1,20 @@
 {
   "workbench": {
     "related": [
+      "projects",
+      "tree-menu",
+      "session-menu",
+      "merge-sessions",
       "workspace-menu",
       "execution-trace",
       "execution-log",
       "host-switch",
       "model-picker",
       "tools-empty",
-      "file-diff"
+      "file-diff",
+      "bots",
+      "bot-context",
+      "bot-handoff"
     ],
     "triggers": [
       {
@@ -3738,521 +3745,317 @@
     ]
   },
   "bots": {
-    "related": ["edit-bot", "create-bot", "approve-task"],
+    "related": [
+      "bot-menu",
+      "create-bot",
+      "edit-bot",
+      "bot-model",
+      "bot-tools",
+      "bot-tasks",
+      "bot-delete",
+      "bot-memory",
+      "workbench"
+    ],
     "triggers": [
       {
-        "element": "nav-open-profile",
-        "target": "workspace-menu",
+        "element": "desk-accounts",
+        "target": "accounts",
         "action": "go",
-        "label": "账户菜单"
+        "label": "账户管理"
       },
       {
-        "element": "nav-open-create-bot",
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
         "target": "create-bot",
         "action": "go",
-        "label": "新建 Bot"
+        "label": "Bots · 创建助手"
       },
       {
-        "element": "nav-open-bots",
-        "action": "go",
-        "target": "bots",
-        "label": "管理 Bots"
-      },
-      {
-        "element": "nav-open-bots-2",
-        "action": "go",
-        "target": "bots",
-        "label": "查看 Atlas"
-      },
-      {
-        "element": "nav-open-edit-bot",
-        "target": "edit-bot",
-        "action": "go",
-        "label": "编辑 Pixel"
-      },
-      {
-        "element": "nav-open-approve-task",
-        "target": "approve-task",
-        "action": "go",
-        "label": "查看 Forge 审批"
-      },
-      {
-        "element": "nav-open-projects",
+        "element": "desk-projects",
         "target": "projects",
         "action": "go",
-        "label": "管理项目"
+        "label": "项目 · 工作树与会话"
       },
       {
-        "element": "nav-open-projects-2",
-        "target": "projects",
-        "action": "go",
-        "label": "工作树与会话"
-      },
-      {
-        "element": "nav-open-new-session",
+        "element": "desk-new-session",
         "target": "new-session",
         "action": "go",
-        "label": "新建工作树会话"
+        "label": "项目 · 独立新会话"
       },
       {
-        "element": "nav-open-projects-3",
-        "target": "projects",
+        "element": "desk-bots",
+        "target": "bots",
         "action": "go",
-        "label": "打开工作树"
+        "label": "Bots · 主机上的助手"
       },
       {
-        "element": "nav-open-merge-sessions",
+        "element": "desk-merge-sessions",
         "target": "merge-sessions",
         "action": "go",
-        "label": "选择要合并的会话"
+        "label": "项目 · 合并会话"
       },
       {
-        "element": "nav-open-focus",
-        "target": "focus",
-        "action": "go",
-        "label": "收起左栏"
-      },
-      {
-        "element": "nav-open-host-switch",
-        "target": "host-switch",
-        "action": "go",
-        "label": "切换主机"
-      },
-      {
-        "element": "nav-open-chat-new",
-        "target": "chat-new",
-        "action": "go",
-        "label": "新建临时聊天"
-      },
-      {
-        "element": "nav-open-chat",
-        "target": "chat",
-        "action": "go",
-        "label": "进入无项目聊天"
-      },
-      {
-        "element": "nav-open-workbench",
-        "target": "workbench",
-        "action": "go",
-        "label": "打开项目会话"
-      },
-      {
-        "element": "nav-open-quota",
-        "target": "quota",
-        "action": "go",
-        "label": "查看账户用量"
-      },
-      {
-        "element": "open-workbench",
-        "target": "workbench",
-        "action": "go",
-        "label": "返回工作台"
-      },
-      {
-        "element": "open-create-bot",
-        "target": "create-bot",
-        "action": "go",
-        "label": "新建 Bot"
-      },
-      {
-        "element": "open-chat",
-        "target": "chat",
-        "action": "go",
-        "label": "打开 Atlas"
-      },
-      {
-        "element": "open-edit-bot",
-        "target": "edit-bot",
-        "action": "go",
-        "label": "打开 Pixel"
-      },
-      {
-        "element": "open-approve-task",
+        "element": "desk-approve-task",
         "target": "approve-task",
         "action": "go",
-        "label": "打开 Forge"
+        "label": "任务 · 远程审批"
       },
       {
-        "element": "open-approve-task-2",
-        "target": "approve-task",
+        "element": "desk-executors",
+        "target": "executors",
         "action": "go",
-        "label": "检查首页构建"
+        "label": "账户 · 模型与执行器"
       },
       {
-        "element": "open-workbench-2",
-        "target": "workbench",
+        "element": "desk-create-tree",
+        "target": "create-tree",
         "action": "go",
-        "label": "冰岛摄影集首页"
-      },
-      {
-        "element": "open-chat-2",
-        "target": "chat",
-        "action": "go",
-        "label": "北欧路线灵感"
-      },
-      {
-        "element": "bot-workbench",
-        "target": "workbench",
-        "action": "go",
-        "label": "打开工作台 · 默认"
-      },
-      {
-        "element": "bot-chat",
-        "target": "chat",
-        "action": "go",
-        "label": "打开Chats · 临时对话"
-      },
-      {
-        "element": "bot-edit-bot",
-        "target": "edit-bot",
-        "action": "go",
-        "label": "打开Bots · 编辑 Pixel"
-      },
-      {
-        "element": "bot-approve-task",
-        "target": "approve-task",
-        "action": "go",
-        "label": "打开任务 · 远程审批"
+        "label": "项目 · 创建工作树"
       }
     ]
   },
   "edit-bot": {
-    "related": ["bots", "skills", "mcp"],
+    "related": [
+      "bots",
+      "bot-menu",
+      "create-bot",
+      "bot-model",
+      "bot-tools",
+      "bot-tasks",
+      "bot-delete",
+      "bot-memory",
+      "workbench"
+    ],
     "triggers": [
       {
-        "element": "nav-open-profile",
-        "target": "workspace-menu",
+        "element": "desk-accounts",
+        "target": "accounts",
         "action": "go",
-        "label": "账户菜单"
+        "label": "账户管理"
       },
       {
-        "element": "nav-open-create-bot",
-        "target": "create-bot",
+        "element": "desk-usage",
+        "target": "usage",
         "action": "go",
-        "label": "新建 Bot"
+        "label": "用量详情"
       },
       {
-        "element": "nav-open-bots",
-        "target": "bots",
+        "element": "desk-devices",
+        "target": "devices",
         "action": "go",
-        "label": "管理 Bots"
+        "label": "连接配置"
       },
       {
-        "element": "nav-open-bots-2",
-        "target": "bots",
-        "action": "go",
-        "label": "查看 Atlas"
-      },
-      {
-        "element": "nav-open-edit-bot",
-        "action": "go",
-        "target": "edit-bot",
-        "label": "编辑 Pixel"
-      },
-      {
-        "element": "nav-open-approve-task",
-        "target": "approve-task",
-        "action": "go",
-        "label": "查看 Forge 审批"
-      },
-      {
-        "element": "nav-open-projects",
-        "target": "projects",
-        "action": "go",
-        "label": "管理项目"
-      },
-      {
-        "element": "nav-open-projects-2",
-        "target": "projects",
-        "action": "go",
-        "label": "工作树与会话"
-      },
-      {
-        "element": "nav-open-new-session",
-        "target": "new-session",
-        "action": "go",
-        "label": "新建工作树会话"
-      },
-      {
-        "element": "nav-open-projects-3",
-        "target": "projects",
-        "action": "go",
-        "label": "打开工作树"
-      },
-      {
-        "element": "nav-open-merge-sessions",
-        "target": "merge-sessions",
-        "action": "go",
-        "label": "选择要合并的会话"
-      },
-      {
-        "element": "nav-open-focus",
-        "target": "focus",
-        "action": "go",
-        "label": "收起左栏"
-      },
-      {
-        "element": "nav-open-host-switch",
-        "target": "host-switch",
-        "action": "go",
-        "label": "切换主机"
-      },
-      {
-        "element": "nav-open-chat-new",
-        "target": "chat-new",
-        "action": "go",
-        "label": "新建临时聊天"
-      },
-      {
-        "element": "nav-open-chat",
-        "target": "chat",
-        "action": "go",
-        "label": "进入无项目聊天"
-      },
-      {
-        "element": "nav-open-workbench",
-        "target": "workbench",
-        "action": "go",
-        "label": "打开项目会话"
-      },
-      {
-        "element": "nav-open-quota",
-        "target": "quota",
-        "action": "go",
-        "label": "查看账户用量"
-      },
-      {
-        "element": "back-bots",
-        "target": "bots",
-        "action": "back",
-        "label": "返回Bots"
-      },
-      {
-        "element": "open-workbench",
-        "target": "workbench",
-        "action": "go",
-        "label": "前往会话"
-      },
-      {
-        "element": "open-model-picker",
-        "target": "model-picker",
-        "action": "go",
-        "label": "默认模型"
-      },
-      {
-        "element": "open-skills",
-        "target": "skills",
-        "action": "go",
-        "label": "Skills"
-      },
-      {
-        "element": "open-mcp",
+        "element": "desk-mcp",
         "target": "mcp",
         "action": "go",
-        "label": "MCP 服务器"
+        "label": "MCP 集成"
       },
       {
-        "element": "back-bots-2",
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
         "target": "bots",
-        "action": "back",
-        "label": "取消"
-      },
-      {
-        "element": "open-bots",
-        "target": "bots",
         "action": "go",
-        "label": "保存更改"
+        "label": "Bots · 主机上的助手"
       },
       {
-        "element": "route-claude-picker",
-        "target": "claude-picker",
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
         "action": "go",
-        "label": "切换至模型 · 切换提供商"
+        "label": "项目 · 合并会话"
       },
       {
-        "element": "route-gemini-picker",
-        "target": "gemini-picker",
-        "action": "go",
-        "label": "切换至模型 · Antigravity"
-      },
-      {
-        "element": "route-relay-picker",
-        "target": "relay-picker",
-        "action": "go",
-        "label": "切换至模型 · 中转站"
-      },
-      {
-        "element": "session-chat",
-        "target": "chat",
-        "action": "go",
-        "label": "打开Chats · 临时对话"
-      },
-      {
-        "element": "session-approve-task",
+        "element": "desk-approve-task",
         "target": "approve-task",
         "action": "go",
-        "label": "打开任务 · 远程审批"
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
       }
     ]
   },
   "create-bot": {
-    "related": ["bots", "edit-bot"],
+    "related": [
+      "bots",
+      "bot-menu",
+      "edit-bot",
+      "bot-model",
+      "bot-tools",
+      "bot-tasks",
+      "bot-delete",
+      "bot-memory",
+      "workbench"
+    ],
     "triggers": [
       {
-        "element": "nav-open-profile",
-        "target": "workspace-menu",
+        "element": "desk-accounts",
+        "target": "accounts",
         "action": "go",
-        "label": "账户菜单"
+        "label": "账户管理"
       },
       {
-        "element": "nav-open-create-bot",
+        "element": "desk-usage",
+        "target": "usage",
         "action": "go",
-        "target": "create-bot",
-        "label": "新建 Bot"
+        "label": "用量详情"
       },
       {
-        "element": "nav-open-bots",
-        "target": "bots",
+        "element": "desk-devices",
+        "target": "devices",
         "action": "go",
-        "label": "管理 Bots"
+        "label": "连接配置"
       },
       {
-        "element": "nav-open-bots-2",
-        "target": "bots",
-        "action": "go",
-        "label": "查看 Atlas"
-      },
-      {
-        "element": "nav-open-edit-bot",
-        "target": "edit-bot",
-        "action": "go",
-        "label": "编辑 Pixel"
-      },
-      {
-        "element": "nav-open-approve-task",
-        "target": "approve-task",
-        "action": "go",
-        "label": "查看 Forge 审批"
-      },
-      {
-        "element": "nav-open-projects",
-        "target": "projects",
-        "action": "go",
-        "label": "管理项目"
-      },
-      {
-        "element": "nav-open-projects-2",
-        "target": "projects",
-        "action": "go",
-        "label": "工作树与会话"
-      },
-      {
-        "element": "nav-open-new-session",
-        "target": "new-session",
-        "action": "go",
-        "label": "新建工作树会话"
-      },
-      {
-        "element": "nav-open-projects-3",
-        "target": "projects",
-        "action": "go",
-        "label": "打开工作树"
-      },
-      {
-        "element": "nav-open-merge-sessions",
-        "target": "merge-sessions",
-        "action": "go",
-        "label": "选择要合并的会话"
-      },
-      {
-        "element": "nav-open-focus",
-        "target": "focus",
-        "action": "go",
-        "label": "收起左栏"
-      },
-      {
-        "element": "nav-open-host-switch",
-        "target": "host-switch",
-        "action": "go",
-        "label": "切换主机"
-      },
-      {
-        "element": "nav-open-chat-new",
-        "target": "chat-new",
-        "action": "go",
-        "label": "新建临时聊天"
-      },
-      {
-        "element": "nav-open-chat",
-        "target": "chat",
-        "action": "go",
-        "label": "进入无项目聊天"
-      },
-      {
-        "element": "nav-open-workbench",
-        "target": "workbench",
-        "action": "go",
-        "label": "打开项目会话"
-      },
-      {
-        "element": "nav-open-quota",
-        "target": "quota",
-        "action": "go",
-        "label": "查看账户用量"
-      },
-      {
-        "element": "back-bots",
-        "target": "bots",
-        "action": "back",
-        "label": "返回Bots"
-      },
-      {
-        "element": "open-model-picker",
-        "target": "model-picker",
-        "action": "go",
-        "label": "默认模型"
-      },
-      {
-        "element": "open-skills",
-        "target": "skills",
-        "action": "go",
-        "label": "Skills"
-      },
-      {
-        "element": "open-mcp",
+        "element": "desk-mcp",
         "target": "mcp",
         "action": "go",
-        "label": "MCP 服务器"
+        "label": "MCP 集成"
       },
       {
-        "element": "back-bots-2",
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
         "target": "bots",
-        "action": "back",
-        "label": "取消"
+        "action": "go",
+        "label": "Bots · 主机上的助手"
       },
       {
-        "element": "open-bots",
-        "target": "bots",
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
         "action": "go",
-        "label": "创建 Bot"
+        "label": "项目 · 合并会话"
       },
       {
-        "element": "route-claude-picker",
-        "target": "claude-picker",
+        "element": "desk-approve-task",
+        "target": "approve-task",
         "action": "go",
-        "label": "切换至模型 · 切换提供商"
+        "label": "任务 · 远程审批"
       },
       {
-        "element": "route-gemini-picker",
-        "target": "gemini-picker",
+        "element": "desk-executors",
+        "target": "executors",
         "action": "go",
-        "label": "切换至模型 · Antigravity"
+        "label": "账户 · 模型与执行器"
       },
       {
-        "element": "route-relay-picker",
-        "target": "relay-picker",
+        "element": "desk-create-tree",
+        "target": "create-tree",
         "action": "go",
-        "label": "切换至模型 · 中转站"
+        "label": "项目 · 创建工作树"
       }
     ]
   },
@@ -4939,7 +4742,7 @@
     ]
   },
   "mobile": {
-    "related": ["devices", "resume-remote", "approve-task"],
+    "related": ["mobile-actions", "devices", "resume-remote", "approve-task"],
     "triggers": [
       {
         "element": "open-devices",
@@ -5036,589 +4839,397 @@
         "target": "file-diff",
         "action": "go",
         "label": "手机允许一次"
+      },
+      {
+        "action": "go",
+        "target": "mobile-actions",
+        "label": "长按菜单",
+        "element": "mobile-project-menu"
       }
     ]
   },
   "projects": {
-    "related": ["create-tree", "new-session", "merge-sessions"],
+    "related": ["workbench", "create-project", "edit-project"],
     "triggers": [
       {
-        "element": "nav-open-profile",
-        "target": "workspace-menu",
+        "element": "desk-accounts",
+        "target": "accounts",
         "action": "go",
-        "label": "账户菜单"
+        "label": "账户管理"
       },
       {
-        "element": "nav-open-create-bot",
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
         "target": "create-bot",
         "action": "go",
-        "label": "新建 Bot"
+        "label": "Bots · 创建助手"
       },
       {
-        "element": "nav-open-bots",
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
         "target": "bots",
         "action": "go",
-        "label": "管理 Bots"
+        "label": "Bots · 主机上的助手"
       },
       {
-        "element": "nav-open-bots-2",
-        "target": "bots",
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
         "action": "go",
-        "label": "查看 Atlas"
+        "label": "项目 · 合并会话"
       },
       {
-        "element": "nav-open-edit-bot",
-        "target": "edit-bot",
-        "action": "go",
-        "label": "编辑 Pixel"
-      },
-      {
-        "element": "nav-open-approve-task",
+        "element": "desk-approve-task",
         "target": "approve-task",
         "action": "go",
-        "label": "查看 Forge 审批"
+        "label": "任务 · 远程审批"
       },
       {
-        "element": "nav-open-projects",
+        "element": "desk-executors",
+        "target": "executors",
         "action": "go",
-        "target": "projects",
-        "label": "管理项目"
+        "label": "账户 · 模型与执行器"
       },
       {
-        "element": "nav-open-projects-2",
-        "action": "go",
-        "target": "projects",
-        "label": "工作树与会话"
-      },
-      {
-        "element": "nav-open-new-session",
-        "target": "new-session",
-        "action": "go",
-        "label": "新建工作树会话"
-      },
-      {
-        "element": "nav-open-projects-3",
-        "action": "go",
-        "target": "projects",
-        "label": "打开工作树"
-      },
-      {
-        "element": "nav-open-merge-sessions",
-        "target": "merge-sessions",
-        "action": "go",
-        "label": "选择要合并的会话"
-      },
-      {
-        "element": "nav-open-focus",
-        "target": "focus",
-        "action": "go",
-        "label": "收起左栏"
-      },
-      {
-        "element": "nav-open-devices",
-        "target": "devices",
-        "action": "go",
-        "label": "切换主机"
-      },
-      {
-        "element": "nav-open-chat-new",
-        "target": "chat-new",
-        "action": "go",
-        "label": "新建临时聊天"
-      },
-      {
-        "element": "nav-open-chat",
-        "target": "chat",
-        "action": "go",
-        "label": "进入无项目聊天"
-      },
-      {
-        "element": "nav-open-workbench",
-        "target": "workbench",
-        "action": "go",
-        "label": "打开项目会话"
-      },
-      {
-        "element": "nav-open-quota",
-        "target": "quota",
-        "action": "go",
-        "label": "查看账户用量"
-      },
-      {
-        "element": "open-workbench",
-        "target": "workbench",
-        "action": "go",
-        "label": "返回工作台"
-      },
-      {
-        "element": "open-create-tree",
+        "element": "desk-create-tree",
         "target": "create-tree",
         "action": "go",
-        "label": "新建工作树"
-      },
-      {
-        "element": "open-devices",
-        "target": "devices",
-        "action": "go",
-        "label": "选择主机项目"
-      },
-      {
-        "element": "open-devices-2",
-        "target": "devices",
-        "action": "go",
-        "label": "管理设备"
-      },
-      {
-        "element": "open-merge-sessions",
-        "target": "merge-sessions",
-        "action": "go",
-        "label": "合并会话"
-      },
-      {
-        "element": "open-new-session",
-        "target": "new-session",
-        "action": "go",
-        "label": "新建会话"
-      },
-      {
-        "element": "open-workbench-2",
-        "target": "workbench",
-        "action": "go",
-        "label": "工作树 · 冰岛摄影集首页"
-      },
-      {
-        "element": "open-merge-sessions-2",
-        "target": "merge-sessions",
-        "action": "go",
-        "label": "工作树 · 优化图片加载"
-      },
-      {
-        "element": "open-file-diff",
-        "target": "file-diff",
-        "action": "go",
-        "label": "查看工作树变更"
+        "label": "项目 · 创建工作树"
       }
     ]
   },
   "create-tree": {
-    "related": ["projects", "new-session"],
+    "related": ["workbench", "tree-menu", "rename-item", "archived-items"],
     "triggers": [
       {
-        "element": "nav-open-profile",
-        "target": "workspace-menu",
+        "element": "desk-accounts",
+        "target": "accounts",
         "action": "go",
-        "label": "账户菜单"
+        "label": "账户管理"
       },
       {
-        "element": "nav-open-create-bot",
-        "target": "create-bot",
+        "element": "desk-usage",
+        "target": "usage",
         "action": "go",
-        "label": "新建 Bot"
+        "label": "用量详情"
       },
       {
-        "element": "nav-open-bots",
-        "target": "bots",
+        "element": "desk-devices",
+        "target": "devices",
         "action": "go",
-        "label": "管理 Bots"
+        "label": "连接配置"
       },
       {
-        "element": "nav-open-bots-2",
-        "target": "bots",
+        "element": "desk-mcp",
+        "target": "mcp",
         "action": "go",
-        "label": "查看 Atlas"
+        "label": "MCP 集成"
       },
       {
-        "element": "nav-open-edit-bot",
-        "target": "edit-bot",
+        "element": "desk-skills",
+        "target": "skills",
         "action": "go",
-        "label": "编辑 Pixel"
+        "label": "SKILL 集成"
       },
       {
-        "element": "nav-open-approve-task",
-        "target": "approve-task",
-        "action": "go",
-        "label": "查看 Forge 审批"
-      },
-      {
-        "element": "nav-open-projects",
-        "target": "projects",
-        "action": "go",
-        "label": "管理项目"
-      },
-      {
-        "element": "nav-open-projects-2",
-        "target": "projects",
-        "action": "go",
-        "label": "工作树与会话"
-      },
-      {
-        "element": "nav-open-new-session",
-        "target": "new-session",
-        "action": "go",
-        "label": "新建工作树会话"
-      },
-      {
-        "element": "nav-open-projects-3",
-        "target": "projects",
-        "action": "go",
-        "label": "打开工作树"
-      },
-      {
-        "element": "nav-open-merge-sessions",
-        "target": "merge-sessions",
-        "action": "go",
-        "label": "选择要合并的会话"
-      },
-      {
-        "element": "nav-open-focus",
-        "target": "focus",
-        "action": "go",
-        "label": "收起左栏"
-      },
-      {
-        "element": "nav-open-host-switch",
-        "target": "host-switch",
-        "action": "go",
-        "label": "切换主机"
-      },
-      {
-        "element": "nav-open-chat-new",
-        "target": "chat-new",
-        "action": "go",
-        "label": "新建临时聊天"
-      },
-      {
-        "element": "nav-open-chat",
-        "target": "chat",
-        "action": "go",
-        "label": "进入无项目聊天"
-      },
-      {
-        "element": "nav-open-workbench",
+        "element": "desk-workbench",
         "target": "workbench",
         "action": "go",
-        "label": "打开项目会话"
+        "label": "工作台 · 并排预览"
       },
       {
-        "element": "nav-open-quota",
-        "target": "quota",
+        "element": "desk-account-detail",
+        "target": "account-detail",
         "action": "go",
-        "label": "查看账户用量"
+        "label": "账户 · 管理选中账户"
       },
       {
-        "element": "back-projects",
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
         "target": "projects",
-        "action": "back",
-        "label": "返回项目与工作树"
+        "action": "go",
+        "label": "项目 · 工作树与会话"
       },
       {
-        "element": "back-projects-2",
-        "target": "projects",
-        "action": "back",
-        "label": "取消"
-      },
-      {
-        "element": "open-new-session",
+        "element": "desk-new-session",
         "target": "new-session",
         "action": "go",
-        "label": "创建工作树"
+        "label": "项目 · 独立新会话"
       },
       {
-        "element": "trees-projects",
-        "target": "projects",
+        "element": "desk-bots",
+        "target": "bots",
         "action": "go",
-        "label": "返回项目列表"
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
       }
     ]
   },
   "new-session": {
-    "related": ["projects", "merge-sessions", "chat-new"],
+    "related": ["workbench", "session-menu", "session-split", "merge-sessions"],
     "triggers": [
       {
-        "element": "nav-open-profile",
-        "target": "workspace-menu",
+        "element": "desk-accounts",
+        "target": "accounts",
         "action": "go",
-        "label": "账户菜单"
+        "label": "账户管理"
       },
       {
-        "element": "nav-open-create-bot",
-        "target": "create-bot",
+        "element": "desk-usage",
+        "target": "usage",
         "action": "go",
-        "label": "新建 Bot"
+        "label": "用量详情"
       },
       {
-        "element": "nav-open-bots",
-        "target": "bots",
+        "element": "desk-devices",
+        "target": "devices",
         "action": "go",
-        "label": "管理 Bots"
+        "label": "连接配置"
       },
       {
-        "element": "nav-open-bots-2",
-        "target": "bots",
+        "element": "desk-mcp",
+        "target": "mcp",
         "action": "go",
-        "label": "查看 Atlas"
+        "label": "MCP 集成"
       },
       {
-        "element": "nav-open-edit-bot",
-        "target": "edit-bot",
+        "element": "desk-skills",
+        "target": "skills",
         "action": "go",
-        "label": "编辑 Pixel"
+        "label": "SKILL 集成"
       },
       {
-        "element": "nav-open-approve-task",
-        "target": "approve-task",
-        "action": "go",
-        "label": "查看 Forge 审批"
-      },
-      {
-        "element": "nav-open-projects",
-        "target": "projects",
-        "action": "go",
-        "label": "管理项目"
-      },
-      {
-        "element": "nav-open-projects-2",
-        "target": "projects",
-        "action": "go",
-        "label": "工作树与会话"
-      },
-      {
-        "element": "nav-open-new-session",
-        "action": "go",
-        "target": "new-session",
-        "label": "新建工作树会话"
-      },
-      {
-        "element": "nav-open-projects-3",
-        "target": "projects",
-        "action": "go",
-        "label": "打开工作树"
-      },
-      {
-        "element": "nav-open-merge-sessions",
-        "target": "merge-sessions",
-        "action": "go",
-        "label": "选择要合并的会话"
-      },
-      {
-        "element": "nav-open-focus",
-        "target": "focus",
-        "action": "go",
-        "label": "收起左栏"
-      },
-      {
-        "element": "nav-open-host-switch",
-        "target": "host-switch",
-        "action": "go",
-        "label": "切换主机"
-      },
-      {
-        "element": "nav-open-chat-new",
-        "target": "chat-new",
-        "action": "go",
-        "label": "新建临时聊天"
-      },
-      {
-        "element": "nav-open-chat",
-        "target": "chat",
-        "action": "go",
-        "label": "进入无项目聊天"
-      },
-      {
-        "element": "nav-open-workbench",
+        "element": "desk-workbench",
         "target": "workbench",
         "action": "go",
-        "label": "打开项目会话"
+        "label": "工作台 · 并排预览"
       },
       {
-        "element": "nav-open-quota",
-        "target": "quota",
+        "element": "desk-account-detail",
+        "target": "account-detail",
         "action": "go",
-        "label": "查看账户用量"
+        "label": "账户 · 管理选中账户"
       },
       {
-        "element": "open-projects",
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
         "target": "projects",
         "action": "go",
-        "label": "返回项目与工作树"
+        "label": "项目 · 工作树与会话"
       },
       {
-        "element": "open-projects-2",
-        "target": "projects",
+        "element": "desk-new-session",
+        "target": "new-session",
         "action": "go",
-        "label": "工作树"
+        "label": "项目 · 独立新会话"
       },
       {
-        "element": "open-model-picker",
-        "target": "model-picker",
+        "element": "desk-bots",
+        "target": "bots",
         "action": "go",
-        "label": "模型"
+        "label": "Bots · 主机上的助手"
       },
       {
-        "element": "back-projects",
-        "target": "projects",
-        "action": "back",
-        "label": "取消"
-      },
-      {
-        "element": "open-chat-new",
-        "target": "chat-new",
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
         "action": "go",
-        "label": "开始会话"
+        "label": "项目 · 合并会话"
       },
       {
-        "element": "route-claude-picker",
-        "target": "claude-picker",
+        "element": "desk-approve-task",
+        "target": "approve-task",
         "action": "go",
-        "label": "切换至模型 · 切换提供商"
+        "label": "任务 · 远程审批"
       },
       {
-        "element": "route-gemini-picker",
-        "target": "gemini-picker",
+        "element": "desk-executors",
+        "target": "executors",
         "action": "go",
-        "label": "切换至模型 · Antigravity"
+        "label": "账户 · 模型与执行器"
       },
       {
-        "element": "route-relay-picker",
-        "target": "relay-picker",
+        "element": "desk-create-tree",
+        "target": "create-tree",
         "action": "go",
-        "label": "切换至模型 · 中转站"
+        "label": "项目 · 创建工作树"
       }
     ]
   },
   "merge-sessions": {
-    "related": ["projects", "merged-session"],
+    "related": ["workbench", "session-split", "merge-preview", "merged-session"],
     "triggers": [
       {
-        "element": "nav-open-profile",
-        "target": "workspace-menu",
+        "element": "desk-accounts",
+        "target": "accounts",
         "action": "go",
-        "label": "账户菜单"
+        "label": "账户管理"
       },
       {
-        "element": "nav-open-create-bot",
-        "target": "create-bot",
+        "element": "desk-usage",
+        "target": "usage",
         "action": "go",
-        "label": "新建 Bot"
+        "label": "用量详情"
       },
       {
-        "element": "nav-open-bots",
-        "target": "bots",
+        "element": "desk-devices",
+        "target": "devices",
         "action": "go",
-        "label": "管理 Bots"
+        "label": "连接配置"
       },
       {
-        "element": "nav-open-bots-2",
-        "target": "bots",
+        "element": "desk-mcp",
+        "target": "mcp",
         "action": "go",
-        "label": "查看 Atlas"
+        "label": "MCP 集成"
       },
       {
-        "element": "nav-open-edit-bot",
-        "target": "edit-bot",
+        "element": "desk-skills",
+        "target": "skills",
         "action": "go",
-        "label": "编辑 Pixel"
+        "label": "SKILL 集成"
       },
       {
-        "element": "nav-open-approve-task",
-        "target": "approve-task",
-        "action": "go",
-        "label": "查看 Forge 审批"
-      },
-      {
-        "element": "nav-open-projects",
-        "target": "projects",
-        "action": "go",
-        "label": "管理项目"
-      },
-      {
-        "element": "nav-open-projects-2",
-        "target": "projects",
-        "action": "go",
-        "label": "工作树与会话"
-      },
-      {
-        "element": "nav-open-new-session",
-        "target": "new-session",
-        "action": "go",
-        "label": "新建工作树会话"
-      },
-      {
-        "element": "nav-open-projects-3",
-        "target": "projects",
-        "action": "go",
-        "label": "打开工作树"
-      },
-      {
-        "element": "nav-open-merge-sessions",
-        "action": "go",
-        "target": "merge-sessions",
-        "label": "选择要合并的会话"
-      },
-      {
-        "element": "nav-open-focus",
-        "target": "focus",
-        "action": "go",
-        "label": "收起左栏"
-      },
-      {
-        "element": "nav-open-host-switch",
-        "target": "host-switch",
-        "action": "go",
-        "label": "切换主机"
-      },
-      {
-        "element": "nav-open-chat-new",
-        "target": "chat-new",
-        "action": "go",
-        "label": "新建临时聊天"
-      },
-      {
-        "element": "nav-open-chat",
-        "target": "chat",
-        "action": "go",
-        "label": "进入无项目聊天"
-      },
-      {
-        "element": "nav-open-workbench",
+        "element": "desk-workbench",
         "target": "workbench",
         "action": "go",
-        "label": "打开项目会话"
+        "label": "工作台 · 并排预览"
       },
       {
-        "element": "nav-open-quota",
-        "target": "quota",
+        "element": "desk-account-detail",
+        "target": "account-detail",
         "action": "go",
-        "label": "查看账户用量"
+        "label": "账户 · 管理选中账户"
       },
       {
-        "element": "back-projects",
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
         "target": "projects",
-        "action": "back",
-        "label": "返回项目与工作树"
+        "action": "go",
+        "label": "项目 · 工作树与会话"
       },
       {
-        "element": "open-bots",
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
         "target": "bots",
         "action": "go",
-        "label": "继续处理的 Bot"
+        "label": "Bots · 主机上的助手"
       },
       {
-        "element": "back-projects-2",
-        "target": "projects",
-        "action": "back",
-        "label": "取消"
-      },
-      {
-        "element": "open-merged-session",
-        "target": "merged-session",
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
         "action": "go",
-        "label": "合并 2 个会话"
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
       }
     ]
   },
   "merged-session": {
-    "related": ["workbench", "workspace-menu", "merge-sessions"],
+    "related": ["workbench", "merge-preview", "mobile-actions"],
     "triggers": [
       {
         "element": "desk-accounts",
@@ -8140,6 +7751,2209 @@
   },
   "execution-log": {
     "related": ["workbench", "workspace-menu", "execution-trace"],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "create-project": {
+    "related": ["workbench", "projects", "edit-project", "remove-project"],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "edit-project": {
+    "related": ["workbench", "create-project", "remove-project", "tree-menu"],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "remove-project": {
+    "related": ["workbench", "edit-project", "tree-menu", "create-tree"],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "tree-menu": {
+    "related": ["workbench", "remove-project", "create-tree", "rename-item"],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "rename-item": {
+    "related": ["workbench", "create-tree", "archived-items", "session-menu"],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "archived-items": {
+    "related": ["workbench", "rename-item", "session-menu", "new-session"],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "session-menu": {
+    "related": ["workbench", "archived-items", "new-session", "session-split"],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "session-split": {
+    "related": ["workbench", "new-session", "merge-sessions", "merge-preview"],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "merge-preview": {
+    "related": ["workbench", "merge-sessions", "merged-session", "mobile-actions"],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "mobile-actions": {
+    "related": ["workbench", "merged-session"],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "bot-menu": {
+    "related": [
+      "bots",
+      "create-bot",
+      "edit-bot",
+      "bot-model",
+      "bot-tools",
+      "bot-tasks",
+      "bot-delete",
+      "bot-memory",
+      "workbench"
+    ],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "bot-model": {
+    "related": [
+      "bots",
+      "bot-menu",
+      "create-bot",
+      "edit-bot",
+      "bot-tools",
+      "bot-tasks",
+      "bot-delete",
+      "bot-memory",
+      "workbench"
+    ],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "bot-tools": {
+    "related": [
+      "bots",
+      "bot-menu",
+      "create-bot",
+      "edit-bot",
+      "bot-model",
+      "bot-tasks",
+      "bot-delete",
+      "bot-memory",
+      "workbench"
+    ],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "bot-tasks": {
+    "related": [
+      "bots",
+      "bot-menu",
+      "create-bot",
+      "edit-bot",
+      "bot-model",
+      "bot-tools",
+      "bot-delete",
+      "bot-memory",
+      "workbench"
+    ],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "bot-delete": {
+    "related": [
+      "bots",
+      "bot-menu",
+      "create-bot",
+      "edit-bot",
+      "bot-model",
+      "bot-tools",
+      "bot-tasks",
+      "bot-memory",
+      "workbench"
+    ],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "bot-memory": {
+    "related": [
+      "project-memory",
+      "bot-context",
+      "bot-remember",
+      "bot-history",
+      "bot-picker",
+      "bot-handoff",
+      "bots",
+      "workbench"
+    ],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "project-memory": {
+    "related": [
+      "bot-memory",
+      "bot-context",
+      "bot-remember",
+      "bot-history",
+      "bot-picker",
+      "bot-handoff",
+      "bots",
+      "workbench"
+    ],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "bot-context": {
+    "related": [
+      "bot-memory",
+      "project-memory",
+      "bot-remember",
+      "bot-history",
+      "bot-picker",
+      "bot-handoff",
+      "bots",
+      "workbench"
+    ],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "bot-remember": {
+    "related": [
+      "bot-memory",
+      "project-memory",
+      "bot-context",
+      "bot-history",
+      "bot-picker",
+      "bot-handoff",
+      "bots",
+      "workbench"
+    ],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "bot-history": {
+    "related": [
+      "bot-memory",
+      "project-memory",
+      "bot-context",
+      "bot-remember",
+      "bot-picker",
+      "bot-handoff",
+      "bots",
+      "workbench"
+    ],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "bot-picker": {
+    "related": [
+      "bot-memory",
+      "project-memory",
+      "bot-context",
+      "bot-remember",
+      "bot-history",
+      "bot-handoff",
+      "bots",
+      "workbench"
+    ],
+    "triggers": [
+      {
+        "element": "desk-accounts",
+        "target": "accounts",
+        "action": "go",
+        "label": "账户管理"
+      },
+      {
+        "element": "desk-usage",
+        "target": "usage",
+        "action": "go",
+        "label": "用量详情"
+      },
+      {
+        "element": "desk-devices",
+        "target": "devices",
+        "action": "go",
+        "label": "连接配置"
+      },
+      {
+        "element": "desk-mcp",
+        "target": "mcp",
+        "action": "go",
+        "label": "MCP 集成"
+      },
+      {
+        "element": "desk-skills",
+        "target": "skills",
+        "action": "go",
+        "label": "SKILL 集成"
+      },
+      {
+        "element": "desk-workbench",
+        "target": "workbench",
+        "action": "go",
+        "label": "工作台 · 并排预览"
+      },
+      {
+        "element": "desk-account-detail",
+        "target": "account-detail",
+        "action": "go",
+        "label": "账户 · 管理选中账户"
+      },
+      {
+        "element": "desk-create-bot",
+        "target": "create-bot",
+        "action": "go",
+        "label": "Bots · 创建助手"
+      },
+      {
+        "element": "desk-projects",
+        "target": "projects",
+        "action": "go",
+        "label": "项目 · 工作树与会话"
+      },
+      {
+        "element": "desk-new-session",
+        "target": "new-session",
+        "action": "go",
+        "label": "项目 · 独立新会话"
+      },
+      {
+        "element": "desk-bots",
+        "target": "bots",
+        "action": "go",
+        "label": "Bots · 主机上的助手"
+      },
+      {
+        "element": "desk-merge-sessions",
+        "target": "merge-sessions",
+        "action": "go",
+        "label": "项目 · 合并会话"
+      },
+      {
+        "element": "desk-approve-task",
+        "target": "approve-task",
+        "action": "go",
+        "label": "任务 · 远程审批"
+      },
+      {
+        "element": "desk-executors",
+        "target": "executors",
+        "action": "go",
+        "label": "账户 · 模型与执行器"
+      },
+      {
+        "element": "desk-create-tree",
+        "target": "create-tree",
+        "action": "go",
+        "label": "项目 · 创建工作树"
+      }
+    ]
+  },
+  "bot-handoff": {
+    "related": [
+      "bot-memory",
+      "project-memory",
+      "bot-context",
+      "bot-remember",
+      "bot-history",
+      "bot-picker",
+      "bots",
+      "workbench"
+    ],
     "triggers": [
       {
         "element": "desk-accounts",

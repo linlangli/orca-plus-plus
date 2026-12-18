@@ -515,11 +515,11 @@
         <img
           class="layer"
           data-xy="131 654"
-          data-layer="GitBranch"
+          data-layer="PanelsTopLeft"
           style="grid-area: 655 / 132 / span 17 / span 17"
           draggable="false"
           alt=""
-          src="../../assets/icons/git-branch-666666.svg"
+          src="../../assets/icons/panels-top-left-666666.svg"
         />
         <span
           class="layer copy"
@@ -534,8 +534,32 @@
         >
         <button
           type="button"
+          class="hit"
+          data-mobile="p0"
+          aria-label="项目操作"
+          style="grid-area: 594 / 104 / span 46 / span 354"
+        ></button>
+        <button
+          type="button"
+          class="hit"
+          data-mobile="t0"
+          aria-label="工作树操作"
+          style="grid-area: 640 / 124 / span 45 / span 334"
+        ></button>
+        <button
+          type="button"
+          hidden
+          data-action="mobile-project-menu"
+          form="journey"
+          data-pass="review"
+        >
+          长按菜单
+        </button>
+        <button
+          type="button"
           class="hit sheet"
           aria-label="在电脑打开会话"
+          data-mobile="s0"
           data-op="1"
           data-xy="101 689"
           data-action="open-workbench-2"

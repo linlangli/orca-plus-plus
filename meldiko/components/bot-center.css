@@ -1,0 +1,828 @@
+#mock .ba-face {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+#mock .ba-picture,
+#mock .ba-face img {
+  border-radius: 28%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+#mock .tone-rose img {
+  filter: hue-rotate(50deg);
+}
+#mock .tone-mint img {
+  filter: hue-rotate(-72deg);
+}
+#mock .tone-gold img {
+  filter: hue-rotate(48deg);
+}
+#mock .ba-rail {
+  height: 35px;
+  border-radius: 7px;
+  padding: 0 8px;
+  gap: 3px;
+}
+#mock .ba-rail:hover,
+#mock .ba-soft {
+  background: var(--shade);
+}
+#mock .ba-identity {
+  min-width: 0;
+  flex: 1;
+  justify-content: start;
+  height: 100%;
+  gap: 9px;
+}
+#mock .ba-identity:hover {
+  background: none;
+}
+#mock .ba-status {
+  font-size: 11.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  padding: 3px 7px;
+  line-height: 16px;
+}
+#mock .ba-rail .ba-status {
+  font-size: 11px;
+  background: none;
+  padding: 2px 3px;
+}
+#mock .ba-rail .ba-status.green {
+  color: var(--mut);
+}
+#mock .ba-rail .ba-status.green i {
+  color: var(--green);
+}
+#mock .ba-drop {
+  box-shadow: inset 0 2px var(--blue);
+}
+#mock .ba-compose {
+  max-width: 114px;
+  padding-inline: 4px;
+}
+#mock .ba-compose .ba-face img {
+  border-radius: 4px;
+}
+#mock .ba-welcome {
+  display: grid;
+  justify-items: center;
+  padding: 125px 0 24px;
+  gap: 10px;
+}
+#mock .ba-welcome b {
+  font-size: 18px;
+}
+#mock .ba-inline {
+  margin: 15px auto;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--mut);
+}
+#mock .ba-center {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+#mock .ba-bar {
+  height: 51px;
+  padding: 0 20px;
+  color: var(--mut);
+  font-size: 12px;
+}
+#mock .ba-scroll {
+  overflow: auto;
+  flex: 1;
+}
+#mock .ba-wrap {
+  margin: 0 auto;
+  padding: 35px 40px;
+  max-width: 1160px;
+}
+#mock .ba-heading {
+  gap: 10px;
+  margin-bottom: 21px;
+}
+#mock .ba-heading h1 {
+  font-size: 22px;
+  font-weight: 590;
+  letter-spacing: -0.6px;
+}
+#mock .ba-search,
+#mock .ba-soft,
+#mock .ba-heading .contrast {
+  font-size: 12px;
+  height: 32px;
+  border-radius: 8px;
+  padding: 0 12px;
+  gap: 7px;
+}
+#mock .ba-soft {
+  color: var(--sub);
+}
+#mock .ba-soft:hover {
+  background: var(--sel);
+}
+#mock .ba-search {
+  color: var(--mut);
+  background: var(--shade);
+  width: 212px;
+}
+#mock .ba-search input {
+  width: 100%;
+  min-width: 0;
+  color: var(--fg);
+}
+#mock .ba-search:focus-within {
+  box-shadow: 0 0 0 1px var(--blue);
+}
+#mock .ba-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1.33fr) 0.55fr 0.55fr 1.45fr 0.75fr 27px;
+  align-items: center;
+  padding: 0 14px;
+  column-gap: 14px;
+}
+#mock .ba-label {
+  height: 36px;
+  color: var(--mut);
+  font-size: 12px;
+}
+#mock :is(.ba-sort, .ba-cell, .ba-usage, .ba-who, .ba-note-preview, .ba-option, .ba-warning) {
+  min-width: 0;
+  justify-content: start;
+  text-align: left;
+}
+#mock .ba-sort {
+  height: 29px;
+  width: fit-content;
+}
+#mock .ba-row {
+  height: 64px;
+  position: relative;
+  border-top: 1px solid var(--hair);
+}
+#mock .ba-row:hover {
+  background: color-mix(in srgb, var(--shade) 60%, transparent);
+  border-radius: 9px;
+}
+#mock .ba-row.is-selected {
+  background: var(--shade);
+  border-radius: 10px;
+}
+#mock .ba-row.is-selected:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 17px;
+  bottom: 17px;
+  border-radius: 2px;
+  width: 3px;
+  background: var(--blue);
+}
+#mock .ba-row.is-selected,
+#mock .ba-row.is-selected + .ba-row {
+  border-top-color: transparent;
+}
+#mock .ba-who {
+  gap: 11px;
+  overflow: hidden;
+}
+#mock .ba-who .stack b {
+  font-size: 14px;
+}
+#mock .ba-row button:not(.ib) {
+  height: 46px;
+}
+#mock .ba-cell .stack small,
+#mock .ba-who .stack small {
+  font-size: 11.5px;
+}
+#mock .ba-usage {
+  gap: 13px;
+  font-size: 12px;
+  color: var(--sub);
+  font-weight: 490;
+}
+#mock .ba-plot {
+  color: var(--blue);
+}
+#mock .ba-row:nth-child(3n + 2) .ba-plot {
+  color: var(--green);
+}
+#mock .ba-row:nth-child(3n + 1) .ba-plot {
+  color: var(--purple);
+}
+#mock .ba-blank,
+#mock .ba-empty {
+  text-align: center;
+  color: var(--mut);
+  padding: 30px 0;
+  font-size: 12px;
+}
+#mock .ba-detail {
+  margin-top: 31px;
+  border-top: 1px solid var(--hair);
+  padding: 22px 14px 0;
+}
+#mock .ba-detail-head {
+  gap: 10px;
+}
+#mock .ba-detail-head > b {
+  font-size: 15px;
+}
+#mock .ba-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  margin-top: 20px;
+}
+#mock .ba-columns > section {
+  min-width: 0;
+}
+#mock .ba-sub {
+  font-weight: 520;
+  color: var(--sub);
+  height: 36px;
+  gap: 7px;
+}
+#mock .ba-sub > .ico {
+  color: var(--mut);
+}
+#mock .ba-link {
+  font-size: 12px;
+  color: var(--mut);
+  gap: 3px;
+  padding: 5px 6px;
+  font-weight: 400;
+}
+#mock .ba-link:hover {
+  color: var(--fg);
+}
+#mock .ba-task,
+#mock .ba-note-preview {
+  width: 100%;
+  min-height: 52px;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  gap: 10px;
+}
+#mock .ba-note-preview small {
+  font-size: 11px;
+}
+#mock .ba-task > .ba-cell,
+#mock .ba-source .ba-cell {
+  flex: 1;
+  gap: 10px;
+  min-height: 42px;
+}
+#mock .ba-task .stack small {
+  font-size: 11px;
+}
+#mock .ba-task .ib {
+  height: 24px;
+  width: 24px;
+  color: var(--mut);
+}
+#mock .ba-task .ib:hover {
+  color: var(--red);
+}
+#mock .ba-warning {
+  width: 100%;
+  color: var(--orange);
+  padding: 9px;
+  background: color-mix(in srgb, var(--orange) 8%, transparent);
+}
+#mock .ba-pop {
+  width: 188px;
+  z-index: 50;
+}
+#mock .ba-filter {
+  width: 152px;
+}
+#mock .ba-hover {
+  width: 302px;
+  padding: 15px;
+}
+#mock .ba-pop .menu-rule {
+  height: 1px;
+  background: var(--hair);
+  margin: 5px;
+}
+#mock .ba-hover > small {
+  display: block;
+  margin: 10px 0;
+  color: var(--mut);
+}
+#mock .ba-hover-tools {
+  margin-top: 12px;
+}
+#mock .ba-choose {
+  width: 266px;
+}
+#mock .ba-choose .mi:has(.stack) {
+  height: 50px;
+}
+#mock .ba-pop .ba-intro {
+  padding: 5px 10px;
+}
+#mock .ba-shade {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0/0.42);
+  z-index: 53;
+}
+.settings #mock .ba-shade {
+  width: 1500px;
+}
+#mock :is(.ba-sheet, .ba-drawer) {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  box-shadow: var(--elev);
+  font-size: 13px;
+  max-width: 100%;
+  animation: appear 0.15s ease-out;
+}
+#mock .ba-sheet {
+  width: 474px;
+  max-height: 94%;
+  border-radius: 16px;
+}
+#mock .ba-sheet.ba-editor {
+  width: 524px;
+}
+#mock :is(.ba-sheet, .ba-drawer) > header {
+  font-size: 15px;
+  padding: 17px 21px;
+  min-height: 60px;
+}
+#mock .ba-form {
+  padding: 3px 22px 16px;
+  overflow: auto;
+  min-height: 0;
+}
+#mock :is(.ba-sheet, .ba-drawer) > footer {
+  border-top: 1px solid var(--hair);
+  padding: 14px 22px;
+  justify-content: end;
+  gap: 8px;
+}
+#mock .ba-sheet :is(.quiet, .contrast, .ba-danger),
+#mock .ba-write :is(.quiet, .contrast) {
+  padding: 6px 13px;
+  font-size: 12px;
+  height: 32px;
+}
+#mock .ba-danger {
+  background: var(--red);
+  color: var(--rail);
+}
+#mock .ba-danger:hover {
+  opacity: 0.88;
+}
+#mock .ba-basics {
+  align-items: end;
+  gap: 14px;
+}
+#mock .ba-avatar {
+  position: relative;
+}
+#mock .ba-avatar i {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  border: 2px solid var(--panel);
+  background: var(--sel);
+  border-radius: 50%;
+  padding: 3px;
+}
+#mock .ba-field {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--sub);
+}
+#mock .ba-field input,
+#mock .ba-form textarea,
+#mock .ba-write textarea,
+#mock #ba-project {
+  color: var(--fg);
+  background: var(--shade);
+  padding: 9px 11px;
+  font-size: 13px;
+  border-radius: 8px;
+  max-width: 100%;
+  width: 100%;
+  border: none;
+  font-family: inherit;
+}
+#mock .ba-field input:focus,
+#mock .ba-form textarea:focus,
+#mock .ba-write textarea:focus {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--blue) 60%, transparent);
+}
+#mock .ba-edit-title {
+  font-size: 12px;
+  margin: 17px 0 5px;
+  color: var(--sub);
+}
+#mock .ba-form textarea,
+#mock .ba-write textarea {
+  resize: vertical;
+  min-height: 95px;
+  line-height: 1.7;
+  user-select: text;
+}
+#mock .ba-prompt textarea {
+  height: 350px;
+}
+#mock .ba-edits {
+  margin-top: 12px;
+}
+#mock .ba-option,
+#mock .ba-permit,
+#mock .ba-transfer,
+#mock .ba-cap {
+  width: 100%;
+  height: 46px;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  gap: 9px;
+}
+#mock .ba-option .el {
+  max-width: 68%;
+  color: var(--mut);
+  font-size: 12.5px;
+}
+#mock .ba-option:last-child,
+#mock .ba-cap:last-child {
+  border: none;
+}
+#mock .ba-permit {
+  height: 52px;
+}
+#mock .ba-seg,
+#mock .ba-scopes {
+  display: flex;
+  background: var(--shade);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+#mock .ba-seg button,
+#mock .ba-scopes button {
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--mut);
+}
+#mock .ba-seg [aria-pressed='true'],
+#mock .ba-scopes [aria-pressed='true'] {
+  background: var(--sel);
+  color: var(--fg);
+  font-weight: 520;
+}
+#mock .ba-models {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 14px;
+}
+#mock .ba-models > section > small {
+  display: block;
+  margin: 4px 9px 8px;
+}
+#mock .ba-levels {
+  margin-top: 17px;
+  border-top: 1px solid var(--hair);
+  padding: 14px 0;
+}
+#mock .ba-limits {
+  justify-content: space-between;
+}
+#mock .ba-cap {
+  cursor: pointer;
+}
+#mock .ba-cap input {
+  accent-color: var(--blue);
+  width: 15px;
+  height: 15px;
+}
+#mock .ba-cap:has(input:disabled),
+#mock [data-ba]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#mock .ba-avatars {
+  justify-content: space-between;
+}
+#mock .ba-avatars button {
+  padding: 8px;
+}
+#mock .ba-upload {
+  margin: 17px 0 0;
+  justify-content: center;
+  background: var(--shade);
+  padding: 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#mock .ba-handoff {
+  padding: 9px 0 21px;
+  gap: 10px;
+}
+#mock .ba-handoff .stack {
+  max-width: 134px;
+}
+#mock .ba-intro {
+  font-size: 12px;
+  color: var(--mut);
+  line-height: 1.6;
+  padding: 8px 0;
+}
+#mock .ba-intro button {
+  margin-left: 8px;
+}
+#mock .ba-muted {
+  color: var(--mut);
+  font-size: 12px;
+  line-height: 1.7;
+  padding: 13px 0 1px;
+}
+
+#mock .ba-drawer-shade {
+  justify-content: end;
+  background: rgb(0 0 0/0.29);
+}
+#mock .ba-drawer {
+  width: 456px;
+  height: 100%;
+  overflow: hidden;
+}
+#mock .ba-drawer > footer {
+  justify-content: start;
+  color: var(--mut);
+  font-size: 12px;
+}
+#mock .ba-notes {
+  flex: 1;
+  overflow: auto;
+  padding: 15px 23px 30px;
+}
+#mock .ba-scopes {
+  margin: 0 22px;
+}
+#mock .ba-scopes button {
+  flex: 1;
+  height: 30px;
+}
+#mock .ba-toolbar {
+  height: 32px;
+  margin: 4px 0 0;
+}
+#mock #ba-project {
+  width: auto;
+  max-width: 58%;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+#mock .ba-memory-row,
+#mock .ba-write {
+  padding: 16px 0 18px;
+  border-bottom: 1px solid var(--hair);
+}
+#mock .ba-memory-row p {
+  margin: 7px 0 13px;
+  line-height: 1.7;
+  color: var(--fg);
+  word-break: break-word;
+  user-select: text;
+  white-space: pre-wrap;
+}
+#mock .ba-memory-row.is-muted p {
+  color: var(--mut);
+}
+#mock .ba-use {
+  min-height: 26px;
+}
+#mock .ba-use small,
+#mock .ba-meta small {
+  font-size: 11.5px;
+}
+#mock .ba-meta {
+  gap: 6px;
+}
+#mock .ba-meta .ib {
+  width: 24px;
+  height: 24px;
+  color: var(--mut);
+}
+#mock .ba-meta .ib:last-child:hover {
+  color: var(--red);
+}
+#mock .ba-toggle {
+  background: var(--sel);
+  width: 27px;
+  height: 16px;
+  border-radius: 10px;
+  padding: 3px;
+  justify-content: start;
+  flex: none;
+}
+#mock .ba-toggle i {
+  height: 10px;
+  width: 10px;
+  border-radius: 50%;
+  background: var(--mut);
+}
+#mock .ba-toggle.on {
+  background: var(--blue);
+}
+#mock .ba-toggle.on i {
+  margin-left: auto;
+  background: var(--bg);
+}
+#mock .ba-included {
+  color: var(--blue);
+  font-size: 11.5px;
+  gap: 4px;
+  padding: 4px 6px;
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+}
+#mock .ba-write textarea {
+  margin: 12px 0 8px;
+}
+#mock .ba-write .ba-seg {
+  width: fit-content;
+  margin-top: 9px;
+}
+#mock .ba-context-label {
+  margin: 7px 0 14px;
+}
+#mock .ba-shares {
+  display: flex;
+  height: 5px;
+  gap: 3px;
+  margin-bottom: 9px;
+}
+#mock .ba-shares i {
+  background: currentColor;
+  border-radius: 3px;
+}
+#mock .ba-notes > .ba-sub {
+  margin: 16px 0 4px;
+}
+#mock .ba-source {
+  border-bottom: 1px solid var(--hair);
+  padding: 2px 0;
+}
+#mock .ba-source .ba-cell small {
+  margin-left: 2px;
+}
+#mock .ba-lines {
+  background: var(--shade);
+  border-radius: 10px;
+  padding: 3px 12px;
+  margin: 3px 0 9px;
+  user-select: text;
+}
+#mock .ba-line {
+  padding: 8px 0;
+  font-size: 12px;
+  color: var(--sub);
+  line-height: 1.65;
+  align-items: start;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+#mock .ba-line + .ba-line {
+  border-top: 1px solid var(--hair);
+}
+#mock .ba-line span {
+  flex: 1;
+  min-width: 0;
+}
+#mock .ba-line .ib {
+  width: 23px;
+  height: 23px;
+  color: var(--mut);
+}
+#mock .ba-line .ib:hover {
+  color: var(--blue);
+}
+#mock .ba-receipt {
+  font-size: 12px;
+  color: var(--mut);
+  margin-top: 18px;
+  line-height: 1.7;
+}
+#mock .ba-receipt svg {
+  display: inline;
+}
+@container (max-width:700px) {
+  #mock .composeactions {
+    gap: 3px;
+  }
+  #mock .ba-compose {
+    max-width: 80px;
+  }
+  #mock .approval span {
+    display: none;
+  }
+}
+@container (max-width:565px) {
+  #mock .ba-compose .el,
+  #mock .composeactions .mic {
+    display: none;
+  }
+  #mock .composeactions .modelpick,
+  #mock .composeactions .approval {
+    padding-inline: 2px;
+  }
+}
+@container (max-width:440px) {
+  #mock .composeactions .modelpick span:first-child,
+  #mock .composeactions .approval .mut {
+    display: none;
+  }
+  #mock .ba-pop {
+    max-width: calc(100% - 17px);
+  }
+  #mock .ba-basics {
+    gap: 9px;
+  }
+  #mock .ba-seg button {
+    padding: 4px 6px;
+  }
+  #mock .ba-sheet .ba-form {
+    padding-inline: 15px;
+  }
+  #mock .ba-models {
+    gap: 6px;
+  }
+  #mock .ba-avatars {
+    flex-wrap: wrap;
+  }
+  #mock .ba-sheet .ba-permit {
+    gap: 5px;
+  }
+}
+
+[data-page='mobile-actions'] #mock .ba-rail {
+  height: 39px;
+  font-size: 14px;
+}
+[data-page='mobile-actions'] #mock .ba-menu {
+  bottom: 10px;
+  inset-inline: 10px;
+  width: auto;
+  border-radius: 18px;
+  padding: 9px;
+}
+[data-page='mobile-actions'] #mock:has(.ba-menu):before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0/0.44);
+  z-index: 42;
+}
+[data-page='mobile-actions'] #mock .ba-menu .mi {
+  height: 46px;
+  font-size: 14px;
+  padding-inline: 12px;
+  gap: 14px;
+}
+[data-page='mobile-actions'] #mock .ba-mobile-title {
+  padding: 6px 12px 12px;
+  border-bottom: 1px solid var(--hair);
+}
+#mock .ba-identity .el {
+  max-width: 136px;
+}
+#mock .ba-sheet .ba-basics input {
+  min-width: 0;
+}
+#mock .ba-detail-head > b,
+#mock .ba-detail-head > small,
+#mock .ba-sheet > header b,
+#mock .ba-drawer > header small,
+#mock .ba-toolbar b {
+  max-width: 43%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mock .ba-danger:hover {
+  background: var(--red);
+}

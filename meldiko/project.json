@@ -78,7 +78,29 @@
         {
           "id": "assistants",
           "name": "Bots",
-          "pages": ["bots", "edit-bot", "create-bot"]
+          "pages": [
+            "bots",
+            "bot-menu",
+            "create-bot",
+            "edit-bot",
+            "bot-model",
+            "bot-tools",
+            "bot-tasks",
+            "bot-delete"
+          ]
+        },
+        {
+          "id": "memory",
+          "name": "记忆与交接",
+          "pages": [
+            "bot-memory",
+            "project-memory",
+            "bot-context",
+            "bot-remember",
+            "bot-history",
+            "bot-picker",
+            "bot-handoff"
+          ]
         },
         {
           "id": "approval",
@@ -99,12 +121,33 @@
         {
           "id": "worktrees",
           "name": "项目与工作树",
-          "pages": ["projects", "create-tree", "new-session"]
+          "pages": [
+            "projects",
+            "create-project",
+            "edit-project",
+            "remove-project",
+            "tree-menu",
+            "create-tree",
+            "rename-item",
+            "archived-items"
+          ]
         },
         {
           "id": "context",
-          "name": "独立上下文与合并",
-          "pages": ["merge-sessions", "merged-session"]
+          "name": "会话与上下文",
+          "pages": [
+            "session-menu",
+            "new-session",
+            "session-split",
+            "merge-sessions",
+            "merge-preview",
+            "merged-session"
+          ]
+        },
+        {
+          "id": "longpress",
+          "name": "触屏操作",
+          "pages": ["mobile-actions"]
         }
       ]
     },
@@ -366,14 +409,14 @@
     },
     {
       "id": "edit-bot",
-      "name": "Bots · 编辑 Pixel",
+      "name": "编辑 Bot",
       "number": 32,
       "kind": "html",
       "src": "pages/collaboration/edit-bot.html"
     },
     {
       "id": "create-bot",
-      "name": "Bots · 创建助手",
+      "name": "新建 Bot",
       "number": 33,
       "kind": "html",
       "src": "pages/collaboration/create-bot.html"
@@ -422,35 +465,35 @@
     },
     {
       "id": "projects",
-      "name": "项目 · 工作树与会话",
+      "name": "项目 · 右键菜单",
       "number": 40,
       "kind": "html",
       "src": "pages/development/projects.html"
     },
     {
       "id": "create-tree",
-      "name": "项目 · 创建工作树",
+      "name": "工作树 · 独立工作空间",
       "number": 41,
       "kind": "html",
       "src": "pages/development/create-tree.html"
     },
     {
       "id": "new-session",
-      "name": "项目 · 独立新会话",
+      "name": "会话 · 独立上下文",
       "number": 42,
       "kind": "html",
       "src": "pages/development/new-session.html"
     },
     {
       "id": "merge-sessions",
-      "name": "项目 · 合并会话",
+      "name": "会话 · 合并上下文",
       "number": 43,
       "kind": "html",
       "src": "pages/development/merge-sessions.html"
     },
     {
       "id": "merged-session",
-      "name": "项目 · 合并后继续",
+      "name": "会话 · 合并后继续",
       "number": 44,
       "kind": "html",
       "src": "pages/development/merged-session.html"
@@ -566,6 +609,160 @@
       "number": 69,
       "kind": "html",
       "src": "pages/workspace/execution-log.html"
+    },
+    {
+      "id": "create-project",
+      "name": "项目 · 新建项目",
+      "number": 70,
+      "kind": "html",
+      "src": "pages/development/create-project.html"
+    },
+    {
+      "id": "edit-project",
+      "name": "项目 · 图标与颜色",
+      "number": 71,
+      "kind": "html",
+      "src": "pages/development/edit-project.html"
+    },
+    {
+      "id": "remove-project",
+      "name": "项目 · 移除确认",
+      "number": 72,
+      "kind": "html",
+      "src": "pages/development/remove-project.html"
+    },
+    {
+      "id": "tree-menu",
+      "name": "工作树 · 右键菜单",
+      "number": 73,
+      "kind": "html",
+      "src": "pages/development/tree-menu.html"
+    },
+    {
+      "id": "rename-item",
+      "name": "工作树 · 行内重命名",
+      "number": 74,
+      "kind": "html",
+      "src": "pages/development/rename-item.html"
+    },
+    {
+      "id": "archived-items",
+      "name": "侧栏 · 恢复归档",
+      "number": 75,
+      "kind": "html",
+      "src": "pages/development/archived-items.html"
+    },
+    {
+      "id": "session-menu",
+      "name": "会话 · 右键菜单",
+      "number": 76,
+      "kind": "html",
+      "src": "pages/development/session-menu.html"
+    },
+    {
+      "id": "session-split",
+      "name": "会话 · 在右侧打开",
+      "number": 77,
+      "kind": "html",
+      "src": "pages/development/session-split.html"
+    },
+    {
+      "id": "merge-preview",
+      "name": "会话 · 核对来源记录",
+      "number": 78,
+      "kind": "html",
+      "src": "pages/development/merge-preview.html"
+    },
+    {
+      "id": "mobile-actions",
+      "name": "手机 · 长按菜单",
+      "number": 79,
+      "kind": "html",
+      "src": "pages/development/mobile-actions.html"
+    },
+    {
+      "id": "bot-menu",
+      "name": "快捷菜单",
+      "number": 80,
+      "kind": "html",
+      "src": "pages/collaboration/bot-menu.html"
+    },
+    {
+      "id": "bot-model",
+      "name": "账户与默认模型",
+      "number": 81,
+      "kind": "html",
+      "src": "pages/collaboration/bot-model.html"
+    },
+    {
+      "id": "bot-tools",
+      "name": "分配 SKILL 与 MCP",
+      "number": 82,
+      "kind": "html",
+      "src": "pages/collaboration/bot-tools.html"
+    },
+    {
+      "id": "bot-tasks",
+      "name": "会话与任务",
+      "number": 83,
+      "kind": "html",
+      "src": "pages/collaboration/bot-tasks.html"
+    },
+    {
+      "id": "bot-delete",
+      "name": "删除与保留历史",
+      "number": 84,
+      "kind": "html",
+      "src": "pages/collaboration/bot-delete.html"
+    },
+    {
+      "id": "bot-memory",
+      "name": "Bot 记忆",
+      "number": 85,
+      "kind": "html",
+      "src": "pages/collaboration/bot-memory.html"
+    },
+    {
+      "id": "project-memory",
+      "name": "项目共享记忆",
+      "number": 86,
+      "kind": "html",
+      "src": "pages/collaboration/project-memory.html"
+    },
+    {
+      "id": "bot-context",
+      "name": "本轮上下文",
+      "number": 87,
+      "kind": "html",
+      "src": "pages/collaboration/bot-context.html"
+    },
+    {
+      "id": "bot-remember",
+      "name": "从消息保存记忆",
+      "number": 88,
+      "kind": "html",
+      "src": "pages/collaboration/bot-remember.html"
+    },
+    {
+      "id": "bot-history",
+      "name": "记忆变更历史",
+      "number": 89,
+      "kind": "html",
+      "src": "pages/collaboration/bot-history.html"
+    },
+    {
+      "id": "bot-picker",
+      "name": "会话内切换 Bot",
+      "number": 90,
+      "kind": "html",
+      "src": "pages/collaboration/bot-picker.html"
+    },
+    {
+      "id": "bot-handoff",
+      "name": "接管会话确认",
+      "number": 91,
+      "kind": "html",
+      "src": "pages/collaboration/bot-handoff.html"
     }
   ],
   "flows": "flows.json",

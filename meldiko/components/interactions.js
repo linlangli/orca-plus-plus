@@ -798,6 +798,24 @@ const nexus = (() => {
     save()
   }
   main.addEventListener('click', handle)
+  if (i === 39) {
+    let hold
+    const openActions = (id) => {
+      state.mobileTarget = id
+      save()
+      q('[data-action="mobile-project-menu"]').click()
+    }
+    for (const target of all('[data-mobile]')) {
+      const id = target.dataset.mobile
+      if (id !== 's0') target.addEventListener('click', () => openActions(id))
+      target.addEventListener('pointerdown', () => {
+        clearTimeout(hold)
+        hold = setTimeout(() => openActions(id), 480)
+      })
+      for (const type of ['pointerup', 'pointercancel', 'pointerleave'])
+        target.addEventListener(type, () => clearTimeout(hold))
+    }
+  }
   main.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && q('.popup')) {
       e.preventDefault()
