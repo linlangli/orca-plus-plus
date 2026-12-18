@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>配对 · 电脑端授权 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <script defer src="../../components/activity.js"></script>
+    <link rel="stylesheet" href="../../components/desk.css" />
+    <script defer src="../../components/desk.js"></script>
+  </head>
+  <body>
+    <main data-page="pair-confirm" data-number="109" class="desk-stage">
+      <template data-component="desk-journal"></template>
+      <div id="mock"></div>
+      <template data-component="desk-links"></template>
+      <template data-component="desk-assets"></template>
+      <template data-component="review-state"></template>
+      <button
+        hidden
+        type="button"
+        form="journey"
+        data-action="remote-pair-device"
+        data-remote="pair-device"
+        data-pass="review"
+      >
+        配对设备
+      </button>
+      <button
+        hidden
+        type="button"
+        form="journey"
+        data-action="remote-mobile"
+        data-remote="mobile"
+        data-pass="review"
+      >
+        在手机上继续
+      </button>
+    </main>
+  </body>
+</html>

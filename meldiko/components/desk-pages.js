@@ -1,12 +1,11 @@
-;(({ main, $, all, state, page, info, prefs, hooks, events, fmt, shortDate }) => {
+;(({ main, $, state, page, info, prefs, hooks, events, fmt, shortDate }) => {
   const current = main.dataset.current
   const badge = $('.desk-indicator')
   function indicator() {
     const text = {
       accounts: '4 个已连接',
       mcp: $('#connected')?.textContent + ' 个已连接',
-      skills: $('#enabled')?.textContent + ' 个已启用',
-      devices: '3 台在线'
+      skills: $('#enabled')?.textContent + ' 个已启用'
     }[current]
     if (!text || !badge) return
     badge.hidden = false
@@ -57,54 +56,6 @@ ${[z.units.map((u) => u.val - u.sent), z.units.map((u) => u.sent)]
     hooks.push(graph)
     const watch = new MutationObserver(graph)
     watch.observe($('#total'), { childList: true })
-  }
-  if (page === 36) {
-    const list = $('.devices .pane')
-    const summary = $('.devices .wire')
-    const trail = document.createElement('div')
-    trail.className = 'host-path'
-    trail.append(summary)
-    list.prepend(trail)
-    const tasks = all('.devices .task')
-    if (tasks.length) {
-      const title = tasks[0].previousElementSibling
-      list.append(title, ...tasks)
-    }
-    const names = info.allNames[4]
-    hooks.push(() => {
-      const k = state.desk?.host || 0
-      const buttons = ['切换主机', '切回本机', '切换主机']
-      const control = $('.wire').firstElementChild
-      const delay = ['12 ms', '本机', '28 ms'][k]
-      const peers = all('.wire b')
-      if (peers.length) peers.at(-1).textContent = names[k]
-      $('.wire .cable').lastChild.nodeValue = delay
-      $('.wire .cable').hidden = k === 1
-      control.hidden = k === 1
-      $('.wire').style.gridTemplateColumns = k === 1 ? '1fr' : ''
-      $('.wire').lastElementChild.querySelector('small').textContent =
-        k === 1 ? '本机执行' : '执行主机'
-      if (k === 1)
-        $('.wire')
-          .lastElementChild.querySelector('svg')
-          .replaceWith(control.querySelector('svg').cloneNode(true))
-      all('.device').forEach((row, i) => {
-        row.classList.toggle('active', i === k)
-        const b = $('.btn', row)
-        if (!b) return
-        b.onclick =
-          i === 0 && k !== 0
-            ? (ev) => {
-                ev.preventDefault()
-                state.destination = 0
-                $('.go-home').click()
-              }
-            : null
-        b.classList.toggle('plain', i === k)
-        b.textContent = i === k ? '正在使用' : buttons[i]
-        b.setAttribute('aria-label', b.textContent + ' · ' + names[i])
-      })
-    })
   }
   hooks.push(indicator)
   events.push(indicator)

@@ -1,0 +1,360 @@
+#mock .rx-menu {
+  width: 314px;
+  padding: 6px;
+}
+#mock .rx-menu .rx-host {
+  height: 55px;
+  gap: 11px;
+  padding: 0 10px;
+}
+#mock .rx-menu .rx-host .stack {
+  flex-shrink: 1;
+}
+#mock .rx-host .rx-lag {
+  min-width: 39px;
+  text-align: right;
+  font-weight: 400;
+}
+#mock .rx-host .rx-check {
+  width: 14px;
+  flex: none;
+}
+#mock .rx-menu .stack small,
+#mock .rx-device .stack small,
+#mock .rx-mobile-row .stack small,
+#mock .rx-task .stack small,
+#mock .rx-dialog .stack small {
+  color: var(--mut);
+  font-weight: 400;
+}
+#mock .rx-menu :is(.rx-host, .rx-task) .stack {
+  max-width: 182px;
+}
+#mock .rx-menu .cur {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+#mock .rx-menu .caption-label small {
+  font-weight: 400;
+  font-size: 11px;
+}
+#mock .rx-task {
+  justify-content: start;
+  width: 100%;
+  padding: 7px 10px;
+  gap: 11px;
+  text-align: left;
+}
+#mock .rx-task > img,
+#mock .rx-ask-top > img {
+  object-fit: cover;
+  border-radius: 7px;
+}
+#mock .rx-task > small,
+#mock .rx-mobile-row > small,
+#mock .rx-ask-top > span:not(.fill) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+#mock .rx-menu .rx-task {
+  font-size: 12px;
+}
+#mock .rx-menu .rx-task > img {
+  width: 22px;
+  height: 22px;
+}
+#mock.rx-changing :is(.messages, .railbody, .panel) {
+  animation: rx-arrive 0.17s ease-out;
+}
+@keyframes rx-arrive {
+  from {
+    opacity: 0.52;
+    transform: translateY(3px);
+  }
+}
+#mock .rx-devices .ba-wrap {
+  max-width: 928px;
+  padding-top: 23px;
+  padding-bottom: 24px;
+}
+#mock .rx-devices .ba-heading {
+  margin-bottom: 16px;
+}
+#mock .rx-devices .ba-heading h1 {
+  font-size: 20px;
+}
+#mock .rx-path {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 8px;
+  position: relative;
+}
+#mock .rx-path:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(var(--hair) 0.8px, transparent 1px) 50% / 11px 11px;
+  mask-image: linear-gradient(90deg, transparent, black 15%, black 85%, transparent);
+}
+#mock .rx-path > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 120px;
+}
+#mock .rx-path b {
+  margin-top: 4px;
+}
+#mock .rx-path small,
+#mock .rx-devices small,
+#mock .rx-dialog small {
+  font-size: var(--small);
+}
+#mock .rx-path .rx-route {
+  position: relative;
+  min-width: 76px;
+  width: 31%;
+  color: var(--green);
+  font-size: var(--small);
+  gap: 9px;
+  margin-top: -10px;
+}
+#mock .rx-path.lost .rx-route {
+  color: var(--orange);
+}
+#mock .rx-route i {
+  position: relative;
+  height: 1px;
+  width: 100%;
+  background: repeating-linear-gradient(to right, currentColor 0 3px, transparent 3px 7px);
+  opacity: 0.8;
+}
+#mock .rx-route i::before,
+#mock .rx-route i::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  width: 7px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 12%, transparent);
+}
+#mock .rx-route i::after {
+  right: 0;
+}
+#mock .rx-route i::before {
+  left: 0;
+}
+#mock .rx-path:not(.lost) .rx-route i {
+  animation: rx-connect 1.25s linear infinite;
+}
+@keyframes rx-connect {
+  to {
+    background-position: 14px 0;
+  }
+}
+#mock .rx-devices .ba-sub {
+  font-size: var(--body);
+  margin-top: 23px;
+  height: 38px;
+  border-bottom: 1px solid var(--hair);
+}
+#mock .rx-devices .ba-sub > small {
+  font-weight: 400;
+}
+#mock .rx-device {
+  display: grid;
+  grid-template-columns: minmax(178px, 1fr) 2fr 65px 98px;
+  align-items: center;
+  min-height: 59px;
+  gap: 14px;
+}
+#mock .rx-device + .rx-device,
+#mock .rx-devices .rx-task + .rx-task {
+  border-top: 1px solid var(--hair);
+}
+#mock .rx-device .rx-name {
+  justify-content: start;
+  padding: 6px 8px;
+  gap: 13px;
+}
+#mock .rx-device > .el {
+  color: var(--sub);
+  font-size: var(--detail);
+}
+#mock .rx-device > small {
+  text-align: right;
+}
+#mock .rx-device > button:last-child {
+  font-size: var(--small);
+  height: 31px;
+  width: 90px;
+  justify-self: end;
+  gap: 3px;
+}
+#mock .rx-mobile-row,
+#mock .rx-devices .rx-task {
+  padding: 10px 8px;
+  gap: 14px;
+  min-height: 60px;
+}
+#mock .rx-devices .rx-task {
+  border-radius: 0;
+}
+#mock .rx-devices .stack small {
+  font-size: 11.5px;
+}
+#mock .rx-dialog {
+  width: 410px;
+}
+#mock .rx-dialog p {
+  color: var(--sub);
+  line-height: 1.7;
+  margin: 7px 0 13px;
+}
+#mock .rx-dialog .rx-path {
+  padding-top: 8px;
+}
+#mock .rx-meta {
+  gap: 13px;
+  border-block: 1px solid var(--hair);
+  padding: 13px 6px;
+  margin-bottom: 12px;
+}
+#mock .rx-dialog .ba-sub {
+  font-size: 12px;
+  color: var(--mut);
+}
+#mock .rx-pair-head {
+  padding: 9px 0 17px;
+  gap: 10px;
+}
+#mock .rx-digits {
+  display: flex;
+  gap: 6px;
+  position: relative;
+}
+#mock .rx-digits > b {
+  flex: 1;
+  border-radius: 9px;
+  padding: 10px 0;
+  height: 53px;
+  font: 540 24px/33px var(--mono);
+  text-align: center;
+  background: var(--shade);
+}
+#mock .rx-digits > b:nth-child(4) {
+  margin-left: 8px;
+}
+#mock .rx-expiry,
+#mock .rx-wait {
+  color: var(--mut);
+  font-size: var(--small);
+  gap: 6px;
+}
+#mock .rx-expiry {
+  margin-top: 9px;
+  min-height: 28px;
+}
+#mock .rx-ask {
+  margin-top: 18px;
+  font-size: var(--body);
+  line-height: 1.7;
+}
+#mock .rx-ask .rx-ask-top {
+  gap: 9px;
+  font-size: var(--label);
+}
+#mock .rx-ask-top small {
+  color: var(--mut);
+}
+#mock .rx-ask p {
+  margin: 11px 0 15px;
+}
+#mock .rx-command {
+  border-radius: var(--radius);
+  background: var(--shade);
+  padding: 12px 15px;
+}
+#mock .rx-command > div,
+#mock .rx-ask-path,
+#mock .rx-allow,
+#mock .rx-receipt {
+  color: var(--mut);
+  font-size: var(--small);
+}
+#mock .rx-ask code {
+  display: block;
+  margin: 9px 0 1px;
+  font: var(--label)/1.6 var(--mono);
+}
+#mock .rx-ask code span {
+  color: var(--green);
+}
+#mock .rx-ask-path {
+  margin-top: 9px;
+}
+#mock .rx-allow,
+#mock .rx-receipt {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+#mock .rx-allow button {
+  min-height: 33px;
+  font-size: var(--detail);
+  padding: 0 14px;
+}
+#mock .rx-allow .quiet {
+  color: var(--fg);
+}
+#mock .rx-ask output {
+  display: block;
+  color: var(--green);
+  margin-top: 10px;
+  font: var(--small)/1.65 var(--mono);
+}
+#mock .rx-offline {
+  margin: 2px var(--pad) 4px;
+  padding: 5px 11px;
+  background: color-mix(in srgb, var(--orange) 11%, transparent);
+  border-radius: var(--radius);
+  color: var(--orange);
+  font-size: var(--small);
+}
+#mock .rx-offline .ba-link {
+  color: inherit;
+}
+#mock .rx-update {
+  color: var(--mut);
+  font-size: var(--small);
+  margin: 12px 0;
+}
+#mock .rx-update b,
+#mock .rx-update p {
+  color: var(--fg);
+}
+#mock .rx-update p {
+  margin: 7px 0;
+  font-size: var(--body);
+}
+#mock .rx-run {
+  margin-top: 6px;
+  padding: 4px 10px;
+  min-height: 34px;
+  background: var(--shade);
+  border-radius: 7px;
+}
+#mock .rx-run code {
+  font: 11px/1.6 var(--mono);
+  color: var(--sub);
+}
+#mock :is(.rx-allow, .rx-phone, .rx-update, .middle, .ws-reply) button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}

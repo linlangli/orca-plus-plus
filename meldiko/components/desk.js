@@ -103,29 +103,35 @@
     `<span class="badge-img l${i}">${i == 3 ? ic('ArrowRightLeft', 15) : img(accounts[i][2], 17)}</span>`
   const nativeAvatar = () => acctIcon(0)
   const hostNow = () => hosts[host]
-  const chats = () =>
+  const chats = (i = host) =>
     [
       ['北欧路线灵感', '整理本周阅读清单', '给作品集取个名字'],
       ['周会备忘', '开发计划'],
       ['拍摄日程', '素材备份']
-    ][host]
-  const names = () => [
-    hostNow()[6],
-    ['优化图片加载', '统一导航图标', '参考图整理'][host],
-    ...chats()
+    ][i]
+  const names = (i = host) => [
+    hosts[i][6],
+    ['优化图片加载', '统一导航图标', '参考图整理'][i],
+    ...chats(i)
   ]
   const curr = () =>
     centerBots.titleFor(session) ??
     workspace.active()?.name ??
     (session === -1 ? '新对话' : session === -2 ? '检查首页构建' : names()[session] || names()[0])
   const key = () => host + '-' + session
-  const running = () => centerBots.isRunning(session)
+  const running = (n = session) => !!remote.live(host, n) || centerBots.isRunning(n)
+  function stopTask(n) {
+    if (remote.paused()) return
+    const job = remote.live(host, n)
+    if (job) job.state = 'stopped'
+    else centerBots.stop(n)
+  }
   const smallSpark = (i = 0, w = 64, h = 21) => {
     const a = chartData.map((n) => 2 + (26 * n) / Math.max(...chartData))
     return `<svg width="${w}" height="${h}" viewBox="0 0 100 30" preserveAspectRatio="none" class="rail-spark" aria-hidden="true"><polyline stroke-width="1.2" stroke-linejoin="round" fill="none" vector-effect="non-scaling-stroke" stroke="currentColor" points="${a.map((n, j) => `${(j * 100) / 29},${30 - a[(j + i * 5) % a.length]}`).join(' ')}"/></svg>`
   }
   function rail() {
-    const [hn, ht, , hic] = hostNow()
+    const [hn, ht] = hostNow()
     const section = (n, title, k, items) =>
       `<div class="rail-group"><div class="group-title">${btn('fold:' + n, title + ic(fold[n] ? 'ChevronRight' : 'ChevronDown', 12))}${fill}${n === 'bots' ? ib('open:bots', 'Ellipsis', '管理 Bots', 15) : ''}${n === 'projects' ? workspace.header() : ib('new:' + n, 'Plus', k, 15)}</div>${fold[n] ? '' : items}</div>`
     const row = (i, t, when, indent = 0, icon = 'MessageCircle') =>
@@ -144,13 +150,12 @@
         .map((n, i) => row(i + 2, n, ['12 分钟', '昨天', '周一'][i]))
         .join('')
     const ts = workspace.list()
-    return `<div class="desk-rail" role="navigation" aria-label="工作台"><div class="railhead">${ib('side', 'PanelLeft', '收起侧栏', 17)}</div>${btn('pop:host', `<span class="host-icon">${ic(hic, 17)}${dot()}</span><b>${hn}</b>${fill}<small>${ht}</small>${ic('ChevronsUpDown', 14, 'mut')}`, 'hostbtn ' + (pop == 'host' ? 'sel' : ''), '切换主机')}<div class="railbody" data-scroll="rail${host}">${section('bots', 'Bots', '添加 Bot', botlist)}${section('chats', 'Chats', '临时聊天', cs)}${section('projects', '项目', '新建项目', ts)}</div>
+    return `<div class="desk-rail" role="navigation" aria-label="工作台"><div class="railhead">${ib('side', 'PanelLeft', '收起侧栏', 17)}</div>${btn('pop:host', `${remote.glyph(host)}<b>${hn}</b>${fill}<small>${remote.paused() ? '离线' : ht}</small>${ic('ChevronsUpDown', 14, 'mut')}`, 'hostbtn ' + (pop == 'host' ? 'sel' : ''), '切换主机')}${remote.handoff()}<div class="railbody" data-scroll="rail${host}">${section('bots', 'Bots', '添加 Bot', botlist)}${section('chats', 'Chats', '临时聊天', cs)}${section('projects', '项目', '新建项目', ts)}</div>
 <div class="railfoot">${btn('pop:user', img('user', 27) + '<b>' + esc(data.name || 'Linlang') + '</b>' + ic(pop == 'user' ? 'ChevronUp' : 'ChevronDown', 13, 'mut'), 'userbtn ' + (pop == 'user' ? 'sel' : ''), 'Linlang 的账户菜单')}${btn('pop:quota', img('usage', 20), 'ib quota-shortcut ' + (pop == 'quota' ? 'sel' : ''), '查看各账户额度')}</div>${['user', 'quota', 'host'].includes(pop) ? railpop() : ''}</div>`
   }
   function railpop() {
     if (pop === 'user') return '<div class="menu-space"></div>'
-    if (pop == 'host')
-      return `<div class="pop hostmenu"><div class="caption-label">我的设备</div>${hosts.map(([n, t, l, icn], i) => btn('host:' + i, ic(icn, 17) + stack(n, (t == '远程' ? t + ' · ' : '') + l) + fill + (i == host ? ic('Check', 15) : dot()), 'mi')).join('')}${line}${btn('page:devices', ic('MonitorSmartphone', 16) + '连接配置' + fill + more, 'mi')}</div>`
+    if (pop == 'host') return remote.hostMenu()
     return `<div class="pop quotamenu"><div class="caption-label fl">账户额度${fill}${btn('page:usage', '用量详情' + ic('ArrowUpRight', 13), 'blue')}</div>${accounts.map((a, i) => btn('page:accounts:' + i, acctIcon(i) + stack(a[0] + ' · ' + a[1], a[7]) + fill + chip(a[5], a[6]), 'mi')).join('')}</div>`
   }
   function headControls() {
@@ -335,7 +340,7 @@
     if (session === -1)
       return `<div class="fresh">${ic('MessageSquare', 28, 'mut')}<b>临时聊天</b><span>此聊天不关联项目。</span></div>`
     if (session === -2)
-      return `<div class="question">检查首页构建，确认可以正常运行。</div><div class="author fl">${img('forge', 23)}<b>Forge</b><small>10:48</small></div><p>将在 ${hostNow()[0]} 的 ${hostNow()[5]} 工作树里构建项目，输出到 dist 目录。</p><div class="approve">${ic('ShieldCheck', 16)} 允许 Forge 执行命令 <code>pnpm build</code>？${fill}${data.approval ? chip(data.approval) : btn('deny', '拒绝', 'quiet') + btn('approve', '允许一次', 'contrast')}</div>${data.approval === '已允许' ? trace(4) : ''}`
+      return `<div class="question">检查首页构建，确认可以正常运行。</div>${remote.approval()}`
     return `<div class="question">${esc(q)}</div><div class="author fl">${nativeAvatar()}<b>Codex</b><small>10:42</small></div><p>${esc(a)}</p>`
   }
   function journal() {
@@ -370,9 +375,11 @@
     put('followup', nativeAvatar() + '<b>Codex</b><small>10:43</small>')
     put(
       'inspect',
-      centerBots.invites.applied() || running()
-        ? trace(5)
-        : `<div class="paused fl">${ic(data.halted ? 'Square' : 'Pause', 14)} ${data.halted ? '已停止' : '已暂停'}手机端检查 ${btn('stop', data.halted ? '重新检查' : '继续检查', 'blue')}</div>`
+      remote.replacedCheck()
+        ? ''
+        : centerBots.invites.applied() || running()
+          ? trace(5)
+          : `<div class="paused fl">${ic(data.halted ? 'Square' : 'Pause', 14)} ${data.halted ? '已停止' : '已暂停'}手机端检查 ${btn('stop', data.halted ? '重新检查' : '继续检查', 'blue')}</div>`
     )
     if (details.timeline) content.querySelector('.followup').classList.add('compact-followup')
     const wrap = document.createElement('div')
@@ -383,7 +390,12 @@
     return `<div class="messages" data-scroll="msg${key()}"><div class="inner">${!host && !session ? journal() : chatText()}${centerBots.banner()}${(
       sent[key()] || []
     )
-      .map((t, i) => centerBots.invites.message(t, i) + centerBots.receipt(session, i))
+      .map(
+        (t, i) =>
+          centerBots.invites.message(t, i) +
+          centerBots.receipt(session, i) +
+          remote.feedback(host, session, i)
+      )
       .join('')}</div></div>`
   }
   function modelPopup() {
@@ -432,7 +444,7 @@ ${
 }</div></div>`
   }
   function middle() {
-    return `<section class="middle"><header class="conversationbar">${!side ? ib('side', 'PanelLeft', '展开侧栏', 17) : ''}<b class="el">${esc(curr())}</b>${!right ? ib('right', 'PanelRight', '展开右栏', 17) : ''}</header>${centerBots.dmHeader()}${thread()}${composer()}</section>`
+    return `<section class="middle"><header class="conversationbar">${!side ? ib('side', 'PanelLeft', '展开侧栏', 17) : ''}<b class="el">${esc(curr())}</b>${!right ? ib('right', 'PanelRight', '展开右栏', 17) : ''}</header>${remote.notice()}${centerBots.dmHeader()}${thread()}${composer()}</section>`
   }
   const webmark = `<svg width="27" height="18" viewBox="0 0 32 19" fill="currentColor" aria-hidden="true"><path d="M0 18 10 1l3.5 6L7 18zm10 0L20 1l11 17h-7L20 11l-4 7Z"/></svg>`
   function browser() {
@@ -486,6 +498,16 @@ ${details.contents ? `<div class="contents">${['Iceland', 'Vík', 'South Coast']
     return `<div class="diffbody" data-scroll="diff"><div class="diffintro fl">工作树变更${fill}<small>2 个文件</small><span class="green">+${42 + added}</span><span class="red">−16</span></div>${sets.map(([file, start, ls], i) => `${btn('diff:' + i, ic(details['diff' + i] ? 'ChevronRight' : 'ChevronDown', 13) + ic(i ? 'Braces' : 'FileCode2', 14, i ? 'purple' : 'blue') + file + fill + `<small class="green">+${i ? 18 + added : 24}</small><small class="red">−${i ? 5 : 11}</small>`, 'diffheader')}${details['diff' + i] ? '' : `<div class="snippet">${ls.map((s, j) => `<div class="${s[0] == '+' ? 'ins' : s[0] == '-' ? 'del' : ''}"><span>${start + j}</span>${esc(s)}</div>`).join('')}</div>`}`).join('')}</div>`
   }
   function toolBody(k) {
+    if (host && ['preview', 'files', 'terminal', 'diff', 'canvas'].includes(k)) {
+      const pc = host === 2
+      const name = pc ? 'ArchiveFilters' : 'Workspace'
+      const parts = ['src', name + '.tsx', name + '.css', 'package.json']
+      if (k === 'files')
+        return `<div class="filesview">${workspace.folder()}${parts.map((f, i) => (i === 0 ? btn('file:0', ic(details.dir0 ? 'FolderClosed' : 'FolderOpen', 14) + f, 'mi') : details.dir0 && i < 3 ? '' : btn('attachfile:' + f, ic('File', 14) + (i < 3 ? '　' : '') + f + fill, 'mi'))).join('')}</div>`
+      if (k === 'terminal')
+        return `<div class="term"><div class="diffintro fl">${dot()}${pc ? 'PowerShell' : 'zsh'}${fill}<small>${hostNow()[0]} · ${hostNow()[5]}</small></div><pre>${pc ? 'PS D:/Projects/studio-index&gt;' : '~/Projects/nexus ❯'} pnpm test ${pc ? 'archive' : 'workspace'}\n\n<span class="blue"> RUN </span> ${hostNow()[4]}\n\n<span class="green"> ✓ </span> src/${name}.test.tsx (6 tests)\n\n Test Files  <span class="green">1 passed</span>\n      Tests  <span class="green">6 passed</span>\n   Duration  1.2 s\n\n<span class="caret"></span></pre></div>`
+      return `<div class="empty">${ic(tabs[k][0], 21)}<b>${hostNow()[4]}</b>${k === 'diff' ? '暂无文件变更' : k === 'canvas' ? '空白画布' : '尚未启动预览服务'}</div>`
+    }
     if (k == 'preview') return browser()
     if (k == 'diff') return diff()
     if (k == 'terminal')
@@ -549,7 +571,9 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       session = -1
       right = false
     }
-    if (board === 'approve-task') {
+    if (remote.duet && !remote.manager) right = false
+    if (board === 'approve-task' || board === 'mobile-approval') {
+      chooseHost(0)
       session = -2
       right = false
       account = 1
@@ -645,6 +669,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       workspace.preset()
       workspace.active()
       centerBots.preset()
+      remote.preset()
       if (inComposer && data.origin) modelOpen = d ? [d.account, d.model, d.level] : defaultModel()
       if (data.destination != null) {
         chooseHost(data.destination)
@@ -673,7 +698,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     const info = {
       accounts: '4 个',
       usage: smallSpark(0, 54, 15),
-      devices: `${dot()} ${hostNow()[2]}`,
+      devices: remote.paused() ? '离线' : `${dot()} ${hostNow()[2]}`,
       mcp: `${total('mcp', 4)} / 4`,
       skills: `${total('skills', 5)} / 5`
     }
@@ -705,9 +730,11 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         nav +
         (centerBots.manager
           ? centerBots.center()
-          : (!wide ? middle() : '') + (right ? panel() : ''))
+          : remote.manager
+            ? remote.center()
+            : (!wide ? middle() : '') + (right ? panel() : ''))
     }
-    main.insertAdjacentHTML('beforeend', centerBots.popup())
+    main.insertAdjacentHTML('beforeend', centerBots.popup() + remote.display())
     menuMount()
     main.querySelectorAll('[data-scroll]').forEach((el) => {
       const pos = scrollMemo[el.dataset.scroll]
@@ -725,6 +752,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     }
     workspace.after()
     centerBots.after()
+    remote.after()
     save()
   }
   function tabTo(k) {
@@ -748,6 +776,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     toastTimer = setTimeout(() => (element.hidden = true), 2450)
   }
   function chooseHost(i) {
+    remote.onSwitch()
     if (host === i) return
     centerBots.clear()
     st[host] = {
@@ -768,9 +797,9 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     host = i
     const h = st[i] || {
       session: 0,
-      right: false,
-      tool: 'start',
-      tools: ['start'],
+      right: i === 2 && !remote.duet,
+      tool: i === 2 ? 'terminal' : 'start',
+      tools: i === 2 ? ['files', 'terminal'] : ['start'],
       account: defaultModel()[0],
       model: defaultModel()[1],
       level: defaultModel()[2],
@@ -814,7 +843,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
   function jumpSession(i) {
     session = i
     centerBots.select(i)
-    if (secondary || centerBots.manager) return go('workbench')
+    if (secondary || centerBots.manager || remote.manager) return go('workbench')
   }
   function dismissModel() {
     if (pop === 'model' && modelOpen) {
@@ -848,7 +877,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         return go(b)
       case 'host':
         chooseHost(n)
-        if (secondary) return go('workbench')
+        if (secondary || centerBots.manager || remote.manager) return go('workbench')
         break
       case 'fold':
         fold[b] = !fold[b]
@@ -856,13 +885,13 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
 
       case 'session':
         jumpSession(n)
-        if (secondary || centerBots.manager) return
+        if (secondary || centerBots.manager || remote.manager) return
         break
       case 'new':
         if (b === 'chats') {
           right = false
           jumpSession(-1)
-          if (secondary || centerBots.manager) return
+          if (secondary || centerBots.manager || remote.manager) return
           focus = '#draft'
         } else return centerBots.create()
         break
@@ -964,6 +993,9 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         centerBots.rememberModel()
         break
       case 'send':
+        if (remote.paused()) return toast('连接恢复后可发送，草稿已保留')
+        if (remote.live(host, session) && drafts[key()]?.trim())
+          return toast('请等待当前任务完成，或先停止任务')
         if (drafts[key()]?.trim()) {
           const recipient = centerBots.invites.recipient() || centerBots.assigned(session)
           if (recipient?.disabled || recipient?.fault || recipient?.removed)
@@ -973,10 +1005,13 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
           ;(sent[key()] ||= []).push(drafts[key()].trim())
           drafts[key()] = ''
           end = true
-          if (!job && !centerBots.receipt(session, sent[key()].length - 1))
-            msg = '演示消息已添加到当前会话'
+          if (!job && !centerBots.receipt(session, sent[key()].length - 1)) {
+            if (!recipient && session >= 0 && (remote.duet || host !== 1))
+              remote.begin(host, session, sent[key()].length - 1)
+            else msg = '演示消息已添加到当前会话'
+          }
           focus = '#draft'
-        } else if (running() && !centerBots.invites.recipient()) centerBots.stop(session)
+        } else if (running() && !centerBots.invites.recipient()) stopTask(session)
         else {
           $('#draft')?.focus()
           return
@@ -990,10 +1025,6 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         drafts[key()] = (drafts[key()] || '') + '@' + b + ' '
         focus = '#draft'
         break
-      case 'approve':
-      case 'deny':
-        data.approval = a === 'approve' ? '已允许' : '已拒绝'
-        break
       case 'voice':
         details.listening = !details.listening
         msg = details.listening ? '语音输入演示 · 再点一次结束' : '已结束语音输入'
@@ -1004,6 +1035,8 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     if (end) {
       const el = $('.messages')
       el.scrollTop = el.scrollHeight
+      const feed = main.querySelector('.rx-feed')
+      if (feed && !main.querySelector('.rx-continue')) feed.scrollTop = feed.scrollHeight
     }
     if (msg) toast(msg)
   }
@@ -1090,6 +1123,59 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       save()
     })
   }
+  const remote = createRemoteControl({
+    main,
+    root,
+    board,
+    hosts,
+    ic,
+    img,
+    esc,
+    fill,
+    btn,
+    ib,
+    dot,
+    stack,
+    line,
+    render,
+    toast,
+    data,
+    actions,
+    snippets,
+    names,
+    curr,
+    go,
+    get host() {
+      return host
+    },
+    get session() {
+      return session
+    },
+    get stopped() {
+      return stopped
+    },
+    view: () => ({ host, session, stopped }),
+    saved: (i) => st[i],
+    avatar: (b, size) => centerBots.avatar(b, size),
+    setDraft(text) {
+      drafts[key()] = text
+    },
+    stopCheck() {
+      stopped = true
+      data.halted = true
+    },
+    messages: (i, n) => sent[i + '-' + n] || [],
+    appendMessage: (i, n, text) => (sent[i + '-' + n] ??= []).push(text) - 1,
+    jump(i, n) {
+      dismissModel()
+      pop = ''
+      wide = false
+      chooseHost(i)
+      if (n < 0) right = false
+      jumpSession(n)
+      if (!secondary && !centerBots.manager && !remote.manager) render()
+    }
+  })
   let returnToDesk = false
   const workspace = createProjectTree({
     main,
@@ -1116,12 +1202,12 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     },
     nativeAvatar,
     handoff() {
-      if (secondary || centerBots.manager) data.pendingHandoff = true
+      if (secondary || centerBots.manager || remote.manager) data.pendingHandoff = true
       else centerBots.startHandoff()
     },
-    running: (n) => centerBots.isRunning(n),
+    running: (n) => n != null && running(n),
     persona: (n) => centerBots.persona(n),
-    stop: (n) => centerBots.stop(n),
+    stop: stopTask,
     clear() {
       dismissModel()
       pop = ''
@@ -1131,7 +1217,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     },
     panel(k) {
       tabTo(k)
-      returnToDesk = secondary || centerBots.manager
+      returnToDesk = secondary || centerBots.manager || remote.manager
       main.classList.remove('show-content')
       main.classList.add('show-panel')
     },
@@ -1146,7 +1232,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         main.classList.remove('show-panel')
         main.classList.add('show-content')
       }
-      returnToDesk = secondary || centerBots.manager
+      returnToDesk = secondary || centerBots.manager || remote.manager
     },
     leave() {
       if (!returnToDesk) return false
@@ -1163,6 +1249,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         centerBots.invites.rows(n, index, text)
       ),
     send(n, text) {
+      if (remote.paused()) return toast('连接恢复后可发送')
       const recipient = centerBots.invites.recipient(n) || centerBots.assigned(n)
       if (recipient?.disabled || recipient?.fault || recipient?.removed)
         return toast('请先切换到可用的 Bot')
@@ -1242,7 +1329,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       if (n < 0) right = false
       main.classList.remove('show-panel')
       main.classList.add('show-content')
-      if (secondary || centerBots.manager) go('workbench')
+      if (secondary || centerBots.manager || remote.manager) go('workbench')
     },
     suggest(text) {
       const previous = drafts[key()] || ''
@@ -1274,10 +1361,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       const b = e.target.closest('[data-go]')
       if (!b) return
       const t = Number(b.dataset.go)
-      if (t === 1 && b.closest('.devices') && b.classList.contains('task'))
-        data.resume = { session: 0 }
       if (t === 6 || t === 7) data.destination = t === 6 ? 1 : 2
-      if (t === 1 && b.closest('.devices')) data.destination = 0
       save()
     })
   } else {

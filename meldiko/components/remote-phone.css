@@ -1,0 +1,507 @@
+.rx-duet #mock {
+  box-sizing: border-box;
+  --side-gap: 26px;
+  --phone-space: 450px;
+  --row-top: 65px;
+  --row-foot: 31px;
+  --ls: 222px;
+  --rs: 320px;
+  --pad: 32px;
+  --desk-nav: 222px;
+  --right-width: 320px;
+  --desk-inset: var(--row-top) var(--phone-space) var(--row-foot) var(--side-gap);
+  padding: var(--desk-inset);
+  background: color-mix(in srgb, var(--rail) 94%, var(--fg));
+}
+.rx-duet #mock::before {
+  position: absolute;
+  content: '';
+  inset: var(--desk-inset);
+  background: var(--bg);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--elev);
+  z-index: -1;
+}
+.rx-duet #mock :is(.desk-rail, .middle, .panel, .ba-center) {
+  background: var(--bg);
+}
+.rx-duet #mock .desk-rail {
+  border-radius: var(--panel-radius) 0 0 var(--panel-radius);
+  background: var(--rail);
+}
+.rx-duet #mock :is(.middle, .ba-center, .panel) {
+  border-radius: 0 var(--panel-radius) var(--panel-radius) 0;
+}
+.rx-duet #mock .panel {
+  background: var(--panel);
+}
+.rx-duet #mock:is(.noleft, .wide) :is(.middle, .panel, .ba-center) {
+  border-radius: var(--panel-radius);
+}
+.rx-duet #mock .traffic {
+  width: auto;
+  right: var(--phone-space);
+  top: var(--row-top);
+  left: var(--side-gap);
+}
+.rx-duet #mock > .ba-shade,
+.rx-duet #mock > .ws-shade,
+.rx-duet #mock > .pi-shade {
+  inset: var(--desk-inset);
+  border-radius: var(--panel-radius);
+}
+.rx-duet #mock .rx-dialog {
+  width: 410px;
+}
+.rx-duet #mock .rx-devices .ba-wrap {
+  padding: 10px 32px;
+}
+.rx-duet #mock .rx-devices .ba-sub {
+  margin-top: 13px;
+}
+.rx-duet #mock .rx-duet-bar {
+  position: absolute;
+  top: 19px;
+  left: var(--side-gap);
+  right: var(--phone-space);
+  height: 30px;
+  color: var(--mut);
+  font-size: var(--small);
+}
+.rx-duet #mock .rx-duet-bar b {
+  color: var(--fg);
+  font-size: var(--label);
+}
+.rx-duet #mock .rx-phone-bar {
+  left: auto;
+  right: 30px;
+  width: 390px;
+  padding: 0 10px;
+}
+.rx-duet #mock .rx-phone {
+  --bg: var(--paper);
+  --fg: var(--ink);
+  --mut: var(--secondary);
+  --sub: var(--text);
+  --hair: var(--line);
+  --shade: var(--control);
+  --sel: var(--active);
+  --blue: var(--focus);
+  --green: var(--accent);
+  --orange: var(--warning);
+  --red: var(--error);
+  --pad: 16px;
+  position: absolute;
+  right: 30px;
+  top: var(--row-top);
+  width: 390px;
+  height: 844px;
+  border-radius: 42px;
+  box-shadow:
+    var(--elev),
+    0 0 0 5px var(--tone-414141);
+  background: var(--bg);
+  color: var(--fg);
+  color-scheme: light;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  font-size: var(--body);
+}
+#mock .rx-phone img.gpt {
+  filter: none;
+}
+#mock .rx-phone .rx-status {
+  height: 48px;
+  padding: 0 28px 0 34px;
+  font-weight: 650;
+  flex: none;
+}
+#mock .rx-status i {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 117px;
+  height: 30px;
+  top: 10px;
+  background: var(--ink);
+  border-radius: 20px;
+}
+#mock .rx-home {
+  width: 124px;
+  border-radius: 3px;
+  height: 5px;
+  background: var(--ink);
+  margin: 9px auto;
+  flex: none;
+}
+#mock .rx-phone-title {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  padding: 4px 12px 10px;
+  border-bottom: 1px solid var(--hair);
+}
+#mock .rx-phone-title > div {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  min-width: 0;
+}
+#mock .rx-phone-title b {
+  font-size: var(--section);
+  max-width: 100%;
+  font-weight: 600;
+}
+#mock .rx-phone .ib {
+  width: 40px;
+  height: 40px;
+  position: relative;
+}
+#mock .rx-phone .ib .pin {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+#mock .rx-phone .rx-host-pill {
+  font-size: var(--small);
+  color: var(--mut);
+  gap: 5px;
+  padding: 2px 10px;
+}
+#mock .rx-feed,
+#mock .rx-p-list {
+  flex: 1;
+  overflow: auto;
+  padding: 15px 19px;
+  line-height: 1.63;
+  scrollbar-width: none;
+}
+#mock .rx-feed {
+  user-select: text;
+}
+#mock .rx-label {
+  color: var(--mut);
+  font-size: var(--small);
+  justify-content: center;
+  margin-bottom: 15px;
+}
+#mock .rx-bubble {
+  padding: 9px 13px;
+  max-width: 86%;
+  margin: 15px 0 14px auto;
+  width: fit-content;
+  border-radius: 17px 17px 4px 17px;
+  background: var(--shade);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#mock .rx-sender {
+  margin: 8px 0;
+  font-size: var(--label);
+}
+#mock .rx-sender small,
+#mock .rx-item small {
+  color: var(--mut);
+  font-size: var(--small);
+}
+#mock .rx-p-link {
+  width: 100%;
+  justify-content: start;
+  padding: 3px 0;
+  color: var(--mut);
+  font-size: var(--small);
+}
+#mock .rx-feed > p {
+  margin: 7px 0;
+}
+#mock .rx-phone .rx-preview {
+  display: block;
+  overflow: hidden;
+  border-radius: 10px;
+  width: 100%;
+  margin: 10px 0 5px;
+}
+#mock .rx-photo {
+  height: 145px;
+  position: relative;
+  overflow: hidden;
+  color: var(--paper);
+  text-align: left;
+  isolation: isolate;
+}
+#mock .rx-photo img,
+#mock .rx-photo::after {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  object-position: 50% 65%;
+  z-index: -2;
+}
+#mock .rx-photo::after {
+  background: linear-gradient(
+    35deg,
+    color-mix(in srgb, var(--ink) 65%, transparent),
+    transparent 64%
+  );
+  z-index: -1;
+}
+#mock .rx-photo span {
+  position: absolute;
+  bottom: 14px;
+  left: 18px;
+  display: grid;
+  gap: 2px;
+}
+#mock .rx-photo small {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: inherit;
+}
+#mock .rx-photo b {
+  font:
+    36px/1.04 Georgia,
+    serif;
+  letter-spacing: -1.5px;
+}
+#mock .rx-photo .ico {
+  position: absolute;
+  right: 13px;
+  top: 13px;
+}
+#mock .rx-compose {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 9px 16px 4px;
+  padding: 8px 8px 8px 16px;
+  background: var(--shade);
+  border-radius: 25px;
+}
+#mock .rx-compose textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  font: inherit;
+  line-height: 1.6;
+  field-sizing: content;
+  max-height: 96px;
+}
+#mock .rx-compose .rx-go {
+  border-radius: 50%;
+  background: var(--ink);
+  width: 34px;
+  height: 34px;
+  color: var(--paper);
+}
+#mock .rx-p-meta {
+  margin: 0 26px 1px;
+  height: 29px;
+  font-size: var(--small);
+  color: var(--mut);
+}
+#mock .rx-p-meta .ba-link {
+  color: var(--fg);
+  gap: 5px;
+}
+#mock .rx-p-meta .ico[width='10'] {
+  fill: currentColor;
+}
+#mock .rx-phone .rx-return {
+  height: 44px;
+  background: var(--shade);
+  border-radius: 22px;
+  margin: 10px 18px;
+}
+#mock .rx-phone .rx-allow button {
+  height: 40px;
+}
+#mock .rx-p-list h3 {
+  font-size: var(--small);
+  color: var(--mut);
+  margin: 19px 7px 7px;
+  font-weight: 500;
+}
+#mock .rx-p-list .rx-trail {
+  margin: 6px 8px 8px;
+  font-size: var(--label);
+}
+#mock .rx-phone .rx-item {
+  width: 100%;
+  padding: 11px 12px;
+  gap: 10px;
+  text-align: left;
+  justify-content: start;
+  border-radius: 11px;
+}
+#mock .rx-p-list .rx-item:has(img) {
+  background: color-mix(in srgb, var(--orange) 8%, transparent);
+}
+#mock .rx-phone .rx-item img {
+  border-radius: 7px;
+}
+#mock .rx-backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+  display: flex;
+  align-items: end;
+}
+#mock .rx-sheet {
+  width: 100%;
+  max-height: 84%;
+  overflow: auto;
+  padding: 15px 14px 36px;
+  border-radius: 24px 24px 0 0;
+  background: var(--bg);
+  animation: rx-slide-up 0.21s ease-out;
+}
+#mock .rx-sheet::before {
+  content: '';
+  height: 4px;
+  width: 38px;
+  background: var(--hair);
+  border-radius: 3px;
+  display: block;
+  margin: -5px auto 8px;
+}
+#mock .rx-sheet > .fl:first-child {
+  padding-left: 10px;
+  margin-bottom: 9px;
+  font-size: var(--section);
+}
+#mock .rx-sheet .rx-photo {
+  height: 400px;
+  border-radius: 12px;
+  margin-bottom: 7px;
+}
+#mock .rx-sheet .rx-photo img {
+  object-position: 71% 66%;
+}
+#mock .rx-sheet .rx-photo svg {
+  display: none;
+}
+#mock .rx-sheet p {
+  font-size: var(--small);
+  color: var(--mut);
+}
+#mock .rx-phone:has(.rx-backdrop) .rx-home {
+  position: relative;
+}
+#mock .rx-event {
+  padding: 10px;
+  border-bottom: 1px solid var(--hair);
+  font-size: var(--label);
+}
+#mock .rx-event code {
+  display: block;
+  color: var(--mut);
+  white-space: pre-wrap;
+  font: 11px/1.6 var(--mono);
+  margin-top: 6px;
+}
+#mock .rx-enroll {
+  flex: 1;
+  padding: 129px 24px 0;
+}
+#mock .rx-enroll > .fl {
+  gap: 18px;
+  justify-content: center;
+}
+#mock .rx-enroll h2 {
+  font-size: 21px;
+  font-weight: 580;
+  margin-top: 24px;
+  text-align: center;
+}
+#mock .rx-enroll p {
+  color: var(--mut);
+  font-size: var(--label);
+  text-align: center;
+  margin: 9px 0 30px;
+}
+#mock .rx-enroll .rx-digits {
+  margin: 0 auto 24px;
+}
+#mock .rx-digits:focus-within b:empty:not(b:empty + b) {
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+#mock .rx-digits input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+#mock .rx-enroll .contrast {
+  width: 100%;
+  height: 46px;
+  font-size: var(--body);
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: 24px;
+}
+#mock .rx-enroll .ba-link {
+  display: flex;
+  margin: 8px auto;
+  min-height: 36px;
+}
+#mock .rx-enroll .red {
+  display: block;
+  text-align: center;
+  margin: -14px 0 14px;
+}
+@keyframes rx-slide-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0.55;
+  }
+}
+
+#mock .rx-continue {
+  margin: 10px 13px 0;
+  padding: 8px 10px;
+  justify-content: start;
+  gap: 8px;
+  font-size: var(--small);
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 9%, transparent);
+  border-radius: 9px;
+  flex: none;
+}
+#mock .rx-continue .stack small {
+  color: var(--sub);
+  font-size: 11px;
+  max-width: 128px;
+}
+#mock .rx-continue:hover {
+  background: color-mix(in srgb, var(--blue) 15%, transparent);
+}
+#mock .rx-phone .rx-item:has(.stack) {
+  padding-block: 8px;
+}
+#mock .rx-phone .rx-item .stack b {
+  font-size: var(--label);
+}
+#mock .rx-p-list .rx-item:has(.ba-face img) {
+  background: none;
+}
+#mock .rx-p-list .rx-item.sel {
+  background: var(--control);
+}
+#mock .rx-phone .rx-p-list h3 {
+  margin-top: 13px;
+}
+#mock .rx-phone .rx-p-list .rx-item {
+  padding-block: 9px;
+}
+#mock .rx-phone .rx-p-list {
+  padding: 10px 14px;
+}

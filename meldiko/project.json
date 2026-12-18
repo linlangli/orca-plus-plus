@@ -38,7 +38,7 @@
         {
           "id": "hosts",
           "name": "主机切换",
-          "pages": ["host-switch", "local-mac", "remote-studio"]
+          "pages": ["host-switch", "local-mac", "remote-studio", "remote-offline"]
         },
         {
           "id": "model-routing",
@@ -135,8 +135,13 @@
         },
         {
           "id": "connections",
-          "name": "配对与远程会话",
-          "pages": ["pair-device", "resume-remote", "mobile"]
+          "name": "主机详情与配对",
+          "pages": ["resume-remote", "pair-device", "pair-confirm"]
+        },
+        {
+          "id": "mobile-remote",
+          "name": "手机远程控制",
+          "pages": ["mobile", "mobile-projects", "mobile-hosts", "mobile-relay", "mobile-approval"]
         }
       ]
     },
@@ -470,21 +475,21 @@
     },
     {
       "id": "pair-device",
-      "name": "设备 · 配对新设备",
+      "name": "配对 · 手机输入配对码",
       "number": 37,
       "kind": "html",
       "src": "pages/collaboration/pair-device.html"
     },
     {
       "id": "resume-remote",
-      "name": "设备 · 接续远程工作",
+      "name": "连接 · 主机与任务",
       "number": 38,
       "kind": "html",
       "src": "pages/collaboration/resume-remote.html"
     },
     {
       "id": "mobile",
-      "name": "手机 · 切换、会话与审批",
+      "name": "手机 · 双端接续工作",
       "number": 39,
       "kind": "html",
       "src": "pages/collaboration/mobile.html"
@@ -901,6 +906,48 @@
       "number": 107,
       "kind": "html",
       "src": "pages/collaboration/bot-chat-memory-forget.html"
+    },
+    {
+      "id": "remote-offline",
+      "name": "远程主机 · 断线与恢复",
+      "number": 108,
+      "kind": "html",
+      "src": "pages/workspace/remote-offline.html"
+    },
+    {
+      "id": "pair-confirm",
+      "name": "配对 · 电脑端授权",
+      "number": 109,
+      "kind": "html",
+      "src": "pages/collaboration/pair-confirm.html"
+    },
+    {
+      "id": "mobile-projects",
+      "name": "手机 · 项目与会话",
+      "number": 110,
+      "kind": "html",
+      "src": "pages/collaboration/mobile-projects.html"
+    },
+    {
+      "id": "mobile-hosts",
+      "name": "手机 · 切换执行主机",
+      "number": 111,
+      "kind": "html",
+      "src": "pages/collaboration/mobile-hosts.html"
+    },
+    {
+      "id": "mobile-approval",
+      "name": "手机 · 双端同步审批",
+      "number": 112,
+      "kind": "html",
+      "src": "pages/collaboration/mobile-approval.html"
+    },
+    {
+      "id": "mobile-relay",
+      "name": "手机 · 电脑接续手机会话",
+      "number": 113,
+      "kind": "html",
+      "src": "pages/collaboration/mobile-relay.html"
     }
   ],
   "flows": "flows.json",

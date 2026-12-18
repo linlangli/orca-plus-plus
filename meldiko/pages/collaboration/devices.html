@@ -5,276 +5,37 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>连接配置 · Nexus</title>
     <link rel="stylesheet" href="../../tokens/theme.css" />
-    <link rel="stylesheet" href="../../components/settings.css" />
     <script defer src="../../components/activity.js"></script>
-    <script defer src="../../components/settings.js"></script>
-    <script defer src="../../components/environment.js"></script>
     <link rel="stylesheet" href="../../components/desk.css" />
     <script defer src="../../components/desk.js"></script>
-    <link rel="stylesheet" href="../../components/desk-pages.css" />
-    <script defer src="../../components/desk-pages.js"></script>
   </head>
   <body>
-    <main
-      data-page="devices"
-      data-number="36"
-      data-current="devices"
-      class="settings dashboard landing"
-      data-theme="dark"
-    >
+    <main data-page="devices" data-number="36" class="desk-stage">
+      <template data-component="desk-journal"></template>
       <div id="mock"></div>
       <template data-component="desk-links"></template>
       <template data-component="desk-assets"></template>
-
-      <section class="workspace">
-        <template data-component="desk-bar"></template>
-        <template data-component="device-heading"></template>
-        <template data-component="device-metrics"></template>
-        <div class="split devices">
-          <template data-component="device-list"></template>
-          <aside class="inspector">
-            <div class="identity">
-              <span class="duo"
-                ><i class="glyph blue"
-                  ><svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.65"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect width="20" height="14" x="2" y="3" rx="2"></rect>
-                    <line x1="8" x2="16" y1="21" y2="21"></line>
-                    <line x1="12" x2="12" y1="17" y2="21"></line></svg></i
-                ><span class="stack"><b>Mac mini</b><small>远程主机 · macOS</small></span></span
-              ><span class="dot green">正在使用</span>
-            </div>
-            <div class="wire">
-              <div>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="29"
-                  height="29"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"
-                  ></path>
-                  <path d="M20.054 15.987H3.946"></path></svg
-                ><b>MacBook Pro</b><small>当前控制端</small>
-              </div>
-              <div class="cable">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path>
-                  <path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path>
-                  <path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path>
-                  <path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path>
-                  <circle cx="12" cy="12" r="2"></circle></svg
-                ><i></i>12 ms
-              </div>
-              <div>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="29"
-                  height="29"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect width="20" height="14" x="2" y="3" rx="2"></rect>
-                  <line x1="8" x2="16" y1="21" y2="21"></line>
-                  <line x1="12" x2="12" y1="17" y2="21"></line></svg
-                ><b>Mac mini</b><small>执行主机</small>
-              </div>
-            </div>
-            <div class="line">
-              <h2>进行中的任务<small>2</small></h2>
-            </div>
-            <button
-              type="button"
-              aria-label="冰岛摄影集首页"
-              class="item task"
-              data-action="open-workbench-510"
-              data-go="1"
-              form="journey"
-              data-pass="review"
-            >
-              <span class="duo"
-                ><img
-                  src="../../assets/illustrations/iris-9b7302.png"
-                  alt=""
-                  class="face"
-                  draggable="false"
-                /><span class="stack"
-                  ><b>冰岛摄影集首页</b><small>Pixel · Field Notes / web/portfolio</small></span
-                ></span
-              ><span class="dot blue">运行中</span>
-            </button>
-            <button
-              type="button"
-              aria-label="检查首页构建"
-              class="item task"
-              data-action="open-approve-task-511"
-              data-go="34"
-              form="journey"
-              data-pass="review"
-            >
-              <span class="duo"
-                ><img
-                  src="../../assets/illustrations/ember-6431d5.png"
-                  alt=""
-                  class="face"
-                  draggable="false"
-                /><span class="stack"
-                  ><b>检查首页构建</b><small>Forge · Field Notes / web/portfolio</small></span
-                ></span
-              ><span class="dot orange">等待审批</span>
-            </button>
-            <div class="line"><h2>已授权的控制端</h2></div>
-            <button
-              type="button"
-              aria-label="MacBook Pro"
-              class="item"
-              data-action="open-local-mac-521"
-              data-go="6"
-              form="journey"
-              data-pass="review"
-            >
-              <span class="duo"
-                ><svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"
-                  ></path>
-                  <path d="M20.054 15.987H3.946"></path></svg
-                ><span class="stack"><b>MacBook Pro</b><small>当前设备</small></span></span
-              ><span class="trail"
-                >切回本机<svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m9 18 6-6-6-6"></path></svg
-              ></span>
-            </button>
-            <button
-              type="button"
-              aria-label="预览移动控制端"
-              class="item"
-              data-action="open-mobile-522"
-              data-go="39"
-              form="journey"
-              data-pass="review"
-            >
-              <span class="duo"
-                ><svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect>
-                  <path d="M12 18h.01"></path></svg
-                ><span class="stack"
-                  ><b>Linlang 的 iPhone</b><small>已允许远程控制</small></span
-                ></span
-              ><span class="trail"
-                >预览<svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m9 18 6-6-6-6"></path></svg
-              ></span>
-            </button>
-            <div class="foot">
-              <button
-                type="button"
-                aria-label="进入工作台"
-                class="btn main"
-                data-action="open-workbench-523"
-                data-go="1"
-                form="journey"
-                data-pass="review"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M7 7h10v10"></path>
-                  <path d="M7 17 17 7"></path></svg
-                >进入工作台
-              </button>
-            </div>
-          </aside>
-        </div>
-      </section>
       <template data-component="review-state"></template>
-      <div hidden></div>
+      <button
+        hidden
+        type="button"
+        form="journey"
+        data-action="remote-pair-device"
+        data-remote="pair-device"
+        data-pass="review"
+      >
+        配对设备
+      </button>
+      <button
+        hidden
+        type="button"
+        form="journey"
+        data-action="remote-mobile"
+        data-remote="mobile"
+        data-pass="review"
+      >
+        在手机上继续
+      </button>
     </main>
   </body>
 </html>

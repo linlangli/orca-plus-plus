@@ -3,205 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>设备 · 配对新设备 · Nexus</title>
+    <title>配对 · 手机输入配对码 · Nexus</title>
     <link rel="stylesheet" href="../../tokens/theme.css" />
-    <link rel="stylesheet" href="../../components/settings.css" />
     <script defer src="../../components/activity.js"></script>
-    <script defer src="../../components/settings.js"></script>
-    <script defer src="../../components/environment.js"></script>
     <link rel="stylesheet" href="../../components/desk.css" />
     <script defer src="../../components/desk.js"></script>
-    <link rel="stylesheet" href="../../components/desk-pages.css" />
-    <script defer src="../../components/desk-pages.js"></script>
   </head>
   <body>
-    <main
-      data-page="pair-device"
-      data-number="37"
-      data-current="devices"
-      class="settings dashboard"
-      data-theme="dark"
-    >
+    <main data-page="pair-device" data-number="37" class="desk-stage">
+      <template data-component="desk-journal"></template>
       <div id="mock"></div>
       <template data-component="desk-links"></template>
       <template data-component="desk-assets"></template>
-
-      <section class="workspace">
-        <template data-component="desk-bar"></template>
-        <template data-component="device-heading"></template>
-        <template data-component="device-metrics"></template>
-        <div class="split devices">
-          <template data-component="device-list"></template>
-          <aside class="inspector">
-            <div class="line first inset">
-              <h2>
-                <button
-                  type="button"
-                  aria-label="返回连接"
-                  class="backhead"
-                  data-action="open-devices-536"
-                  data-go="36"
-                  form="journey"
-                  data-pass="review"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.65"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m12 19-7-7 7-7"></path>
-                    <path d="M19 12H5"></path></svg
-                  >配对设备
-                </button>
-              </h2>
-            </div>
-            <p class="desc">在新电脑或手机上打开 Nexus，选择「输入配对码」。</p>
-            <div class="item">
-              <span class="duo"
-                ><svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect width="20" height="14" x="2" y="3" rx="2"></rect>
-                  <line x1="8" x2="16" y1="21" y2="21"></line>
-                  <line x1="12" x2="12" y1="17" y2="21"></line></svg
-                ><span class="stack"><b>当前主机</b></span></span
-              >Mac mini
-            </div>
-            <div class="line">
-              <h2>配对码</h2>
-              <button
-                type="button"
-                aria-label="刷新配对码"
-                class="tiny"
-                data-cmd="refresh"
-                title="刷新配对码"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
-                  <path d="M21 3v5h-5"></path>
-                  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
-                  <path d="M8 16H3v5"></path>
-                </svg>
-              </button>
-            </div>
-            <div class="code">
-              <span class="">6</span><span class="">2</span><span class="">8</span
-              ><span class="">1</span><span class="">9</span><span class="">4</span>
-            </div>
-            <p class="note">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.65"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="10"></circle>
-                <path d="M12 6v6l4 2"></path></svg
-              ><span>示例配对码 · 5 分钟内有效</span>
-            </p>
-            <div class="line"><h2>连接偏好</h2></div>
-            <div class="item">
-              <span class="duo"
-                ><svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
-                  ></path>
-                  <path d="m9 12 2 2 4-4"></path></svg
-                ><span class="stack"><b>新设备需在本机确认</b></span></span
-              >
-              <button
-                type="button"
-                aria-label="配对确认"
-                class="switch"
-                data-cmd="toggle"
-                role="switch"
-                data-key="配对确认"
-                data-initial="true"
-                aria-checked="true"
-              >
-                <i></i>
-              </button>
-            </div>
-            <ol class="steps">
-              <li>在新设备输入上方的六位配对码。</li>
-              <li>核对设备名称和请求的控制权限。</li>
-              <li>确认后可在主机列表中切换设备。</li>
-            </ol>
-            <div class="foot">
-              <button
-                type="button"
-                aria-label="完成"
-                class="btn main"
-                data-action="open-devices-537"
-                data-go="36"
-                form="journey"
-                data-pass="review"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M20 6 9 17l-5-5"></path></svg
-                >完成
-              </button>
-            </div>
-          </aside>
-        </div>
-      </section>
       <template data-component="review-state"></template>
-      <div hidden></div>
+      <button
+        hidden
+        type="button"
+        form="journey"
+        data-action="remote-mobile"
+        data-remote="mobile"
+        data-pass="review"
+      >
+        在手机上继续
+      </button>
     </main>
   </body>
 </html>

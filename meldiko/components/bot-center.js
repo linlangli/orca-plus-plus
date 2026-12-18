@@ -366,7 +366,7 @@ function createBotCenter(api) {
       result.unshift({
         n: -2,
         title: '检查首页构建',
-        place: 'Bot 聊天 · 待审批',
+        place: data.approval ? 'Bot 聊天 · ' + data.approval : 'Bot 聊天 · 待审批',
         waiting: !data.approval
       })
     for (const id of b.threads) {
@@ -1756,6 +1756,7 @@ function createBotCenter(api) {
   return {
     manager,
     center,
+    avatar,
     rail,
     composerInfo,
     receipt,
