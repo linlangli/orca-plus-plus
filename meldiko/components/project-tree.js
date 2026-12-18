@@ -253,7 +253,11 @@ function createProjectTree(api) {
     const sent = api.sent(v.n)
     const records = api.seedMessages(v.n)
     if (v.sources) for (const s of v.sources) records.push(['来源', s.title], ...s.records)
-    for (const text of sent) records.push(['你', text])
+    records.push(...sent)
+    const dialogue = sent
+      .filter(([by]) => by !== '工具')
+      .map(([, text]) => text)
+      .join(' ')
     let summary =
       v.sources?.map((s) => s.summary).join(' ') ||
       records
@@ -263,12 +267,11 @@ function createProjectTree(api) {
     if (v.id === 's0' && !api.host)
       summary =
         '封面保留右下角的小屋，标题放左下。构建已通过，手机端还要检查遮挡。' +
-        (sent.length ? ' ' + sent.join(' ') : '')
+        (sent.length ? ' ' + dialogue : '')
     if (v.id === 's1' && !api.host)
       summary =
-        '优先加载冰岛南岸封面，延迟加载相册中的其余照片。' +
-        (sent.length ? ' ' + sent.join(' ') : '')
-    if (v.sources && sent.length) summary += ' ' + sent.join(' ')
+        '优先加载冰岛南岸封面，延迟加载相册中的其余照片。' + (sent.length ? ' ' + dialogue : '')
+    if (v.sources && sent.length) summary += ' ' + dialogue
     if (summary.length > 148) summary = summary.slice(0, 147) + '…'
     const files = [
       ...new Set([
@@ -368,7 +371,7 @@ function createProjectTree(api) {
       <div class="fl ws-side-head">${trail(parent(v))}${fill}${micro('swap ' + v.id, 'ArrowRightLeft', '在主窗口打开')}</div>
       <div class="ws-side-feed" data-scroll="side-${api.host}-${v.id}">
         ${v.sources ? mergedContent(v) : ''}
-        ${(v.sources ? api.sent(v.n).map((t) => ['你', t]) : s.records).map(([by, text]) => (by === '你' ? `<div class="question">${esc(text)}</div>` : by === '工具' ? `<details class="ws-side-tool"><summary>${ic('Terminal', 12)}${esc(text.split('\n')[0])}</summary><pre>${esc(text)}</pre></details>` : `<div class="author fl">${api.nativeAvatar()}<b>${esc(by)}</b></div><p>${esc(text)}</p>`)).join('')}
+        ${(v.sources ? api.sent(v.n) : s.records).map(([by, text]) => (by === '你' ? `<div class="question">${esc(text)}</div>` : by === '工具' ? `<details class="ws-side-tool"><summary>${ic('Terminal', 12)}${esc(text.split('\n')[0])}</summary><pre>${esc(text)}</pre></details>` : `<div class="author fl">${api.nativeAvatar()}<b>${esc(by)}</b></div><p>${esc(text)}</p>`)).join('')}
         ${s.records.length ? '' : fresh(v)}
       </div>
       <div class="ws-reply fl"><textarea id="ws-reply" aria-label="右侧会话草稿" placeholder="给 ${esc(api.persona(v.n))} 发消息" rows="2">${esc(api.draft(v.n))}</textarea>${command('reply ' + v.id, ic('ArrowUp', 15), 'send', '发送到右侧会话')}</div>
@@ -820,6 +823,7 @@ function createProjectTree(api) {
           return
         }
         const b = e.target.closest('[data-ws]')
+        if (!b?.dataset.ws.startsWith('pick ')) lastClick = null
         if (b) {
           e.preventDefault()
           e.stopImmediatePropagation()

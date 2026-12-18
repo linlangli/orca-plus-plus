@@ -17,6 +17,8 @@
           "name": "会话与布局",
           "pages": [
             "workbench",
+            "bot-context",
+            "context-low",
             "workspace-menu",
             "execution-trace",
             "execution-log",
@@ -76,6 +78,17 @@
       "name": "Bot 与远程控制",
       "groups": [
         {
+          "id": "direct-bot",
+          "name": "Bot 独立聊天",
+          "pages": [
+            "bot-chat",
+            "bot-chat-new",
+            "bot-chat-history",
+            "bot-chat-memory",
+            "bot-chat-save"
+          ]
+        },
+        {
           "id": "assistants",
           "name": "Bots",
           "pages": [
@@ -92,19 +105,26 @@
         {
           "id": "memory",
           "name": "记忆与上下文",
-          "pages": ["bot-memory", "project-memory", "bot-context", "bot-remember", "bot-history"]
+          "pages": ["bot-memory", "project-memory", "bot-remember", "bot-history"]
         },
         {
           "id": "participation",
-          "name": "独立聊天与项目协作",
+          "name": "项目会话 · 邀请 Bot",
           "pages": [
-            "bot-chat",
             "bot-picker",
             "bot-participating",
-            "bot-transfer",
-            "bot-handoff",
-            "bot-inbox"
+            "bot-invite-scope",
+            "bot-invite-running",
+            "bot-invite-trace",
+            "bot-invite-result",
+            "bot-invite-reply",
+            "bot-invite-applied"
           ]
+        },
+        {
+          "id": "handoff",
+          "name": "交给 Bot 处理",
+          "pages": ["bot-transfer", "bot-handoff", "bot-inbox"]
         },
         {
           "id": "approval",
@@ -735,7 +755,7 @@
     },
     {
       "id": "bot-context",
-      "name": "本轮上下文",
+      "name": "上下文余量",
       "number": 87,
       "kind": "html",
       "src": "pages/collaboration/bot-context.html"
@@ -756,7 +776,7 @@
     },
     {
       "id": "bot-picker",
-      "name": "邀请 Bot 参与",
+      "name": "@ 邀请 Bot",
       "number": 90,
       "kind": "html",
       "src": "pages/collaboration/bot-picker.html"
@@ -770,7 +790,7 @@
     },
     {
       "id": "bot-participating",
-      "name": "项目会话 · Bot 参与中",
+      "name": "单次邀请 · 发送前",
       "number": 92,
       "kind": "html",
       "src": "pages/collaboration/bot-participating.html"
@@ -795,6 +815,83 @@
       "number": 95,
       "kind": "html",
       "src": "pages/collaboration/bot-chat.html"
+    },
+    {
+      "id": "bot-chat-new",
+      "name": "新对话",
+      "number": 96,
+      "kind": "html",
+      "src": "pages/collaboration/bot-chat-new.html"
+    },
+    {
+      "id": "bot-chat-history",
+      "name": "聊天历史",
+      "number": 97,
+      "kind": "html",
+      "src": "pages/collaboration/bot-chat-history.html"
+    },
+    {
+      "id": "bot-chat-memory",
+      "name": "查看与纠正偏好",
+      "number": 98,
+      "kind": "html",
+      "src": "pages/collaboration/bot-chat-memory.html"
+    },
+    {
+      "id": "bot-chat-save",
+      "name": "已记住偏好 · 撤销",
+      "number": 99,
+      "kind": "html",
+      "src": "pages/collaboration/bot-chat-save.html"
+    },
+    {
+      "id": "bot-invite-scope",
+      "name": "本次共享内容",
+      "number": 100,
+      "kind": "html",
+      "src": "pages/collaboration/bot-invite-scope.html"
+    },
+    {
+      "id": "bot-invite-running",
+      "name": "后台协作 · 并行检查",
+      "number": 101,
+      "kind": "html",
+      "src": "pages/collaboration/bot-invite-running.html"
+    },
+    {
+      "id": "bot-invite-trace",
+      "name": "展开工具调用",
+      "number": 102,
+      "kind": "html",
+      "src": "pages/collaboration/bot-invite-trace.html"
+    },
+    {
+      "id": "bot-invite-result",
+      "name": "Pixel 的对比建议",
+      "number": 103,
+      "kind": "html",
+      "src": "pages/collaboration/bot-invite-result.html"
+    },
+    {
+      "id": "bot-invite-reply",
+      "name": "引用结果 · 追问",
+      "number": 104,
+      "kind": "html",
+      "src": "pages/collaboration/bot-invite-reply.html"
+    },
+    {
+      "id": "bot-invite-applied",
+      "name": "交给 Codex 调整",
+      "number": 105,
+      "kind": "html",
+      "src": "pages/collaboration/bot-invite-applied.html"
+    },
+    {
+      "id": "context-low",
+      "name": "上下文紧张 · 自动整理",
+      "number": 106,
+      "kind": "html",
+      "src": "pages/collaboration/context-low.html"
     }
   ],
   "flows": "flows.json",

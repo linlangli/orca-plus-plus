@@ -1,0 +1,381 @@
+#mock .ba-pop.pi-picker,
+#mock .ba-pop.pi-scope {
+  width: min(376px, calc(100% - 20px));
+  padding: 6px;
+  max-height: calc(100% - 210px);
+  overflow: auto;
+}
+#mock .pi-query,
+#mock .pi-title,
+#mock .pi-foot {
+  height: 36px;
+  padding: 0 10px;
+  color: var(--mut);
+  font-size: 12px;
+}
+#mock .pi-query small,
+#mock .pi-options small,
+#mock .pi-route small {
+  font-size: 11.5px;
+}
+#mock .pi-query:has(input) .fill {
+  display: none;
+}
+#mock .pi-query input {
+  flex: 1 1 auto;
+  width: 0;
+  color: var(--fg);
+  font-size: 13px;
+}
+#mock .pi-query input::placeholder {
+  color: var(--mut);
+}
+#mock .pi-options {
+  max-height: 246px;
+  overflow: auto;
+}
+#mock .pi-option {
+  height: 42px;
+  border-radius: 8px;
+  gap: 9px;
+}
+#mock .pi-option.sel {
+  background: color-mix(in srgb, var(--fg) 7%, var(--pop));
+}
+#mock .pi-option:hover {
+  background: color-mix(in srgb, var(--fg) 10%, var(--pop));
+}
+#mock .pi-role,
+#mock .pi-route {
+  font-size: 12px;
+  color: var(--mut);
+}
+#mock .pi-option kbd {
+  display: grid;
+  place-items: center;
+  height: 19px;
+  width: 22px;
+  border-radius: 5px;
+  background: var(--hair);
+  color: var(--sub);
+  font: 12px var(--mono);
+}
+#mock .pi-empty {
+  text-align: center;
+  padding: 18px;
+  color: var(--mut);
+}
+#mock .pi-title b,
+#mock .pi-query b {
+  color: var(--fg);
+  font-size: 13px;
+}
+#mock .pi-group {
+  font-size: 12.5px;
+  gap: 9px;
+  height: 37px;
+}
+#mock .pi-group small {
+  max-width: 49%;
+  font-size: 11.5px;
+}
+#mock .pi-toggle {
+  display: grid;
+  width: 15px;
+  height: 15px;
+  place-items: center;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--dim);
+}
+#mock .pi-group.selected .pi-toggle {
+  box-shadow: none;
+  background: var(--fg);
+  color: var(--bg);
+}
+#mock .pi-foot {
+  height: 29px;
+  font-size: 11.5px;
+}
+#mock .pi-address {
+  padding: 0 4px;
+  margin: -2px 0 10px;
+  font-size: 12px;
+  color: var(--mut);
+  gap: 10px;
+}
+#mock .pi-address .ba-joined {
+  flex: none;
+  max-width: 35%;
+}
+#mock .pi-address .pi-person {
+  padding: 0 0 0 5px;
+  gap: 5px;
+  min-width: 0;
+  height: 26px;
+}
+#mock .pi-address .ba-leave {
+  height: 24px;
+}
+#mock .pi-address .pi-model {
+  max-width: 52%;
+}
+#mock .pi-read {
+  font-size: 12px;
+  color: var(--mut);
+  gap: 5px;
+  flex: none;
+}
+#mock .pi-model-label {
+  color: var(--sub);
+  white-space: nowrap;
+}
+#mock .pi-address .pi-context {
+  padding: 4px 3px;
+  gap: 5px;
+}
+#mock .pi-address + textarea {
+  height: 46px;
+}
+#mock .send.pi-send {
+  background: var(--purple);
+}
+#mock .pi-response {
+  container-type: inline-size;
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+#mock .pi-by {
+  height: 26px;
+  gap: 8px;
+}
+#mock .pi-by b {
+  max-width: 35%;
+}
+#mock .pi-by small,
+#mock .pi-log small,
+#mock .pi-by .blue {
+  font-size: 11.5px;
+}
+#mock .pi-by .green + small {
+  margin-left: -4px;
+}
+#mock .pi-log {
+  gap: 5px;
+  color: var(--mut);
+  padding: 3px 0;
+}
+#mock .pi-fold {
+  flex: 1;
+  min-width: 0;
+  justify-content: start;
+  font-size: 12px;
+  height: 28px;
+  padding: 0 5px 0 3px;
+}
+#mock .pi-stop {
+  width: 24px;
+  height: 24px;
+}
+#mock .pi-stop:hover {
+  color: var(--red);
+}
+#mock .pi-stop svg {
+  fill: currentColor;
+}
+#mock .pi-steps {
+  margin: 2px 0 12px 10px;
+  padding-left: 17px;
+  border-left: 1px solid var(--hair);
+}
+#mock .pi-step {
+  font-size: 12px;
+  color: var(--sub);
+  margin: 6px 0 12px;
+}
+#mock .pi-step pre {
+  margin: 4px 0 0 22px;
+  color: var(--mut);
+  font: 11.5px/1.65 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#mock .pi-response p {
+  margin: 3px 0 12px;
+  line-height: 1.72;
+}
+#mock .pi-response.working .pi-fold {
+  color: var(--blue);
+}
+#mock .pi-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 12px;
+  max-width: 570px;
+}
+#mock .pi-crop {
+  display: block;
+  min-width: 0;
+  text-align: left;
+  container-type: inline-size;
+}
+#mock .pi-crop:hover {
+  background: transparent;
+}
+#mock .pi-shot {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 9px;
+  aspect-ratio: 2.05;
+  color: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+#mock .pi-crop.current .pi-shot {
+  outline: 1px solid var(--blue);
+  outline-offset: 2px;
+}
+#mock .pi-shot img,
+#mock .pi-shot::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 71% 84%;
+  z-index: -2;
+}
+#mock .pi-shot::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(transparent 22%, color-mix(in srgb, var(--ink) 43%, transparent));
+}
+#mock .pi-shot span {
+  position: absolute;
+  bottom: 12%;
+  left: 8%;
+  font:
+    400 19cqw/1.04 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.04em;
+}
+#mock .suggested .pi-shot span {
+  font-size: 15cqw;
+}
+#mock .pi-shot svg {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  opacity: 0.85;
+}
+#mock .pi-caption {
+  padding-top: 6px;
+  color: var(--mut);
+  font-size: 11.5px;
+}
+#mock .pi-caption > span:last-child {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+#mock .suggested .pi-caption {
+  color: var(--green);
+}
+#mock .pi-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#mock .pi-action {
+  height: 30px;
+  gap: 6px;
+  padding: 0 9px;
+  font-size: 12px;
+  color: var(--sub);
+  border-radius: 8px;
+}
+#mock .pi-primary {
+  background: var(--sel);
+  color: var(--fg);
+}
+#mock .pi-primary:hover {
+  background: color-mix(in srgb, var(--fg) 14%, var(--bg));
+}
+#mock .pi-action:disabled {
+  opacity: 1;
+  color: var(--mut);
+  cursor: default;
+  background: none;
+}
+#mock .pi-quote {
+  color: var(--mut);
+  font-size: 11.5px;
+  margin-bottom: 3px;
+  gap: 4px;
+}
+#mock .pi-viewport {
+  height: 39px;
+  border-bottom: 1px solid var(--hair);
+  padding: 0 13px;
+  color: var(--mut);
+  font-size: 11.5px;
+  flex: none;
+}
+#mock .pi-viewport .ba-seg button {
+  padding: 2px 9px;
+  font-size: 11.5px;
+}
+#mock .pi-viewport + .webview .site {
+  max-width: 320px;
+}
+#mock .pi-viewport + .webview .scene0 .herotext {
+  left: 8%;
+}
+#mock .pi-viewport + .webview .scene0 h2 {
+  font-size: 56px;
+}
+#mock .pi-viewport + .webview.pi-proposal .scene0 h2 {
+  font-size: 44px;
+}
+@container (max-width: 500px) {
+  #mock .pi-address .pi-model {
+    font-size: 11.5px;
+  }
+  #mock .pi-address {
+    gap: 6px;
+    padding: 0;
+  }
+  #mock .pi-compare {
+    gap: 8px;
+  }
+  #mock .pi-shot {
+    aspect-ratio: 1.55;
+  }
+}
+@container (max-width: 375px) {
+  #mock .pi-by .green + small,
+  #mock .pi-role {
+    display: none;
+  }
+  #mock .pi-address .pi-model {
+    display: none;
+  }
+  #mock .pi-address .ba-joined {
+    max-width: 52%;
+  }
+  #mock .pi-query small {
+    font-size: 11px;
+  }
+  #mock .pi-model-label span:first-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #mock .pi-response:not(.working) .pi-compare,
+  #mock .pi-address {
+    animation: appear 0.18s ease-out;
+  }
+  #mock .pi-viewport + .webview .scene0 h2 {
+    transition: font-size 0.2s ease-out;
+  }
+}

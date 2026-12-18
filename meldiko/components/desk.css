@@ -735,6 +735,12 @@ body {
   width: 30px;
   border-radius: 50%;
 }
+#mock .composeactions .send:hover {
+  background: color-mix(in srgb, var(--fg) 85%, var(--shade));
+}
+#mock .composeactions .send.pi-send:hover {
+  background: color-mix(in srgb, var(--purple) 85%, var(--shade));
+}
 #mock :is(.send svg[width='11']) {
   fill: currentColor;
 }
@@ -1764,4 +1770,110 @@ body {
 }
 #mock .usermenu .mi svg {
   opacity: 0.94;
+}
+#mock .context-meter {
+  position: static;
+  flex: none;
+  color: var(--mut);
+}
+#mock .context-meter > button {
+  padding: 0 5px;
+  font-size: 12px;
+  gap: 4px;
+}
+#mock .context-meter svg {
+  margin-right: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#mock .context-meter circle:first-child {
+  opacity: 0.22;
+}
+#mock .context-meter circle + circle {
+  stroke-linecap: round;
+  color: var(--sub);
+}
+#mock .context-meter.is-low :is(b, circle + circle) {
+  color: var(--orange);
+}
+#mock .context-meter > button b {
+  font-weight: 510;
+  color: var(--sub);
+}
+#mock .context-meter .context-hint {
+  display: none;
+  position: absolute;
+  z-index: 12;
+  bottom: calc(100% + 9px);
+  left: 12px;
+  width: 277px;
+  padding: 13px 15px;
+  background: var(--pop);
+  color: var(--fg);
+  border-radius: 12px;
+  font-size: 12.5px;
+  box-shadow: var(--elev);
+  user-select: text;
+}
+
+#mock .context-meter.pinned .context-hint,
+#mock .context-meter > button:focus-visible + .context-hint {
+  display: block;
+}
+@media (hover: hover) {
+  #mock .context-meter:hover .context-hint {
+    display: block;
+  }
+  #mock .context-meter:not(.pinned) .context-hint {
+    pointer-events: none;
+  }
+  #mock .context-meter:not(.pinned) .context-history {
+    display: none;
+  }
+  #mock .context-meter:not(.pinned):hover .context-hint {
+    animation: appear 0.14s 0.32s backwards;
+  }
+}
+#mock .context-hint .fl span {
+  color: var(--sub);
+  font-size: 12px;
+}
+#mock .context-hint small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+#mock .context-hint .context-history {
+  margin: 7px -4px -5px;
+  height: 24px;
+  font-size: 11.5px;
+  padding: 0 4px;
+  gap: 3px;
+  color: var(--mut);
+}
+#mock .context-history svg {
+  stroke-width: 1.75;
+}
+#mock .context-history:hover {
+  color: var(--fg);
+}
+@container (max-width:620px) {
+  #mock .context-meter > button span {
+    display: none;
+  }
+  #mock .context-meter > button {
+    padding: 0 3px;
+    gap: 3px;
+  }
+}
+@container (max-width:385px) {
+  #mock .context-meter .context-hint {
+    left: 6px;
+    max-width: calc(100cqw - 48px);
+  }
+  #mock .context-meter > button {
+    padding: 0 2px;
+  }
 }
