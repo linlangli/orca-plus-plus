@@ -17,11 +17,13 @@
 }) => {
   const { skills, servers } = catalog
   let policies = null
-  function sync() {
+  function sync(keepDraft = false) {
     if (i >= 45 && i <= 47) {
       let k = state.skill ?? 0,
         s = skills[k]
-      all('.skill').forEach((el, j) => el.classList.toggle('active', k === j && i !== 47))
+      all('.skill').forEach((el) =>
+        el.classList.toggle('active', k === +el.dataset.index && i !== 47)
+      )
       txt('#enabled', skills.filter((v, j) => getFlag(`skill-${j}`, j !== 4)).length)
       if (i !== 47) {
         all('.skillicon').forEach((el, j) => (el.hidden = j !== k))
@@ -35,7 +37,7 @@
         $('aside .switch').dataset.initial = String(k !== 4)
         $('aside [data-go="40"] .trail').firstChild.nodeValue = k < 2 ? 'Field Notes' : '主机通用'
         $('aside [data-go="31"] .trail').firstChild.nodeValue = s[3]
-      } else {
+      } else if (!keepDraft) {
         let git = !!state.sourceGit
         press('[data-cmd=source]', +git)
         let label = git ? '仓库地址' : '来源路径'
@@ -51,12 +53,13 @@
         s = servers[k],
         n = 0,
         num = 0
-      all('.srv').forEach((el, j) => {
+      all('.srv').forEach((el) => {
+        const j = Number(el.dataset.index)
         if (state.serverNames?.[j]) {
           txt($('b', el), state.serverNames[j])
         }
         if (state.transport?.[j]) {
-          txt(el.children[1], state.transport[j])
+          txt($('.protocol', el), state.transport[j])
         }
         let auth = j !== 3 || state.connected,
           active = auth && getFlag(`srv-${j}`)
@@ -73,7 +76,7 @@
       txt('#tools', num)
       txt('#attention', state.connected ? 0 : 1)
       hide('#restore', !!state.connected)
-      if (i === 49) {
+      if (i === 49 && !keepDraft) {
         let local = !!state.stdio
         press('[data-cmd=transport]', +local)
         for (let [id, label, input, value] of [
@@ -96,7 +99,7 @@
           $(input).value = value
         }
         txt('#test-result', '等待检测')
-      } else {
+      } else if (i !== 49) {
         all('.srvicon').forEach((el, j) => (el.hidden = j !== k))
         txt('#server', state.serverNames?.[k] || s[0])
         txt('#transport', `${state.transport?.[k] || s[4]} · ${s[1]}`)
@@ -136,24 +139,6 @@
     policies = null
     sync()
   })
-  let search = $('input[type=search]')
-  if (search) {
-    search.oninput = () => {
-      let term = search.value.trim().toLowerCase()
-      all('.skill').forEach((r) => (r.hidden = !r.dataset.search.toLowerCase().includes(term)))
-      all('.group').forEach((g) => (g.hidden = !$('.skill:not([hidden])', g)))
-      hide('#none', !!$('.skill:not([hidden])'))
-    }
-    search.onkeydown = (e) => {
-      if (e.key === 'Enter') {
-        $('.skill:not([hidden]) .primary-cell')?.click()
-      }
-      if (e.key === 'Escape') {
-        search.value = ''
-        search.oninput()
-      }
-    }
-  }
   events.push(({ a, b, t, l, e, j }) => {
     if (t === 46) {
       state.skill = j
@@ -180,9 +165,7 @@
       if (b.closest('.plugin')) {
         state.plugin = +b.closest('.plugin').dataset.index
       }
-      if (i !== 47 && i !== 49) {
-        sync()
-      }
+      sync(true)
     }
     if (a === 'source') {
       state.sourceGit = j === 1
@@ -205,7 +188,7 @@
     }
     if (a === 'reconnect') {
       state.connected = true
-      sync()
+      sync(true)
       notify('已恢复连接 · 演示')
     }
     if (a === 'permission') {

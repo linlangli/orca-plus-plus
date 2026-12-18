@@ -1,20 +1,5 @@
-;(({
-  main,
-  $,
-  all,
-  state,
-  page,
-  info,
-  getFlag,
-  prefs,
-  hooks,
-  events,
-  fmt,
-  shortDate,
-  paintFlags
-}) => {
-  const landing = main.classList.contains('landing'),
-    current = main.dataset.current
+;(({ main, $, all, state, page, info, prefs, hooks, events, fmt, shortDate }) => {
+  const current = main.dataset.current
   const badge = $('.desk-indicator')
   function indicator() {
     const text = {
@@ -72,98 +57,6 @@ ${[z.units.map((u) => u.val - u.sent), z.units.map((u) => u.sent)]
     hooks.push(graph)
     const watch = new MutationObserver(graph)
     watch.observe($('#total'), { childList: true })
-  }
-  if (page === 48 || page === 45) {
-    const skills = page === 45,
-      rows = all(skills ? '.skill' : '.srv')
-    const seg = document.createElement('div')
-    seg.className = 'tabs filters'
-    seg.setAttribute('aria-label', '启用状态')
-    const options = ['全部', '已启用', '已停用']
-    let selected = 0
-    options.forEach((v, j) => {
-      const el = document.createElement('button')
-      el.setAttribute('type', 'button')
-      el.textContent = v
-      el.addEventListener('click', () => {
-        selected = j
-        filter()
-      })
-      seg.append(el)
-    })
-    const wrapper = $('.extensions .pane')
-    const rowBar = document.createElement('div')
-    rowBar.className = 'line filterline'
-    rowBar.innerHTML =
-      (skills ? '<h2>已安装的技能</h2>' : '<h2>服务器 <small id="available-tools"></small></h2>') +
-      '<span class="grow"></span>'
-    rowBar.append(seg)
-    wrapper.prepend(rowBar)
-    const empty = document.createElement('p')
-    empty.className = 'desk-empty muted'
-    empty.textContent = '没有符合条件的项目'
-    wrapper.insertBefore(empty, $('.trace'))
-    rows.forEach((row, i) => {
-      if (skills) {
-        const cmd = document.createElement('code')
-        cmd.className = 'hotword'
-        cmd.textContent = '/' + catalog.skills[i][1]
-        row.insertBefore(cmd, row.children[1])
-      } else {
-        const button = document.createElement('button')
-        button.type = 'button'
-        button.setAttribute('aria-label', catalog.servers[i][0] + '开关')
-        button.setAttribute('role', 'switch')
-        button.className = 'switch'
-        button.dataset.cmd = 'toggle'
-        button.dataset.key = 'srv-' + i
-        button.dataset.initial = 'true'
-        button.innerHTML = '<i></i>'
-        row.insertBefore(button, row.lastElementChild)
-      }
-    })
-    const input = $('input[type=search]')
-    function filter() {
-      const key = input?.value.toLowerCase().trim() || ''
-      let shown = 0
-      rows.forEach((r, i) => {
-        const disabled = !skills && i === 3 && !state.connected
-        const on = !disabled && getFlag(`${skills ? 'skill' : 'srv'}-${i}`, !skills || i !== 4)
-        if (!skills) {
-          const toggle = $('.switch', r)
-          toggle.disabled = disabled
-          toggle.setAttribute('aria-checked', String(on))
-        }
-        r.hidden = !!(
-          (key && !r.dataset.search.toLowerCase().includes(key)) ||
-          (selected && on !== (selected === 1))
-        )
-        if (!r.hidden) shown++
-      })
-      all('.group').forEach((g) => (g.hidden = !$('.skill:not([hidden])', g)))
-      if ($('#none')) $('#none').hidden = true
-      empty.hidden = shown !== 0
-      ;[...seg.children].forEach((el, i) => el.setAttribute('aria-pressed', String(i === selected)))
-      if (!skills) {
-        $('#available-tools').textContent = $('#tools').textContent + ' 个工具'
-        $('#restore').hidden = !!state.connected || selected === 1
-      }
-      indicator()
-    }
-    if (input) {
-      input.oninput = filter
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          e.stopPropagation()
-          input.value = ''
-          filter()
-        }
-      })
-    }
-    hooks.push(filter)
-    events.push(({ a }) => {
-      if (a === 'toggle' || a === 'reconnect') filter()
-    })
   }
   if (page === 36) {
     const list = $('.devices .pane')

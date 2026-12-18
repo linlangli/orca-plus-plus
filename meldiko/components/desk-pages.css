@@ -330,38 +330,6 @@
   transform: rotate(90deg);
   font-size: 15px;
 }
-.dashboard .filterline + .line {
-  display: none !important;
-}
-.dashboard .filterline .tabs button {
-  margin: 0;
-}
-.dashboard[data-page='skills'] .group .line {
-  margin: 0;
-  height: 34px;
-  border-block: 1px solid var(--rule);
-  padding: 0 10px;
-  background: var(--panel);
-}
-.dashboard[data-page='skills'] .group .line h2 {
-  font-size: 12px;
-  color: var(--mut);
-  font-weight: 510;
-}
-.dashboard[data-page='skills'] .group + .group {
-  margin-top: 13px;
-}
-.dashboard[data-page='skills'] .skill {
-  grid-template-columns: minmax(0, 1.42fr) 0.73fr 0.65fr 36px 20px;
-}
-.dashboard[data-page='skills'] .hotword {
-  font-size: 12px;
-  color: var(--mut);
-}
-.dashboard[data-page='mcp'] .extensions .srv,
-.dashboard[data-page='mcp'] .extensions .cols.label {
-  grid-template-columns: 1.25fr 0.67fr 0.84fr 0.76fr 0.89fr 34px 20px;
-}
 .dashboard .switch:disabled {
   opacity: 0.45;
 }

@@ -1,0 +1,41 @@
+<div class="integration-overview" role="group" aria-label="当前列表用量趋势">
+  <section class="usage-series calls">
+    <div class="series-heading"><span>调用次数</span><small class="series-hint"></small></div>
+    <div class="series-number"><strong></strong><span></span></div>
+    <div class="series-plot" tabindex="0" role="slider" aria-label="调用次数按日趋势">
+      <svg viewBox="0 0 340 64" preserveAspectRatio="none" aria-hidden="true"></svg
+      ><span class="probe-day" hidden></span>
+    </div>
+    <div class="series-range"></div>
+  </section>
+  <section class="usage-series amount">
+    <div class="series-heading"><span>Token 消耗</span><small class="series-hint"></small></div>
+    <div class="series-number"><strong></strong><span></span></div>
+    <div class="series-plot" tabindex="0" role="slider" aria-label="Token 消耗按日趋势">
+      <svg viewBox="0 0 340 64" preserveAspectRatio="none" aria-hidden="true"></svg
+      ><span class="probe-day" hidden></span>
+    </div>
+    <div class="series-range"></div>
+  </section>
+  <section class="usage-series duration">
+    <div class="series-heading"><span>平均耗时</span><small class="series-hint"></small></div>
+    <div class="series-number"><strong></strong><span></span></div>
+    <div class="series-plot" tabindex="0" role="slider" aria-label="平均耗时按日趋势">
+      <svg viewBox="0 0 340 64" preserveAspectRatio="none" aria-hidden="true"></svg
+      ><span class="probe-day" hidden></span>
+    </div>
+    <div class="series-range"></div>
+  </section>
+</div>
+<div class="line filterline">
+  <h2><span class="list-name"></span><small class="item-count"></small></h2>
+  <div class="tabs filters" aria-label="启用状态">
+    <button type="button" data-cmd="integration-filter" data-index="0" aria-pressed="true">
+      全部</button
+    ><button type="button" data-cmd="integration-filter" data-index="1" aria-pressed="false">
+      已启用</button
+    ><button type="button" data-cmd="integration-filter" data-index="2" aria-pressed="false">
+      已停用
+    </button>
+  </div>
+</div>
