@@ -322,7 +322,7 @@
 .settings #mock .ba-shade {
   width: 1500px;
 }
-#mock :is(.ba-sheet, .ba-drawer) {
+#mock .ba-sheet {
   display: flex;
   flex-direction: column;
   background: var(--panel);
@@ -339,7 +339,7 @@
 #mock .ba-sheet.ba-editor {
   width: 524px;
 }
-#mock :is(.ba-sheet, .ba-drawer) > header {
+#mock .ba-sheet > header {
   font-size: 15px;
   padding: 17px 21px;
   min-height: 60px;
@@ -349,7 +349,7 @@
   overflow: auto;
   min-height: 0;
 }
-#mock :is(.ba-sheet, .ba-drawer) > footer {
+#mock .ba-sheet > footer {
   border-top: 1px solid var(--hair);
   padding: 14px 22px;
   justify-content: end;
@@ -416,8 +416,7 @@
   margin: 17px 0 5px;
   color: var(--sub);
 }
-#mock .ba-form textarea,
-#mock .ba-write textarea {
+#mock .ba-form textarea {
   resize: vertical;
   min-height: 95px;
   line-height: 1.7;
@@ -535,55 +534,186 @@
   padding: 13px 0 1px;
 }
 
-#mock .ba-drawer-shade {
-  justify-content: end;
-  background: rgb(0 0 0/0.29);
-}
-#mock .ba-drawer {
-  width: 456px;
-  height: 100%;
+#mock .ba-sheet.ba-memory {
+  width: min(390px, calc(100% - 24px));
+  max-height: min(474px, calc(100% - 32px));
   overflow: hidden;
+  background: var(--pop);
+  border-radius: 16px;
+  outline: 0;
 }
-#mock .ba-drawer > footer {
-  justify-content: start;
+#mock .ba-memory > header {
+  font-size: 14px;
+  min-height: 0;
+  padding: 12px 12px 10px 17px;
+  gap: 8px;
+}
+#mock .ba-memory > header small {
   color: var(--mut);
   font-size: 12px;
+  white-space: nowrap;
+}
+#mock .ba-memory > header .ib {
+  width: 27px;
+  height: 27px;
+  color: var(--mut);
+}
+#mock .ba-memory > footer {
+  justify-content: start;
+  gap: 6px;
+  color: var(--mut);
+  font-size: 11px;
+  padding: 10px 18px;
 }
 #mock .ba-notes {
-  flex: 1;
+  min-height: 0;
   overflow: auto;
-  padding: 15px 23px 30px;
+  overscroll-behavior: contain;
+  padding: 0 16px;
 }
-#mock .ba-memory-row,
-#mock .ba-write {
-  padding: 16px 0 18px;
-  border-bottom: 1px solid var(--hair);
+#mock .ba-memory-row {
+  padding: 10px 2px 8px;
+  border-top: 1px solid var(--hair);
 }
 #mock .ba-memory-row p {
-  margin: 7px 0 13px;
-  line-height: 1.7;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
   color: var(--fg);
-  word-break: break-word;
+  overflow-wrap: anywhere;
   user-select: text;
   white-space: pre-wrap;
 }
-#mock .ba-meta small {
-  font-size: 11.5px;
-}
 #mock .ba-meta {
-  gap: 6px;
+  color: var(--mut);
+  font-size: 11px;
+  min-height: 26px;
+  margin-top: 3px;
+  gap: 5px;
+  white-space: nowrap;
 }
-#mock .ba-meta .ib {
-  width: 24px;
-  height: 24px;
+#mock .ba-meta .el {
+  min-width: 0;
+}
+#mock .ba-meta .ba-note-actions {
+  gap: 3px;
+}
+#mock .ba-note-actions .ib {
+  width: 26px;
+  height: 26px;
   color: var(--mut);
 }
-#mock .ba-meta .ib:last-child:hover {
+#mock .ba-memory .ib:hover {
+  color: var(--fg);
+  background: var(--hair);
+}
+#mock .ba-memory .ib:focus-visible {
+  color: var(--fg);
+}
+#mock .ba-note-actions .ib:last-child:hover {
   color: var(--red);
+  background: color-mix(in srgb, var(--red) 9%, transparent);
 }
 #mock .ba-write textarea {
-  margin: 12px 0 8px;
+  display: block;
+  background: var(--bg);
+  font: inherit;
+  line-height: 1.6;
+  resize: none;
+  min-height: 60px;
+  max-height: 140px;
+  padding: 8px 10px;
+  margin: 1px 0 8px;
+  field-sizing: content;
 }
+#mock .ba-write .ba-meta :is(.quiet, .contrast) {
+  padding: 0 11px;
+  height: 28px;
+}
+#mock .ba-write button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#mock .ba-forgotten {
+  gap: 7px;
+  min-height: 69px;
+  font-size: 12px;
+  color: var(--mut);
+}
+#mock .ba-forgotten .ba-link {
+  color: var(--blue);
+}
+#mock .ba-no-memory {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 24px 4px 36px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--mut);
+}
+#mock .ba-no-memory b {
+  font-size: 13px;
+  color: var(--fg);
+  margin-top: 5px;
+}
+#mock:has(.ba-floating) .ba-memory-entry {
+  color: var(--fg);
+  background: var(--hair);
+}
+@container (min-width:541px) {
+  #mock .ba-floating {
+    background: transparent;
+  }
+  #mock .ba-floating .ba-memory {
+    position: absolute;
+    left: var(--memory-left);
+    bottom: var(--memory-bottom);
+    max-height: min(474px, calc(100% - var(--memory-bottom) - 12px));
+    transform-origin: bottom left;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  #mock .ba-note-actions {
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  #mock .ba-memory-row:is(:hover, :focus-within) .ba-note-actions {
+    opacity: 1;
+  }
+}
+@container (max-width:540px) {
+  #mock .ba-memory-shade {
+    align-items: end;
+    padding: 8px;
+  }
+  #mock .ba-sheet.ba-memory {
+    width: 100%;
+    max-height: 85%;
+  }
+  #mock .ba-memory .ba-note-actions {
+    opacity: 1;
+  }
+  #mock .ba-memory .ib {
+    width: 38px;
+    height: 38px;
+  }
+  #mock .ba-write .ba-meta :is(.quiet, .contrast) {
+    height: 38px;
+  }
+  #mock .ba-memory-row {
+    padding-bottom: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mock .ba-memory {
+    animation: none;
+  }
+  #mock .ba-note-actions {
+    transition: none;
+  }
+}
+
 @container (max-width:700px) {
   #mock .composeactions {
     gap: 3px;
@@ -666,7 +796,6 @@
 #mock .ba-detail-head > b,
 #mock .ba-detail-head > small,
 #mock .ba-sheet > header b,
-#mock .ba-drawer > header small,
 #mock .ba-toolbar b {
   max-width: 43%;
   white-space: nowrap;
@@ -847,13 +976,6 @@
   margin: 10px 0;
   justify-content: center;
 }
-#mock .ba-direct-shade .ba-memory-row .ba-meta {
-  margin-top: 4px;
-}
-#mock .ba-direct-shade .ba-memory-row p {
-  margin: 0;
-}
-
 #mock .ba-dm-foot .ba-link {
   gap: 6px;
 }
@@ -886,26 +1008,6 @@
 }
 #mock .ba-starter:hover {
   border-radius: 6px;
-}
-#mock .ba-direct-shade {
-  background: color-mix(in srgb, black 14%, transparent);
-}
-@container (min-width:1120px) {
-  #mock:has(.ba-direct-shade) > .panel {
-    display: none;
-  }
-  #mock:has(.ba-direct-shade) > .middle {
-    margin-right: 422px;
-  }
-  #mock .ba-direct-shade {
-    background: none;
-  }
-  #mock .ba-direct-shade .ba-drawer {
-    width: 422px;
-    background: var(--rail);
-    box-shadow: none;
-    border-left: 1px solid var(--hair);
-  }
 }
 @container (max-width:630px) {
   #mock .ba-dm-head {

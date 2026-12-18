@@ -7,7 +7,6 @@ function createBotCenter(api) {
     'edit-bot',
     'bot-tools',
     'bot-memory',
-    'bot-history',
     'bot-tasks',
     'bot-delete',
     'bot-model'
@@ -71,7 +70,7 @@ function createBotCenter(api) {
       1
     ]
   ]
-  const note = (id, text, source, when = '12/16') => ({ id, text, source, when, enabled: true })
+  const note = (id, text, source, when = '12/16') => ({ id, text, source, when })
   function seed() {
     const entries = baseBots
       .map(([avatar, name, role, instructions, model, skill, mcp, permit], i) => ({
@@ -90,9 +89,9 @@ function createBotCenter(api) {
         notes:
           i === 1
             ? [
-                note('n1', '界面优先使用紧凑列表，避免重复的卡片边框。', '手动添加'),
+                note('n1', '偏好紧凑列表，少用带边框的卡片。', '工作台布局'),
                 note('n2', '先给出可预览的设计稿，确认后再改业务代码。', '设计评审', '12/12'),
-                note('n3', '汇报结果时，先讲视觉变化，再列验证情况。', '手动添加', '12/08')
+                note('n3', '我说的「两端」是指电脑和手机。', '跨设备预览', '12/08')
               ]
             : [
                 note(
@@ -104,7 +103,7 @@ function createBotCenter(api) {
                     '图片说明补充裁切焦点。',
                     '用量统计区分输入和输出。'
                   ][i],
-                  '手动添加',
+                  ['调研笔记', '', '构建检查', '图片裁切', '用量统计'][i],
                   '12/10'
                 )
               ],
@@ -132,10 +131,18 @@ function createBotCenter(api) {
     if (!api.host) {
       const pixel = entries.find((x) => x.id === 'b1')
       pixel.threads.push(-12, -10, -11)
+      const preference = note(
+        'n4',
+        '状态标签用小圆点和文字，只给选中行加底色。',
+        '任务状态配色',
+        '刚刚'
+      )
+      pixel.notes.unshift(preference)
       threads[-12] = {
         owner: pixel.id,
-        title: '任务状态配色',
+        title: preference.source,
         palette: true,
+        savedFact: preference.id,
         sample: [
           '把上次定的五种任务状态做成色板，我想对比一下深浅模式。',
           '用蓝色表示运行中，紫色表示排队。点右侧的深色或浅色，就能在工作台里对比效果。',
@@ -163,7 +170,6 @@ function createBotCenter(api) {
       entries,
       next: 10,
       projectNotes,
-      logs: [],
       invites: {},
       threads,
       handoffs: {},
@@ -243,7 +249,6 @@ function createBotCenter(api) {
     filter = 'all',
     order = '',
     up = false,
-    editing,
     focus = '',
     dragged = '',
     hoverTimer,
@@ -400,18 +405,19 @@ function createBotCenter(api) {
       <div class="ba-columns"><section><div class="fl ba-sub">${ic('ListChecks', 15)}会话与任务${fill}${action('tasks ' + b.id, '全部 ' + tasks(b).length + ic('ChevronRight', 12), 'ba-link')}</div>
         ${b.fault ? action('repair ' + b.id, ic('CircleAlert', 14) + '执行器连接中断' + fill + '重试', 'ba-warning') : ''}
         ${taskList(b, 3)}</section>
-        <section><div class="fl ba-sub">Bot 记忆${fill}${action('memory ' + b.id, '管理记忆' + ic('ChevronRight', 12), 'ba-link')}</div>
+        <section><div class="fl ba-sub">${ic('Brain', 15)}记忆${fill}${action('memory ' + b.id, '全部 ' + b.notes.length + ic('ChevronRight', 12), 'ba-link', '查看 ' + b.name + ' 的记忆')}</div>
         ${
           b.notes
             .slice(0, 3)
             .map((n) =>
               action(
                 'note ' + n.id,
-                `<i class="pin ${n.enabled ? 'purple' : 'mut'}"></i><span class="el">${esc(n.text)}</span>${fill}<small>${n.when}</small>`,
-                'ba-note-preview'
+                `<i class="pin purple"></i><span class="el">${esc(n.text)}</span>${fill}<small>${n.when}</small>`,
+                'ba-note-preview',
+                '修改记忆'
               )
             )
-            .join('') || action('memory ' + b.id, ic('Plus', 14) + '添加记忆', 'ba-soft')
+            .join('') || '<div class="ba-muted">在聊天中说「记住……」即可添加。</div>'
         }
         </section></div></section>`
   }
@@ -528,7 +534,7 @@ function createBotCenter(api) {
            .join('、') || '未配置'
        )}
        <div class="ba-permit fl">${ic('ShieldCheck', 15, 'mut')}执行权限${fill}<div class="ba-seg">${roles.map((r, i) => pill('permit ' + i, r, i === b.permit)).join('')}</div></div>
-       ${b.id ? action('memory ' + b.id, ic('BookOpen', 15, 'mut') + '记忆' + fill + `<small>${b.notes.length} 条 Bot 记忆</small>` + ic('ChevronRight', 14, 'mut'), 'ba-option') : ''}</div>`),
+       </div>`),
       advanced
         ? up + fill + finish
         : `<small>${b.id ? '配置用于下一次执行' : '仅需名称与角色指令'}</small>${fill}` +
@@ -588,34 +594,50 @@ function createBotCenter(api) {
   }
   function startMemory(b) {
     layer = { type: 'memory', id: b.id, dm: isPrivate(api.session) && current() === b && !manager }
-    editing = null
+    focus = '.ba-memory'
   }
-  function noteForm() {
-    return `<div class="ba-write"><div class="fl">${ic('Bookmark', 14)}${editing.id ? '修改记忆' : '新记忆'}</div><textarea id="ba-fact" name="fact" maxlength="500" aria-label="记忆内容">${esc(editing.text)}</textarea>
-       <div class="fl">${fill}${action('undoEdit', '取消', 'quiet')}${action('saveNote', '保存', 'contrast')}</div></div>`
+  function editNote(id) {
+    const entry = find(layer.id).notes.find((m) => m.id === id)
+    if (!entry) return
+    layer.undo = null
+    layer.editing = { ...entry }
+    focus = '#ba-fact'
+  }
+  function forgetNote(id) {
+    const notes = find(layer.id).notes
+    const index = notes.findIndex((m) => m.id === id)
+    if (index === -1) return
+    layer.undo = { index, entry: notes.splice(index, 1)[0] }
+    focus = '[data-ba="undoForget"]'
   }
   function memoryRow(m) {
-    if (editing?.id === m.id) return noteForm()
-    return `<div class="ba-memory-row"><p>${esc(m.text)}</p>
-       <div class="fl ba-meta"><small class="el">${esc(m.source)} · ${m.when}</small>${fill}${iconButton('modify ' + m.id, 'Pencil', '修改记忆')}${iconButton('forget ' + m.id, 'Trash2', '删除记忆')}</div></div>`
+    const source = `<span class="el">${esc(m.source)}</span><span>·</span><span>${esc(m.when)}</span>`
+    if (layer.editing?.id === m.id) {
+      return `<div class="ba-memory-row ba-write">
+        <textarea id="ba-fact" name="fact" rows="2" maxlength="500" aria-label="修改记忆">${esc(layer.editing.text)}</textarea>
+        <div class="fl ba-meta">${source}${fill}${action('undoEdit', '取消', 'quiet')}${action('saveNote', '保存', 'contrast', '保存修改', !layer.editing.text.trim())}</div>
+      </div>`
+    }
+    const controls = layer.editing
+      ? ''
+      : `<div class="fl ba-note-actions">${iconButton('modify ' + m.id, 'Pencil', '修改记忆', 14)}${iconButton('forget ' + m.id, 'Trash2', '忘记这条记忆', 14)}</div>`
+    return `<div class="ba-memory-row"><p>${esc(m.text)}</p><div class="fl ba-meta">${ic('MessageSquare', 12)}${source}${fill}${controls}</div></div>`
   }
   function memory(b) {
-    const history = layer.history
-    const logs = state().logs.filter((log) => log.owner === b.id)
-    const body = history
-      ? logs
-          .map(
-            (log) =>
-              `<div class="ba-memory-row"><div class="fl">${ic('History', 14)}${log.action}<small>${esc(log.when)}</small>${fill}${log.before && !log.reverted ? action('recover ' + log.id, '恢复此版本', 'ba-link') : ''}</div><p>${esc((log.before || log.after).text)}</p></div>`
-          )
-          .join('') || '<div class="ba-empty">暂无变更</div>'
-      : (editing && !editing.id ? noteForm() : '') +
-        (b.notes.map(memoryRow).join('') ||
-          (!editing ? '<div class="ba-empty">在聊天中告诉我需要记住的偏好。</div>' : ''))
-    return `<div class="ba-shade ba-drawer-shade ba-direct-shade"><section class="ba-drawer" role="dialog" aria-label="${esc(b.name)} 的记忆" aria-modal="true">
-       <header class="fl">${history ? iconButton('history', 'ArrowLeft', '返回记忆') : avatar(b, 26)}<b class="el">${history ? '变更历史' : esc(b.name) + ' 的记忆'}</b>${fill}${!history && !layer.dm ? action('addNote', ic('Plus', 14) + '新记忆', 'ba-soft') : ''}${iconButton('cancel', 'X', '关闭')}</header>
-       <div class="ba-notes" data-scroll="preferences-${b.id}-${!!history}">${body}</div>
-       <footer class="fl">${ic('LockKeyhole', 14)}仅对 ${esc(b.name)} 生效${fill}${history ? '' : action('history', ic('History', 14) + '变更历史', 'ba-link')}</footer></section></div>`
+    const rows = b.notes.map(memoryRow)
+    if (layer.undo) {
+      rows.splice(
+        layer.undo.index,
+        0,
+        `<div class="ba-memory-row ba-forgotten fl" role="status">${ic('Check', 14, 'green')}已忘记这条记忆${fill}${action('undoForget', '撤销', 'ba-link', '撤销忘记')}</div>`
+      )
+    }
+    const empty = `<div class="ba-no-memory">${ic('Brain', 22, 'purple')}<b>还没有记忆</b><span>试着在聊天中说「记住，我喜欢简短的回复」</span></div>`
+    return `<div class="ba-shade ba-memory-shade ${layer.dm ? 'ba-floating' : ''}"><section class="ba-sheet ba-memory" role="dialog" aria-modal="true" aria-labelledby="ba-memory-title" tabindex="-1">
+      <header class="fl">${avatar(b, 24)}<b class="el" id="ba-memory-title">${esc(b.name)} 的记忆</b><small>${b.notes.length} 条</small>${fill}${iconButton('closeMemory', 'X', '关闭记忆')}</header>
+      <div class="ba-notes" data-scroll="memory-${api.host}-${b.id}">${rows.join('') || empty}</div>
+      <footer class="fl">${ic('LockKeyhole', 13)}<span class="el">仅 ${esc(b.name)} 可用</span></footer>
+    </section></div>`
   }
 
   const isPrivate = (n) => n === -2 || !!state().threads[n]
@@ -721,6 +743,8 @@ function createBotCenter(api) {
     api.open(id)
   }
 
+  const memoryRequest = /^(?:请)?(?:记住|记一下)[：:，,\s]*/u
+  const privateDetail = /密码|密钥|验证码|私钥|口令|api[ _-]?key|password|access[ _-]?token/iu
   function onSend(n, text) {
     if (invites.recipient(n)) return invites.submit(n, api.sent(n).length)
     const row = state().threads[n]
@@ -732,10 +756,20 @@ function createBotCenter(api) {
       row.title = text.trim().slice(0, 32)
       row.empty = false
     }
-    if (row) {
-      const preference = text.trim().match(/^(?:请)?(?:记住|记一下)[：:，,\s]*(.{2,160})$/u)?.[1]
-      if (preference && !assigned(n).notes.some((m) => m.text === preference)) {
-        ;(row.preferences ??= {})[index] = rememberPreference(assigned(n), n, preference)
+    if (row && memoryRequest.test(text.trim())) {
+      const preference = text.trim().replace(memoryRequest, '')
+      const bot = assigned(n)
+      if (
+        preference.length >= 2 &&
+        preference.length <= 160 &&
+        !privateDetail.test(preference) &&
+        !bot.notes.some((m) => m.text === preference)
+      ) {
+        const id = 'm' + state().next++
+        const source =
+          memoryRequest.test(row.title) || privateDetail.test(row.title) ? '独立聊天' : row.title
+        bot.notes.unshift(note(id, preference, source, '刚刚'))
+        ;(row.preferences ??= {})[index] = id
       }
     }
     if (n === api.session) rememberModel()
@@ -743,15 +777,12 @@ function createBotCenter(api) {
   const menuFor = (b) => {
     const item = (k, g, label, cl = '') => action(k + ' ' + b.id, ic(g, 15) + label, 'mi ' + cl)
     const rule = '<div class="menu-rule"></div>'
-    return `<div class="pop ba-pop ba-menu" role="menu">${board === 'mobile-actions' ? `<div class="fl ba-mobile-title">${avatar(b, 22)}<b>${esc(b.name)}</b>${fill}${indicator(b)}</div>` : ''}${b.disabled ? '' : item('new', 'MessageSquarePlus', '新建会话')}${item('edit', 'PenLine', '编辑 Bot')}${current() === b && isPrivate(api.session) && !manager ? '' : item('memory', 'BookOpen', '查看记忆')}${item('copy', 'Copy', '复制 Bot')}${item('usage', 'ChartNoAxesColumn', '查看用量')}${rule}${running(b).length ? item('stopBot', 'Square', '停止执行', 'orange') : ''}${item('disable', 'Power', b.disabled ? '启用 Bot' : '停用 Bot')}${item('delete', 'Trash2', '删除 Bot', 'red')}</div>`
+    return `<div class="pop ba-pop ba-menu" role="menu">${board === 'mobile-actions' ? `<div class="fl ba-mobile-title">${avatar(b, 22)}<b>${esc(b.name)}</b>${fill}${indicator(b)}</div>` : ''}${b.disabled ? '' : item('new', 'MessageSquarePlus', '新建会话')}${item('edit', 'PenLine', '编辑 Bot')}${current() === b && isPrivate(api.session) && !manager ? '' : item('memory', 'Brain', '查看记忆')}${item('copy', 'Copy', '复制 Bot')}${item('usage', 'ChartNoAxesColumn', '查看用量')}${rule}${running(b).length ? item('stopBot', 'Square', '停止执行', 'orange') : ''}${item('disable', 'Power', b.disabled ? '启用 Bot' : '停用 Bot')}${item('delete', 'Trash2', '删除 Bot', 'red')}</div>`
   }
   function popup() {
     if (!layer) return ''
     const b = find(layer.id)
-    if (
-      !b &&
-      !['edit', 'filter', 'past', 'switch', 'capacity', 'memory', 'handoff'].includes(layer.type)
-    ) {
+    if (!b && !['edit', 'filter', 'past', 'switch', 'capacity', 'handoff'].includes(layer.type)) {
       layer = null
       return ''
     }
@@ -885,18 +916,11 @@ function createBotCenter(api) {
       detail
     )
   }
-  function rememberPreference(b, n, text) {
-    const id = 'm' + state().next++
-    const fact = note(id, text, nameOf(n), '刚刚')
-    changeNote(id, fact, '记住偏好', b.id)
-    return id
-  }
   function preferenceLine(id) {
     const b = current()
     if (!b || b.disabled || b.removed || !id) return ''
     const saved = b.notes.find((m) => m.id === id)
-    if (!saved) return `<div class="ba-dm-foot fl">${ic('Check', 13)}已移除这条偏好</div>`
-    if (!saved.enabled) return ''
+    if (!saved) return `<div class="ba-dm-foot fl">${ic('Check', 13)}已忘记这条记忆</div>`
     const expanded = state().expanded === id
     return `<div class="ba-dm-foot fl">
       ${action('peek ' + id, ic('Check', 13, 'green') + '已记住偏好' + ic(expanded ? 'ChevronUp' : 'ChevronDown', 12), 'ba-link')}
@@ -1118,10 +1142,23 @@ function createBotCenter(api) {
     }
     const box = $('.ba-pop')
     if (box) position(box)
+    if (layer?.type === 'memory' && layer.dm) {
+      const sheet = $('.ba-memory'),
+        compose = anchor($('.composer'))
+      if (sheet && compose) {
+        sheet.style.setProperty(
+          '--memory-left',
+          Math.min(compose.left, main.clientWidth - sheet.offsetWidth - 12) + 'px'
+        )
+        sheet.style.setProperty('--memory-bottom', main.clientHeight - compose.top + 8 + 'px')
+      }
+    }
     if (focus) {
       const input = $(focus)
       if (input) {
         input.focus({ preventScroll: true })
+        if (input.closest('.ba-memory-row'))
+          input.closest('.ba-memory-row').scrollIntoView({ block: 'nearest' })
         if (input.tagName === 'INPUT') input.select()
         if (input.id === 'draft') {
           const cursor = layer?.at?.end ?? input.value.length
@@ -1174,24 +1211,6 @@ function createBotCenter(api) {
     layer = null
     toast('已保存 ' + form.name)
   }
-  function changeNote(id, after, why, owner = layer.id) {
-    const arr = find(owner).notes,
-      index = arr.findIndex((m) => m.id === id)
-    const before = index !== -1 ? arr[index] : null
-    if (after && index !== -1) arr[index] = after
-    else if (after) arr.unshift(after)
-    else if (before) arr.splice(index, 1)
-    const log = {
-      id: 'l' + state().next++,
-      owner,
-      when: '刚刚',
-      action: why,
-      before,
-      after
-    }
-    state().logs.unshift(log)
-    editing = null
-  }
   function stop(n) {
     if (n === 0) api.stop()
     if (state().threads[n]) state().threads[n].active = false
@@ -1219,9 +1238,6 @@ function createBotCenter(api) {
     if (fresh || n === undefined) n = makeThread(b)
     layer = null
     api.open(n)
-    const thread = state().threads[n]
-    if (thread?.palette && !thread.savedFact)
-      thread.savedFact = rememberPreference(b, n, '状态标签用小圆点和文字，只给选中行加底色。')
   }
   function preset() {
     if (data.pendingHandoff && board === 'workbench') {
@@ -1237,20 +1253,7 @@ function createBotCenter(api) {
       if (board === 'bot-model') picker = 'model'
       if (board === 'bot-tools') picker = 'skill'
     }
-    if (['bot-memory', 'bot-history'].includes(board)) {
-      startMemory(b)
-      if (board === 'bot-history') {
-        if (!state().logs.length && b.notes.length) {
-          const m = b.notes[0]
-          changeNote(
-            m.id,
-            { ...m, text: '使用紧凑列表，行内展示状态，悬停时显示次要操作。' },
-            '修改记忆'
-          )
-        }
-        layer.history = true
-      }
-    }
+    if (board === 'bot-memory') startMemory(b)
     if (board === 'context-detail' || board === 'context-organized') {
       if (board === 'context-organized') {
         ;(state().compacted ??= {})[api.session] = api.sent(api.session).length
@@ -1269,7 +1272,14 @@ function createBotCenter(api) {
     if (board === 'bot-chat' || board.startsWith('bot-chat-')) {
       openThread(b, board === 'bot-chat-new')
       if (board === 'bot-chat-history') layer = { type: 'conversations', id: b.id }
-      if (board === 'bot-chat-memory') startMemory(b)
+      if (board.startsWith('bot-chat-memory')) {
+        startMemory(b)
+        if (board === 'bot-chat-memory-edit' && b.notes.length) editNote(b.notes[0].id)
+        if (board === 'bot-chat-memory-forget' && b.notes.length) {
+          forgetNote(b.notes[1]?.id || b.notes[0].id)
+          focus = '.ba-memory'
+        }
+      }
       if (board === 'bot-chat-save') state().expanded = state().threads[api.session]?.savedFact
     }
     if (board === 'bot-delete') layer = { type: 'delete', id: find('b3')?.id || b.id }
@@ -1280,10 +1290,12 @@ function createBotCenter(api) {
     else if (layer?.type === 'capacity') {
       layer = null
       focus = '[data-ba="capacity"]'
-    } else if (editing && layer?.type === 'memory') {
-      editing = null
-    } else if (layer?.fromEdit) {
-      layer = { type: 'edit', id: form.id }
+    } else if (layer?.editing) {
+      focus = '[data-ba="modify ' + layer.editing.id + '"]'
+      layer.editing = null
+    } else if (layer?.type === 'memory') {
+      focus = '[data-ba="memory ' + layer.id + '"]'
+      layer = null
     } else layer = null
   }
   function dispatch(k, el) {
@@ -1291,8 +1303,7 @@ function createBotCenter(api) {
       b = find(arg),
       v = +arg,
       n = api.session
-    const s = state(),
-      note = () => find(layer.id).notes.find((m) => m.id === arg)
+    const s = state()
     clearTimeout(hoverTimer)
     clearTimeout(hideTimer)
     api.clear()
@@ -1327,11 +1338,10 @@ function createBotCenter(api) {
         break
       case 'fixFact':
         startMemory(current())
-        editing = { ...note() }
-        focus = '#ba-fact'
+        editNote(arg)
         break
       case 'undoFact':
-        changeNote(arg, null, '撤销偏好', current().id)
+        current().notes = current().notes.filter((m) => m.id !== arg)
         s.expanded = null
         break
       case 'appearance':
@@ -1479,62 +1489,50 @@ function createBotCenter(api) {
           b.instructions = ''
           b.skill = []
           b.mcp = []
-          s.logs = s.logs.filter((l) => l.owner !== arg)
           delete b.custom
         }
         layer = null
         toast(b.removed ? '已删除 Bot，历史对话仍可查看' : '已停用 Bot')
         break
-      case 'memory': {
-        const fromEdit = layer?.type === 'edit'
-        startMemory(b)
-        layer.fromEdit = fromEdit
+      case 'closeMemory':
+        layer.editing = null
+        close()
         break
-      }
+      case 'memory':
+        startMemory(b)
+        break
       case 'note':
         startMemory(selected())
-        editing = { ...note() }
-        focus = '#ba-fact'
-        break
-      case 'history':
-        layer.history = !layer.history
-        editing = null
-        break
-      case 'addNote':
-        editing = { text: '', source: '手动添加' }
-        focus = '#ba-fact'
+        editNote(arg)
         break
       case 'modify':
-        editing = { ...note() }
-        focus = '#ba-fact'
+        editNote(arg)
         break
       case 'undoEdit':
-        editing = null
+        close()
         break
       case 'forget':
-        changeNote(arg, null, '删除记忆')
-        toast('已删除，可在变更历史中恢复')
+        forgetNote(arg)
         break
-      case 'saveNote': {
-        if (!editing.text.trim()) return toast('请填写记忆内容')
-        const id = editing.id || 'm' + s.next++
-        const fact = {
-          id,
-          text: editing.text.trim(),
-          enabled: editing.enabled ?? true,
-          source: editing.source,
-          when: '刚刚'
-        }
-        changeNote(id, fact, editing.id ? '修改记忆' : '添加记忆')
-        toast('已保存记忆')
+      case 'undoForget': {
+        const { index, entry } = layer.undo
+        find(layer.id).notes.splice(index, 0, entry)
+        layer.undo = null
+        focus = '[data-ba="forget ' + entry.id + '"]'
         break
       }
-      case 'recover': {
-        const log = s.logs.find((l) => l.id === arg)
-        changeNote(log.before.id, { ...log.before, when: '刚刚' }, '恢复记忆')
-        log.reverted = true
-        layer.history = false
-        toast('已恢复记忆')
+      case 'saveNote': {
+        const { id, text } = layer.editing
+        const notes = find(layer.id).notes
+        if (!text.trim()) return
+        if (privateDetail.test(text)) return toast('请移除敏感信息后再保存')
+        if (notes.some((m) => m.id !== id && m.text === text.trim())) return toast('这条记忆已存在')
+        const entry = notes.find((m) => m.id === id)
+        if (entry && entry.text !== text.trim()) {
+          entry.text = text.trim()
+          entry.when = '刚刚修改'
+        }
+        close()
         break
       }
       case 'handoff':
@@ -1570,7 +1568,7 @@ function createBotCenter(api) {
         render()
         return
       }
-      if (layer && t.closest('.ba-sheet,.ba-drawer,.ba-pop')) return
+      if (layer && t.closest('.ba-sheet,.ba-pop')) return
       if (layer) {
         clearTimeout(hideTimer)
         layer = null
@@ -1604,16 +1602,22 @@ function createBotCenter(api) {
           ;(e.shiftKey ? all.at(-1) : all[0]).focus()
         }
       }
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.isComposing) {
         e.stopImmediatePropagation()
         e.preventDefault()
         close()
         render()
+        return
       }
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && (editing || layer.type === 'edit')) {
+      if (
+        !e.isComposing &&
+        e.key === 'Enter' &&
+        (e.metaKey || e.ctrlKey) &&
+        (layer.editing || layer.type === 'edit')
+      ) {
         e.preventDefault()
         e.stopImmediatePropagation()
-        dispatch(editing ? 'saveNote' : picker ? 'pick' : 'save')
+        dispatch(layer.editing ? 'saveNote' : picker ? 'pick' : 'save')
       }
     },
     true
@@ -1625,7 +1629,10 @@ function createBotCenter(api) {
       search = t.value
       refreshDetail()
     }
-    if (t.id === 'ba-fact' && editing) editing.text = t.value
+    if (t.id === 'ba-fact' && layer?.editing) {
+      layer.editing.text = t.value
+      $('[data-ba="saveNote"]').disabled = !t.value.trim()
+    }
     if (form && ['name', 'role', 'instructions'].includes(t.name)) form[t.name] = t.value
   })
   main.addEventListener('change', (e) => {

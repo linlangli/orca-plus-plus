@@ -82,13 +82,7 @@
         {
           "id": "direct-bot",
           "name": "Bot 独立聊天",
-          "pages": [
-            "bot-chat",
-            "bot-chat-new",
-            "bot-chat-history",
-            "bot-chat-memory",
-            "bot-chat-save"
-          ]
+          "pages": ["bot-chat", "bot-chat-new", "bot-chat-history"]
         },
         {
           "id": "assistants",
@@ -101,13 +95,19 @@
             "bot-model",
             "bot-tools",
             "bot-tasks",
+            "bot-memory",
             "bot-delete"
           ]
         },
         {
           "id": "memory",
           "name": "Bot 记忆",
-          "pages": ["bot-memory", "bot-history"]
+          "pages": [
+            "bot-chat-save",
+            "bot-chat-memory",
+            "bot-chat-memory-edit",
+            "bot-chat-memory-forget"
+          ]
         },
         {
           "id": "participation",
@@ -743,7 +743,7 @@
     },
     {
       "id": "bot-memory",
-      "name": "Bot 记忆",
+      "name": "从 Bot 管理查看记忆",
       "number": 85,
       "kind": "html",
       "src": "pages/collaboration/bot-memory.html"
@@ -770,11 +770,11 @@
       "src": "pages/collaboration/context-organized.html"
     },
     {
-      "id": "bot-history",
-      "name": "记忆变更历史",
+      "id": "bot-chat-memory-edit",
+      "name": "原地修改记忆",
       "number": 89,
       "kind": "html",
-      "src": "pages/collaboration/bot-history.html"
+      "src": "pages/collaboration/bot-chat-memory-edit.html"
     },
     {
       "id": "bot-picker",
@@ -834,14 +834,14 @@
     },
     {
       "id": "bot-chat-memory",
-      "name": "查看与纠正偏好",
+      "name": "查看记忆",
       "number": 98,
       "kind": "html",
       "src": "pages/collaboration/bot-chat-memory.html"
     },
     {
       "id": "bot-chat-save",
-      "name": "已记住偏好 · 撤销",
+      "name": "聊天中记住 · 直接撤销",
       "number": 99,
       "kind": "html",
       "src": "pages/collaboration/bot-chat-save.html"
@@ -894,6 +894,13 @@
       "number": 106,
       "kind": "html",
       "src": "pages/collaboration/context-low.html"
+    },
+    {
+      "id": "bot-chat-memory-forget",
+      "name": "忘记 · 撤销",
+      "number": 107,
+      "kind": "html",
+      "src": "pages/collaboration/bot-chat-memory-forget.html"
     }
   ],
   "flows": "flows.json",
