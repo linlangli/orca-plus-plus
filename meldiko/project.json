@@ -91,15 +91,19 @@
         },
         {
           "id": "memory",
-          "name": "记忆与交接",
+          "name": "记忆与上下文",
+          "pages": ["bot-memory", "project-memory", "bot-context", "bot-remember", "bot-history"]
+        },
+        {
+          "id": "participation",
+          "name": "独立聊天与项目协作",
           "pages": [
-            "bot-memory",
-            "project-memory",
-            "bot-context",
-            "bot-remember",
-            "bot-history",
+            "bot-chat",
             "bot-picker",
-            "bot-handoff"
+            "bot-participating",
+            "bot-transfer",
+            "bot-handoff",
+            "bot-inbox"
           ]
         },
         {
@@ -752,17 +756,45 @@
     },
     {
       "id": "bot-picker",
-      "name": "会话内切换 Bot",
+      "name": "邀请 Bot 参与",
       "number": 90,
       "kind": "html",
       "src": "pages/collaboration/bot-picker.html"
     },
     {
       "id": "bot-handoff",
-      "name": "接管会话确认",
+      "name": "交给 Bot · 确认记录",
       "number": 91,
       "kind": "html",
       "src": "pages/collaboration/bot-handoff.html"
+    },
+    {
+      "id": "bot-participating",
+      "name": "项目会话 · Bot 参与中",
+      "number": 92,
+      "kind": "html",
+      "src": "pages/collaboration/bot-participating.html"
+    },
+    {
+      "id": "bot-transfer",
+      "name": "交给 Bot · 选择接收方",
+      "number": 93,
+      "kind": "html",
+      "src": "pages/collaboration/bot-transfer.html"
+    },
+    {
+      "id": "bot-inbox",
+      "name": "Bot 聊天 · 从项目接收",
+      "number": 94,
+      "kind": "html",
+      "src": "pages/collaboration/bot-inbox.html"
+    },
+    {
+      "id": "bot-chat",
+      "name": "Bot 独立聊天",
+      "number": 95,
+      "kind": "html",
+      "src": "pages/collaboration/bot-chat.html"
     }
   ],
   "flows": "flows.json",

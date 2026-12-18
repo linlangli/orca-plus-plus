@@ -826,3 +826,149 @@
 #mock .ba-danger:hover {
   background: var(--red);
 }
+#mock .ba-choose {
+  width: 305px;
+}
+#mock .ba-choose > .mi:first-of-type {
+  height: 36px;
+}
+#mock .ba-choose .ba-options {
+  max-height: 310px;
+  overflow: auto;
+}
+#mock .ba-choose .mi small {
+  font-size: 11.5px;
+}
+#mock .ba-joined {
+  background: color-mix(in srgb, var(--purple) 10%, transparent);
+  border-radius: 7px;
+  gap: 0;
+  color: var(--purple);
+}
+#mock .ba-joined .ba-compose {
+  max-width: 88px;
+  padding-left: 7px;
+}
+#mock .ba-joined .ba-leave {
+  width: 22px;
+  min-width: 22px;
+}
+#mock .ba-recipient {
+  width: 420px;
+}
+#mock .ba-recipient .ba-route {
+  gap: 12px;
+  padding: 8px 4px 15px;
+  border-bottom: 1px solid var(--hair);
+}
+#mock .ba-recipient .ba-intro {
+  padding: 14px 4px 6px;
+}
+#mock .ba-recipient .mi {
+  height: 53px;
+  gap: 12px;
+}
+#mock .ba-recipient .mi > .stack {
+  max-width: 52%;
+}
+#mock .ba-dm-head {
+  margin: 12px 0 25px;
+  gap: 12px;
+}
+#mock .ba-dm-head .stack b {
+  font-size: 16px;
+}
+#mock .ba-from {
+  background: var(--shade);
+  border-radius: 12px;
+  padding: 15px;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+#mock .ba-from .stack b {
+  font-size: 14px;
+}
+#mock .ba-from .ba-link {
+  color: var(--blue);
+}
+#mock .ba-copy-label {
+  color: var(--mut);
+  font-size: 12px;
+  padding-bottom: 6px;
+}
+#mock .ba-snapshot summary {
+  height: 43px;
+  cursor: pointer;
+  font-size: 13px;
+  gap: 10px;
+}
+#mock .ba-snapshot summary::-webkit-details-marker {
+  display: none;
+}
+#mock .ba-snapshot details {
+  border-bottom: 1px solid var(--hair);
+}
+#mock .ba-snapshot details[open] summary .ico:last-child {
+  transform: rotate(180deg);
+}
+#mock .ba-snapshot .ba-line {
+  padding: 9px 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#mock .ba-last {
+  font-size: 12px;
+  color: var(--mut);
+  text-align: right;
+  margin: 24px 0 7px;
+}
+#mock .ba-last + .question {
+  margin-top: 6px;
+}
+#mock .ba-from + .ba-copy-label ~ .ba-inline {
+  margin: 25px auto;
+}
+#mock .ba-inline .ba-link {
+  color: var(--blue);
+}
+#mock .ba-transfer small {
+  flex-shrink: 1;
+}
+#mock .ba-choose .ba-options .mi > .stack {
+  max-width: 49%;
+}
+#mock .ba-joined .el {
+  min-width: 0;
+}
+@container (max-width:565px) {
+  #mock .ba-from {
+    padding: 11px;
+    gap: 7px;
+  }
+  #mock .ba-from .ba-link {
+    flex: none;
+  }
+  #mock .ba-handoff .stack {
+    max-width: 105px;
+  }
+  #mock .ba-inline {
+    gap: 5px;
+  }
+  #mock .ba-joined .ba-compose {
+    padding-inline: 4px;
+  }
+}
+
+#mock .question .ba-mention {
+  color: var(--purple);
+  white-space: nowrap;
+  max-width: 40%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+#mock .question:has(.ba-mention) {
+  align-items: baseline;
+  gap: 7px;
+}

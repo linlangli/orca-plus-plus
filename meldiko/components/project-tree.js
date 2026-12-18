@@ -68,7 +68,6 @@ function createProjectTree(api) {
         : v.sources
           ? 'Merge'
           : 'MessageSquare')
-  const agent = (v) => (v.id === 's-2' ? 'Forge' : 'Pixel')
   const siblings = (v) => children(v.parent).filter((other) => other !== v)
   let overlay = null,
     renaming = '',
@@ -179,6 +178,7 @@ function createProjectTree(api) {
       rename +
       pin +
       line +
+      item('handoff', 'Bot', '交给 Bot 处理…') +
       item('split', 'PanelRight', '在右侧打开') +
       merge +
       line +
@@ -354,7 +354,7 @@ function createProjectTree(api) {
         })
         .join('')}
       ${files.length ? `<div class="ws-file-tags fl">${files.map((f) => `<span>${ic('File', 12)}${esc(f)}</span>`).join('')}</div>` : ''}
-      </div><div class="author fl">${img('pixel', 23)}<b>Pixel</b>${fill}<small>上下文要点</small></div>
+      </div><div class="author fl">${api.nativeAvatar()}<b>Codex</b>${fill}<small>上下文要点</small></div>
       <div class="ws-brief">${sources.map((s) => `<p>${esc(s.summary)}</p>`).join('')}</div>`
   }
   function fresh(v) {
@@ -368,7 +368,7 @@ function createProjectTree(api) {
       <div class="fl ws-side-head">${trail(parent(v))}${fill}${micro('swap ' + v.id, 'ArrowRightLeft', '在主窗口打开')}</div>
       <div class="ws-side-feed" data-scroll="side-${api.host}-${v.id}">
         ${v.sources ? mergedContent(v) : ''}
-        ${(v.sources ? api.sent(v.n).map((t) => ['你', t]) : s.records).map(([by, text]) => (by === '你' ? `<div class="question">${esc(text)}</div>` : by === '工具' ? `<details class="ws-side-tool"><summary>${ic('Terminal', 12)}${esc(text.split('\n')[0])}</summary><pre>${esc(text)}</pre></details>` : `<div class="author fl">${img(agent(v).toLowerCase(), 20)}<b>${esc(by)}</b></div><p>${esc(text)}</p>`)).join('')}
+        ${(v.sources ? api.sent(v.n).map((t) => ['你', t]) : s.records).map(([by, text]) => (by === '你' ? `<div class="question">${esc(text)}</div>` : by === '工具' ? `<details class="ws-side-tool"><summary>${ic('Terminal', 12)}${esc(text.split('\n')[0])}</summary><pre>${esc(text)}</pre></details>` : `<div class="author fl">${api.nativeAvatar()}<b>${esc(by)}</b></div><p>${esc(text)}</p>`)).join('')}
         ${s.records.length ? '' : fresh(v)}
       </div>
       <div class="ws-reply fl"><textarea id="ws-reply" aria-label="右侧会话草稿" placeholder="给 ${esc(api.persona(v.n))} 发消息" rows="2">${esc(api.draft(v.n))}</textarea>${command('reply ' + v.id, ic('ArrowUp', 15), 'send', '发送到右侧会话')}</div>
@@ -649,6 +649,11 @@ function createProjectTree(api) {
         break
       case 'stop':
         api.stop(v.n)
+        break
+      case 'handoff':
+        choose(id)
+        focusNext = ''
+        api.handoff()
         break
       case 'split':
         sideBySide(v)
@@ -1016,9 +1021,6 @@ function createProjectTree(api) {
           focusNext = ''
         }
         break
-      case 'approve-task':
-        if (!find('s-2')) db().items.push({ id: 's-2', n: -2, parent: 't0', name: '检查首页构建' })
-        break
     }
   }
   function folder() {
@@ -1079,6 +1081,7 @@ function createProjectTree(api) {
     folder,
     popup,
     onSend,
+    choose,
     splitName: () => find(db().split)?.name || '会话',
     resetFolder: () => {
       delete db().folder

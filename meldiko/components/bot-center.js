@@ -130,28 +130,48 @@ function createBotCenter(api) {
               )
             ]
     }
+    const threads = {}
+    if (!api.host) {
+      const pixel = entries.find((x) => x.id === 'b1')
+      pixel.threads.push(-10, -11)
+      threads[-10] = {
+        owner: pixel.id,
+        title: '整理组件规范',
+        active: true,
+        sample: [
+          '帮我把这周确认的组件样式整理成一份清单。',
+          '我在核对按钮、图标和列表间距，会把需要确认的差异单独标出来。'
+        ]
+      }
+      threads[-11] = {
+        owner: pixel.id,
+        title: '对比两版图标',
+        active: true,
+        sample: ['对比两组侧栏图标在小尺寸下的辨识度。', '正在检查图标在深浅两种外观下的表现。']
+      }
+    }
     return {
       entries,
       next: 10,
       projectNotes,
       logs: [],
       assigned: {},
-      threads: {},
+      threads,
+      native: {},
+      handoffs: {},
+      recipients: {},
       skip: {},
       receipt: {},
       selected: 'b1',
-      running: !api.host,
       config: {}
     }
   }
   const state = () => ((data.botCenter ??= {})[api.host] ??= seed())
   const list = () => state().entries.filter((b) => !b.removed)
   const find = (id) => state().entries.find((b) => b.id === id)
-  const defaultBot = () =>
-    list().find((b) => b.id === 'b1' && !b.disabled) || list().find((b) => !b.disabled)
   const selected = () => list().find((b) => b.id === state().selected) || list()[0]
   const assigned = (n) =>
-    find(state().assigned[n] || state().threads[n]?.owner || (n === -2 ? 'b2' : 'b1'))
+    find(state().threads[n]?.owner || state().assigned[n] || (n === -2 ? 'b2' : undefined))
   const current = () => assigned(api.session)
   const projectList = () =>
     data.projectTrees?.[api.host]?.items.filter((v) => v.id[0] === 'p' && !v.removed) || []
@@ -186,13 +206,7 @@ function createBotCenter(api) {
           : running(b).length
             ? 1
             : 0
-  const running = (b) =>
-    api.host
-      ? []
-      : [
-          ...(!api.stopped && assigned(0) === b ? [0] : []),
-          ...(state().running && assigned(1) === b ? [1] : [])
-        ]
+  const running = (b) => b.threads.filter((n) => state().threads[n]?.active)
   const statLabel = (b) =>
     statuses[status(b)] +
     (running(b).length > 1 && status(b) === 1 ? ' · ' + running(b).length : '')
@@ -225,14 +239,16 @@ function createBotCenter(api) {
   const totals = info.stat({ ...info.seedState(), period: 0, by: 3, filter: null }).ar
   const stats = (b) => (b.usage == null ? null : totals.find((x) => x.id === b.usage))
   const titleFor = (n) => state().threads[n]?.title
-  const persona = (n) => assigned(n)?.name || '选择 Bot'
+  const persona = (n) =>
+    assigned(n)?.name ||
+    api.cli(...(n === api.session ? api.config() : state().config[n] || api.defaultModel()))
   function rail() {
     return list()
       .filter((b) => !b.disabled)
       .map(
         (
           b
-        ) => `<div data-agent="${b.id}" draggable="true" class="ba-rail fl ${state().threads[api.session]?.owner === b.id ? 'cur' : ''}">
+        ) => `<div data-agent="${b.id}" draggable="true" class="ba-rail fl ${isPrivate(api.session) && current() === b ? 'cur' : ''}">
       ${action('chat ' + b.id, avatar(b, 21) + `<span class="el">${esc(b.name)}</span>`, 'ba-identity', b.name)}
       ${action('status ' + b.id, indicator(b), 'ba-state', b.name + ' · ' + statLabel(b))}
     </div>`
@@ -295,24 +311,28 @@ function createBotCenter(api) {
         s.n != null && assigned(s.n) === b && !s.archived && !tree(s.n)?.archived && projectFor(s.n)
     )
     const result = rows.map((v) => {
-      const active = running(b).includes(v.n),
-        waiting = v.n === -2 && !data.approval
       return {
         n: v.n,
         title: v.name,
-        place: projectFor(v.n).name + ' / ' + tree(v.n).name,
-        active,
-        waiting
+        place: '参与 · ' + locationOf(v.n)
       }
     })
     if (b.id === 'b2' && !api.host && assigned(-2) === b && !rows.find((v) => v.n === -2))
       result.unshift({
         n: -2,
         title: '检查首页构建',
-        place: 'Field Notes / web/portfolio',
+        place: 'Bot 聊天 · 待审批',
         waiting: !data.approval
       })
-    for (const id of b.threads) result.push({ n: id, title: nameOf(id), place: '独立对话' })
+    for (const id of b.threads) {
+      const t = state().threads[id]
+      result.push({
+        n: id,
+        title: nameOf(id),
+        place: t.origin ? '来自 ' + t.origin.place : '独立对话',
+        active: !!t.active
+      })
+    }
     return result.sort(
       (a, b) => Number(!!(b.active || b.waiting)) - Number(!!(a.active || a.waiting))
     )
@@ -476,12 +496,27 @@ function createBotCenter(api) {
       'ba-editor' + (advanced ? ' ba-prompt' : '')
     )
   }
+  function snapshotGroups(origin) {
+    return origin.notes.length
+      ? [
+          ...origin.groups,
+          { id: 'notes', name: '交接时的项目记忆', g: 'FolderOpen', lines: origin.notes }
+        ]
+      : origin.groups
+  }
   function threadData(n) {
+    const thread = state().threads[n]
     const sources = sessionRow(n)?.sources || []
     const records = [
       ...api.seedMessages(n),
+      ...(thread?.sample
+        ? [
+            ['你', thread.sample[0]],
+            [find(thread.owner).name, thread.sample[1]]
+          ]
+        : []),
       ...sources.flatMap((s) => s.records),
-      ...api.sent(n).map((text) => ['你', text])
+      ...api.sent(n).map((text, i) => ['你', addressed(n, i, text)])
     ]
     const files = new Set([
       ...(!api.host && n === 0
@@ -489,7 +524,7 @@ function createBotCenter(api) {
         : []),
       ...sources.flatMap((s) => s.files)
     ])
-    return [
+    const groups = [
       {
         id: 'messages',
         name: '对话消息',
@@ -504,8 +539,17 @@ function createBotCenter(api) {
         lines: records.filter(([by]) => by === '工具').map(([, t]) => t)
       }
     ]
+    if (thread?.origin) {
+      for (const source of snapshotGroups(thread.origin)) {
+        const target = groups.find((t) => t.id === source.id)
+        if (target) target.lines.unshift(...source.lines)
+        else groups.push(source)
+      }
+    }
+    return groups
   }
-  const skip = (n) => (state().skip[n] ??= [])
+  const skip = (n) =>
+    n === api.session && layer?.exclusions ? layer.exclusions : (state().skip[n] ??= [])
   const keyFor = (scope, owner, id) => scope + '-' + owner + '-' + id
   const notesFor = (scope, owner) =>
     scope === 0 ? find(owner).notes : (state().projectNotes[owner] ??= [])
@@ -523,7 +567,12 @@ function createBotCenter(api) {
   }
   function startMemory(b, scope = 0) {
     const v = projectFor(api.session)
-    layer = { type: 'memory', id: b.id, scope, project: (v || home())?.id }
+    layer = {
+      type: 'memory',
+      id: b?.id,
+      scope,
+      project: v?.id || (manager ? home()?.id : undefined)
+    }
     if (scope === 1 && !layer.project) layer.scope = 0
     editing = null
   }
@@ -534,6 +583,8 @@ function createBotCenter(api) {
   function memoryRow(m) {
     const key = keyFor(layer.scope, noteOwner(), m.id),
       used = !skip(api.session).includes(key)
+    if (layer.transfer)
+      return `<div class="ba-memory-row"><p>${esc(m.text)}</p><div class="ba-use fl"><small>${esc(m.source)}</small>${fill}${m.enabled ? action('skip ' + key, ic(used ? 'CircleCheck' : 'CircleSlash', 13) + (used ? '本次带入' : '本次排除'), used ? 'ba-included' : 'ba-link') : '<small>已停用</small>'}</div></div>`
     if (editing?.id === m.id) return noteForm()
     return `<div class="ba-memory-row ${m.enabled ? '' : 'is-muted'}">
     <div class="fl ba-meta">${ic(layer.scope ? 'FolderOpen' : 'Brain', 14, layer.scope ? 'blue' : 'purple')}<small class="el">${esc(m.source)} · ${m.when}</small>${fill}
@@ -546,12 +597,12 @@ function createBotCenter(api) {
     const owner = layer.scope
       ? projectList().find((p) => p.id === layer.project)?.name
       : find(layer.id).name
-    return `<div class="ba-write"><div class="fl">${ic('Bookmark', 14)}${editing.id ? '编辑记忆' : '新记忆'}<small class="el">保存到 ${esc(owner)}</small></div>${editing.message && projectFor(api.session) ? `<div class="ba-seg">${[0, 1].map((i) => pill('where ' + i, scopes[i], layer.scope === i)).join('')}</div>` : ''}<textarea name="fact"  id="ba-fact" maxlength="500" placeholder="只保留以后还需要的偏好或约定">${esc(editing.text)}</textarea>
-    <div class="fl"><small>${layer.scope ? '同项目内的 Bot 可用' : '此 Bot 跨项目可用'}</small>${fill}${action('undoEdit', '取消', 'quiet')}${action('saveNote', '保存', 'contrast')}</div></div>`
+    return `<div class="ba-write"><div class="fl">${ic('Bookmark', 14)}${editing.id ? '编辑记忆' : '新记忆'}<small class="el">保存到 ${esc(owner)}</small></div>${editing.message && layer.id && projectFor(api.session) ? `<div class="ba-seg">${[0, 1].map((i) => pill('where ' + i, scopes[i], layer.scope === i)).join('')}</div>` : ''}<textarea name="fact"  id="ba-fact" maxlength="500" placeholder="只保留以后还需要的偏好或约定">${esc(editing.text)}</textarea>
+    <div class="fl"><small>${layer.scope ? '同项目内可用' : '此 Bot 跨项目可用'}</small>${fill}${action('undoEdit', '取消', 'quiet')}${action('saveNote', '保存', 'contrast')}</div></div>`
   }
   function contextView() {
     const n = api.session,
-      actual = current(),
+      actual = layer.transfer ? find(layer.transfer) : current(),
       p = projectFor(n)
     const [own, shared, context] = included(actual, n)
     const card = (label, g, scope, items) =>
@@ -564,22 +615,22 @@ function createBotCenter(api) {
           ic('ChevronRight', 13),
         'ba-option'
       )
-    return `<div class="ba-context-label fl">${ic('MessageSquare', 15)}<b class="el">${esc(nameOf(n))}</b>${fill}<small>下次发送</small></div>
+    return `<div class="ba-context-label fl">${ic('MessageSquare', 15)}<b class="el">${esc(nameOf(n))}</b>${fill}<small>${layer.transfer ? '本次交接' : '下次发送'}</small></div>
       <div class="ba-shares" title="按下次发送的条目数统计">${[own.length, shared.length, context.reduce((n, s) => n + s.lines.length, 0)].map((size, i) => `<i style="flex:${size}" class="${['purple', 'blue', 'green'][i]}"></i>`).join('')}</div>
       ${actual ? card(actual.name + ' 的记忆', 'Brain', 0, own) : ''}
-      ${p ? card(p.name + ' 项目记忆', 'FolderOpen', 1, shared) : '<p class="ba-muted">独立对话不读取项目记忆</p>'}
+      ${p ? card(p.name + ' 项目记忆', 'FolderOpen', 1, shared) : state().threads[n]?.origin ? '<p class="ba-muted">仅保留交接时选中的项目内容。</p>' : '<p class="ba-muted">独立对话不读取项目记忆</p>'}
       <div class="ba-sub fl">会话记录${fill}<small>排除不会删除原记录</small></div>
       ${threadData(n)
         .map(
           (s) => `<section class="ba-source">
         <div class="fl">${action('expand ' + s.id, ic(s.g, 15, 'mut') + s.name + `<small>${s.lines.length}</small>` + fill + ic(layer.expand === s.id ? 'ChevronUp' : 'ChevronDown', 14), 'ba-cell', '查看' + s.name, !s.lines.length)}
         ${action('skip ' + s.id, '<i></i>', 'ba-toggle ' + (s.lines.length && !skip(n).includes(s.id) ? 'on' : ''), '切换' + s.name, !s.lines.length)}</div>
-        ${layer.expand === s.id ? `<div class="ba-lines">${s.lines.map((t, i) => `<div class="ba-line fl"><span>${esc(t)}</span>${s.id === 'messages' ? iconButton('remember ' + i, 'Bookmark', '存为记忆') : ''}</div>`).join('')}</div>` : ''}
+        ${layer.expand === s.id ? `<div class="ba-lines">${s.lines.map((t, i) => `<div class="ba-line fl"><span>${esc(t)}</span>${s.id === 'messages' && !layer.transfer && (actual || p) ? iconButton('remember ' + i, 'Bookmark', '存为记忆') : ''}</div>`).join('')}</div>` : ''}
       </section>`
         )
         .join('')}
-      <div class="ba-intro">${skip(n).length ? '本会话已有排除项。' : '默认使用已启用的记忆和本会话内容。'}${skip(n).length ? action('includeAll', '恢复默认', 'blue') : ''}</div>
-      ${state().receipt[n] ? `<div class="ba-receipt">${ic('History', 14)} 上次发送 · ${esc(state().receipt[n])}</div>` : ''}`
+      <div class="ba-intro">${skip(n).length ? (layer.transfer ? '已排除部分内容。' : '本会话已有排除项。') : '默认使用已启用的记忆和本会话内容。'}${skip(n).length ? action('includeAll', '恢复默认', 'blue') : ''}</div>
+      ${!layer.transfer && state().receipt[n] ? `<div class="ba-receipt">${ic('History', 14)} 上次发送 · ${esc(state().receipt[n])}</div>` : ''}`
   }
   function memory(b) {
     const h = layer.history,
@@ -598,39 +649,157 @@ function createBotCenter(api) {
           : `
       <div class="ba-toolbar fl">
         ${
-          scope === 1
-            ? `<select aria-label="记忆所属项目" id="ba-project">${projectList()
-                .map(
-                  (p) =>
-                    `<option value="${p.id}" ${p.id === layer.project ? 'selected' : ''}>${esc(p.name)}</option>`
-                )
-                .join('')}</select>`
-            : `<b>${esc(b.name)} · ${notes.length} 条</b>`
+          layer.transfer
+            ? `<b>${esc(scope === 1 ? projectFor(api.session)?.name : b.name)} · ${notes.length} 条</b>`
+            : scope === 1
+              ? `<select aria-label="记忆所属项目" id="ba-project">${projectList()
+                  .map(
+                    (p) =>
+                      `<option value="${p.id}" ${p.id === layer.project ? 'selected' : ''}>${esc(p.name)}</option>`
+                  )
+                  .join('')}</select>`
+              : `<b>${esc(b.name)} · ${notes.length} 条</b>`
         }${fill}
-        ${iconButton('history', 'History', '变更历史')}${action('addNote', ic('Plus', 14) + '新记忆', 'ba-soft')}</div>
+        ${layer.transfer ? '' : iconButton('history', 'History', '变更历史')}${layer.transfer ? '' : action('addNote', ic('Plus', 14) + '新记忆', 'ba-soft')}</div>
       <p class="ba-muted">${scope === 0 ? '仅此 Bot 可用，适用于该主机上的所有项目。' : '当前项目内共享，其他项目和独立对话不读取。'}</p>
       ${editing && !editing.id ? noteForm() : ''}
       ${notes.map(memoryRow).join('') || (!editing ? '<div class="ba-empty">还没有保存记忆</div>' : '')}`
     return `<div class="ba-shade ba-drawer-shade"><section class="ba-drawer" role="dialog" aria-label="记忆与上下文" aria-modal="true">
-      <header class="fl">${avatar(b, 27)}<b>记忆与上下文</b><small>${esc(b.name)}</small>${fill}${iconButton('cancel', 'X', '关闭')}</header>
-      <div class="ba-scopes" ${editing?.message ? 'hidden' : ''}>${scopes.map((s, i) => `<button type="button" data-ba="scope ${i}" aria-pressed="${scope === i}" ${i === 1 && (!layer.project || (!manager && !projectFor(api.session))) ? 'disabled' : ''}>${s}</button>`).join('')}</div>
-      <div class="ba-notes" data-scroll="ba-${b.id}-${scope}-${!!h}">${body}</div>
-      <footer class="fl">${ic('ShieldCheck', 14)}记忆只作参考，不能扩大工具权限。${layer.transfer ? fill + action('cancel', '返回交接', 'contrast') : ''}</footer></section></div>`
+      <header class="fl">${b ? avatar(b, 27) : ic('MessageSquare', 17)}<b>${layer.transfer ? '选择交接内容' : '记忆与上下文'}</b><small>${esc(b?.name || projectFor(api.session)?.name || '临时聊天')}</small>${fill}${iconButton('cancel', 'X', '关闭')}</header>
+      <div class="ba-scopes" ${editing?.message ? 'hidden' : ''}>${scopes.map((s, i) => ((i === 0 && !b) || (i === 1 && !layer.project) ? '' : `<button type="button" data-ba="scope ${i}" aria-pressed="${scope === i}" ${i === 1 && (!layer.project || (!manager && !projectFor(api.session))) ? 'disabled' : ''}>${s}</button>`)).join('')}</div>
+      <div class="ba-notes" data-scroll="ba-${b?.id || api.session}-${scope}-${!!h}">${body}</div>
+      <footer class="fl">${ic('ShieldCheck', 14)}${layer.transfer ? '仅影响这次交接。' : '记忆只作参考，不能扩大工具权限。'}${layer.transfer ? fill + action('cancel', '返回交接', 'contrast') : ''}</footer></section></div>`
   }
 
-  function assignments(n, b) {
-    state().assigned[n] = b.id
-    state().config[n] = [...b.model, b.permit]
-  }
+  const isPrivate = (n) => n === -2 || !!state().threads[n]
+  const locationOf = (n) => [projectFor(n)?.name, tree(n)?.name].filter(Boolean).join(' / ')
+  const isRunning = (n) => !!state().threads[n]?.active || (!api.host && n === 0 && !api.stopped)
+  const limit = (permit, bot) =>
+    permit === 1 || bot.permit === 1 ? 1 : permit === 0 || bot.permit === 0 ? 0 : 2
   function select(n) {
-    const b = assigned(n)
-    if (!b && defaultBot()) assignments(n, defaultBot())
-    const config =
-      state().config[n] || (assigned(n) ? [...assigned(n).model, assigned(n).permit] : null)
-    if (config) api.apply(config)
+    const bot = assigned(n)
+    api.apply(state().config[n] || (bot ? [...bot.model, bot.permit] : [...api.defaultModel(), 0]))
+  }
+  function rememberModel() {
+    state().config[api.session] = api.config()
+  }
+  function participate(bot, n = api.session) {
+    if (isPrivate(n)) return
+    const s = state()
+    if (bot) {
+      if (!s.assigned[n])
+        s.native[n] = n === api.session ? api.config() : s.config[n] || [...api.defaultModel(), 0]
+      s.assigned[n] = bot.id
+      s.config[n] = [...bot.model, limit(s.native[n][3], bot)]
+    } else {
+      if (!s.assigned[n]) return
+      delete s.assigned[n]
+      s.config[n] = s.native[n] || [...api.defaultModel(), 0]
+      delete s.native[n]
+    }
+    if (n === api.session) select(n)
+    layer = null
+  }
+  function startHandoff() {
+    if (projectFor(api.session)) layer = { type: 'handoff' }
+  }
+  function candidateList(handoff) {
+    const bots = list().filter((b) => !b.disabled)
+    return (
+      bots
+        .map((b) => {
+          const checked = !handoff && b === current()
+          return action(
+            (handoff ? 'target ' : 'join ') + b.id,
+            avatar(b, 26) +
+              describe(b.name, b.role) +
+              fill +
+              (checked
+                ? ic('Check', 16, 'blue')
+                : b.fault
+                  ? indicator(b)
+                  : `<small>${esc(modelTitle(b))}</small>`) +
+              (handoff ? ic('ChevronRight', 13, 'mut') : ''),
+            'mi ' + (checked ? 'sel' : '')
+          )
+        })
+        .join('') || action('create', ic('Plus', 15) + '新建 Bot', 'mi')
+    )
+  }
+  function inviteMenu() {
+    return `<div class="pop ba-pop ba-choose" aria-label="邀请 Bot 参与"><div class="ba-intro">在当前会话中参与</div>
+      ${action('leave', ic('MessageSquare', 17) + `<span>不使用 Bot</span>` + fill + (!current() ? ic('Check', 15, 'blue') : ''), 'mi ' + (!current() ? 'sel' : ''))}
+      <div class="menu-rule"></div><div class="ba-options">${candidateList(false)}</div>
+      <div class="menu-rule"></div>${action('handoff', ic('ArrowUpRight', 15) + '交给 Bot 处理' + fill + ic('ChevronRight', 13, 'mut'), 'mi', '转到 Bot 聊天继续')}</div>`
+  }
+  function transferList() {
+    return sheet(
+      '交给 Bot 处理',
+      'ArrowUpRight',
+      `
+      <div class="ba-route fl">${ic('PanelsTopLeft', 17, 'sub')}${describe(nameOf(api.session), locationOf(api.session))}</div>
+      <div class="ba-intro">选择接收会话的 Bot，确认后转到它的聊天。</div>
+      ${candidateList(true)}`,
+      '',
+      'ba-recipient'
+    )
+  }
+  function handoffPreview(b) {
+    const n = api.session,
+      [own, shared, context] = included(b, n)
+    const count = (id) => context.find((c) => c.id === id)?.lines.length || 0
+    const permit = limit(api.config()[3], b)
+    return sheet(
+      '交给 ' + b.name + ' 处理',
+      'ArrowUpRight',
+      `
+      <div class="ba-handoff fl">${ic('PanelsTopLeft', 23, 'sub')}${describe(nameOf(n), projectFor(n)?.name || '项目会话')}${fill}${ic('ArrowRight', 18, 'mut')}${fill}${avatar(b, 32)}${describe(b.name, 'Bot 聊天')}</div>
+      <div class="ba-transfer fl">${ic('Layers', 15)}目标模型${fill}<small class="el">${esc(modelInfo(b))}</small></div>
+      <div class="ba-transfer fl">${ic('History', 15)}带入记录${fill}<small>${count('messages')} 条消息 · ${count('files')} 个文件 · ${count('tools')} 次工具调用</small></div>
+      <div class="ba-transfer fl">${ic('Brain', 15)}记忆${fill}<small>${own.length} 条 Bot 记忆 · ${shared.length} 条项目记忆</small></div>
+      <div class="ba-transfer fl">${ic('ShieldCheck', 15)}执行权限${fill}<small>${roles[permit]} · ${linked(b, 'skill').length} SKILL · ${linked(b, 'mcp').length} MCP</small></div>
+      <p class="ba-muted">${isRunning(n) ? '当前任务会停止。' : ''}将选中的记录带到 ${esc(b.name)} 的新聊天。原会话和草稿留在项目内，后续消息各自保存。</p>`,
+      action('review ' + b.id, '调整上下文', 'ba-link') +
+        fill +
+        submit('take ' + b.id, '转到 Bot 聊天')
+    )
+  }
+  function handoff(b) {
+    const n = api.session,
+      s = state()
+    if (!projectFor(n) || !b || b.disabled || b.fault) return
+    const [, project, groups] = included(b, n)
+    const permit = limit(api.config()[3], b)
+    const perBot = skip(n).filter((key) => key.startsWith('0-' + b.id + '-'))
+    const origin = {
+      n,
+      right: api.panelOpen,
+      title: nameOf(n),
+      place: locationOf(n),
+      notes: project.map((m) => m.text),
+      groups: groups.filter((g) => g.lines.length)
+    }
+    if (isRunning(n)) stop(n)
+    participate(null, n)
+    const id = makeThread(b, origin)
+    s.skip[id] = perBot
+    s.config[id][3] = permit
+    s.handoffs[n] = id
+    layer = null
+    api.open(id)
+  }
+
+  const sentTo = (n, index) => state().recipients[n]?.[index]
+  const addressed = (n, index, text) => {
+    const name = sentTo(n, index)
+    return name ? '@' + name + ' ' + text : text
   }
   function onSend(n, text) {
-    const b = assigned(n)
+    const recipient = assigned(n)
+    if (recipient && projectFor(n)) {
+      const labels = (state().recipients[n] ??= {})
+      labels[api.sent(n).length] = recipient.name
+    }
     const row = state().threads[n]
     if (row && row.empty) {
       row.title = text.trim().slice(0, 32)
@@ -640,37 +809,10 @@ function createBotCenter(api) {
       const owner = find(row.owner)
       owner.threads = [n, ...owner.threads.filter((id) => id !== n)]
     }
-    const [own, shared, context] = included(b, n)
+    const [own, shared, context] = included(assigned(n), n)
     state().receipt[n] =
-      `${b?.name || '会话'} · ${own.length} 条 Bot 记忆 · ${shared.length} 条项目记忆 · ${context.reduce((count, group) => count + group.lines.length, 0)} 条历史记录`
-    if (n === api.session) state().config[n] = api.config()
-  }
-  function switchBot(b) {
-    const old = current(),
-      n = api.session
-    const [own, shared, context] = included(b, n)
-    const oldPermit = api.config()[3]
-    const cap = oldPermit === 1 || b.permit === 1 ? 1 : oldPermit === 0 || b.permit === 0 ? 0 : 2
-    layer.cap = cap
-    const messages = context.find((c) => c.id === 'messages')?.lines.length || 0
-    const files = context.find((c) => c.id === 'files')?.lines.length || 0
-    const tools = context.find((c) => c.id === 'tools')?.lines.length || 0
-    return sheet(
-      '切换 Bot',
-      'ArrowRightLeft',
-      `
-      <div class="ba-handoff fl">${avatar(old, 34)}${describe(old?.name || '当前会话', info.modelSet[api.config()[0]][api.config()[1]])}${fill}${ic('ArrowRight', 18, 'mut')}${fill}${avatar(b, 34)}${describe(b.name, modelTitle(b))}</div>
-      <div class="ba-intro fl">${ic('MessageSquare', 14)}<span class="el">${esc(nameOf(n))}</span>${fill}${action('review ' + b.id, '调整上下文' + ic('ChevronRight', 13), 'ba-link')}</div>
-      <div class="ba-transfer fl">${ic('Layers', 15)}目标账户${fill}<small class="el">${esc(accountName(b.model[0]))} · ${api.cli(...b.model)} · ${info.levels[b.model[2]]}</small></div>
-      <div class="ba-transfer fl">${ic('History', 15)}会话延续${fill}<small>${messages} 条消息 · ${files} 个文件 · ${tools} 次工具调用</small></div>
-      <div class="ba-transfer fl">${ic('Brain', 15)}<span class="el">${esc(b.name)} 的记忆</span>${fill}<small>${own.length} 条</small></div>
-      <div class="ba-transfer fl">${ic('FolderOpen', 15)}项目记忆${fill}<small>${shared.length} 条</small></div>
-      <div class="ba-transfer fl">${ic('ShieldCheck', 15)}执行权限${fill}<small>${roles[cap]} · ${linked(b, 'skill').length} SKILL · ${linked(b, 'mcp').length} MCP</small></div>
-      <p class="ba-muted">${running(old || {}).includes(n) ? '当前任务将停止。' : n === -2 && !data.approval ? '原审批将失效。' : ''}目标账户将收到选中的记录。${skip(n).includes('messages') ? '当前已排除历史消息。' : '原 Bot 的私有记忆不会额外载入，但已写入消息的内容仍可见。'}</p>`,
-      action('new ' + b.id, '另开独立会话', 'ba-link') +
-        fill +
-        submit('take ' + b.id, '接管当前会话')
-    )
+      `${persona(n)} · ${own.length} 条 Bot 记忆 · ${shared.length} 条项目记忆 · ${context.reduce((count, group) => count + group.lines.length, 0)} 条历史记录`
+    if (n === api.session) rememberModel()
   }
   const menuFor = (b) => {
     const item = (k, g, label, cl = '') => action(k + ' ' + b.id, ic(g, 15) + label, 'mi ' + cl)
@@ -680,7 +822,7 @@ function createBotCenter(api) {
   function popup() {
     if (!layer) return ''
     const b = find(layer.id)
-    if (!b && !['edit', 'filter', 'past', 'switch'].includes(layer.type)) {
+    if (!b && !['edit', 'filter', 'past', 'switch', 'memory', 'handoff'].includes(layer.type)) {
       layer = null
       return ''
     }
@@ -704,23 +846,11 @@ function createBotCenter(api) {
           action('new ' + b.id, ic('Plus', 14) + '新建会话', 'contrast', '', b.disabled)
         )
       case 'switch':
-        return `<div class="pop ba-pop ba-choose"><div class="ba-intro">切换 Bot</div>${list()
-          .filter((x) => !x.disabled)
-          .map((x) =>
-            action(
-              'candidate ' + x.id,
-              avatar(x, 23) +
-                describe(x.name, x.role) +
-                fill +
-                (current() === x ? ic('Check', 15) : indicator(x)),
-              'mi'
-            )
-          )
-          .join(
-            ''
-          )}<div class="menu-rule"></div>${action('inspect', ic('Brain', 15) + '查看本轮上下文', 'mi')}</div>`
+        return inviteMenu()
+      case 'handoff':
+        return transferList()
       case 'candidate':
-        return switchBot(b)
+        return handoffPreview(b)
       case 'repair':
         return sheet(
           '执行器连接中断',
@@ -764,27 +894,82 @@ function createBotCenter(api) {
     }
     return ''
   }
+
   function compose() {
-    const b = current()
-    return (
-      action(
-        'switch',
-        avatar(b, 16) + `<span class="el">${esc(b?.name || 'Bot')}</span>` + ic('ChevronDown', 12),
-        'ba-compose',
-        '切换 Bot'
-      ) + iconButton('inspect', 'Brain', '查看本轮上下文', 16)
-    )
+    const b = current(),
+      n = api.session
+    const inspect = iconButton('inspect', 'Brain', '查看本轮上下文', 16)
+    if (isPrivate(n))
+      return (
+        (b
+          ? action(
+              'tasks ' + b.id,
+              avatar(b, 17) + `<span class="el">${esc(b.name)}</span>` + ic('ChevronDown', 12),
+              'ba-compose',
+              '查看此 Bot 的聊天'
+            )
+          : '') + inspect
+      )
+    if (!projectFor(n)) return inspect
+    const entry = b
+      ? `<div class="ba-joined fl">${action('switch', avatar(b, 16) + `<span class="el">${esc(b.name)}</span>`, 'ba-compose', '更换参与的 Bot')}${action('leave', ic('X', 12), 'ba-leave', '结束 Bot 参与')}</div>`
+      : action(
+          'switch',
+          ic('Bot', 16) + `<span class="el">邀请 Bot</span>`,
+          'ba-compose',
+          '邀请 Bot 参与当前会话'
+        )
+    return entry + inspect
   }
   function chat() {
-    const thread = state().threads[api.session]
+    const n = api.session,
+      thread = state().threads[n]
     if (!thread) return ''
-    const b = find(thread.owner)
-    return `<div class="ba-welcome">${avatar(b, 42)}<b>${esc(b.name)}</b><small>${esc(b.role)} · 独立对话</small>${(b.removed || b.disabled) && current() === b ? '<small>该 Bot 已归档，切换 Bot 可继续会话。</small>' : ''}</div>`
+    const b = find(thread.owner),
+      origin = thread.origin
+    const archived = b.removed || b.disabled
+    if (!origin && !thread.sample)
+      return `<div class="ba-welcome">${avatar(b, 42)}<b>${esc(b.name)}</b><small>${esc(b.role)} · 独立对话</small>${archived ? '<small>已归档，仅可查看</small>' : ''}</div>`
+    const head = `<div class="fl ba-dm-head">${avatar(b, 31)}${describe(b.name, b.role || '个人助手')}${fill}<small>${archived ? '已归档' : 'Bot 聊天'}</small></div>`
+    if (thread.sample)
+      return (
+        head +
+        `<div class="question">${esc(thread.sample[0])}</div><div class="author fl">${avatar(b, 22)}<b>${esc(b.name)}</b></div><p>${esc(thread.sample[1])}</p>${thread.active ? `<div class="ba-inline fl">${ic('LoaderCircle', 13, 'blue spin')}任务进行中${action('stop ' + n, '停止', 'ba-link')}</div>` : ''}`
+      )
+    const source = sessionRow(origin.n)
+    const available =
+      source && !source.archived && !tree(origin.n)?.archived && projectFor(origin.n)
+    const messages = origin.groups.find((g) => g.id === 'messages')?.lines || []
+    const last = messages.findLast((m) => m.startsWith('你　'))
+    return (
+      head +
+      `<div class="ba-from fl">${ic('PanelsTopLeft', 18, 'sub')}${describe(origin.title, origin.place)}${fill}${available ? action('source ' + origin.n, '返回项目会话' + ic('ArrowUpRight', 13), 'ba-link') : '<small>已归档</small>'}</div>
+    <div class="ba-copy-label fl">${ic('CornerDownRight', 15, 'mut')}从项目会话带入${fill}${action('inspect', '查看上下文' + ic('ChevronRight', 13), 'ba-link')}</div>
+    <div class="ba-snapshot">${
+      snapshotGroups(origin)
+        .map(
+          (g) =>
+            `<details><summary class="fl">${ic(g.g, 15, 'mut')}${g.name}${fill}<small>${g.lines.length}</small>${ic('ChevronDown', 13, 'mut')}</summary>${g.lines.map((t) => `<div class="ba-line">${esc(t)}</div>`).join('')}</details>`
+        )
+        .join('') || '<small>未带入历史记录</small>'
+    }</div>
+    ${last ? `<div class="ba-last">原会话最后一条请求</div><div class="question">${esc(last.slice(2))}</div>` : ''}
+    <div class="ba-inline fl">${ic('CircleCheck', 14, 'green')}已交给 ${esc(b.name)} · 后续消息保存在此聊天</div>`
+    )
   }
-  const banner = () =>
-    state().changes?.[api.session]
-      ? `<div class="ba-inline fl">${ic('ArrowRightLeft', 14)}${esc(state().changes[api.session])}${action('inspect', '查看上下文', 'blue')}</div>`
-      : ''
+  function banner() {
+    const n = api.session,
+      b = current(),
+      s = state()
+    if (!projectFor(n)) return ''
+    if (b)
+      return `<div class="ba-inline fl">${avatar(b, 16)}${esc(b.name)} 正在参与此会话${action('leave', '结束参与', 'ba-link')}</div>`
+    const id = s.handoffs[n],
+      thread = s.threads[id]
+    if (!thread) return ''
+    return `<div class="ba-inline fl">${ic('ArrowUpRight', 14)}已交给 ${esc(find(thread.owner).name)}${action('task ' + id, '打开 Bot 聊天', 'ba-link')}</div>`
+  }
+
   function position(el) {
     const r = main.getBoundingClientRect(),
       scale = main.offsetWidth / r.width
@@ -823,7 +1008,6 @@ function createBotCenter(api) {
     }
   }
   function after() {
-    if (!layer) return
     const box = $('.ba-pop')
     if (box) position(box)
     if (focus) {
@@ -899,7 +1083,20 @@ function createBotCenter(api) {
   }
   function stop(n) {
     if (n === 0) api.stop()
-    if (n === 1) state().running = false
+    if (state().threads[n]) state().threads[n].active = false
+  }
+  function makeThread(b, origin) {
+    const s = state(),
+      n = -100 - s.next++
+    b.threads.unshift(n)
+    s.threads[n] = {
+      owner: b.id,
+      title: origin ? b.name + ' · ' + origin.title : b.name + ' · 新对话',
+      empty: !origin,
+      origin
+    }
+    s.config[n] = [...b.model, b.permit]
+    return n
   }
   function openThread(b, fresh) {
     if (b.disabled || b.removed) return
@@ -908,16 +1105,15 @@ function createBotCenter(api) {
       return
     }
     let n = b.threads[0]
-    if (fresh || n === undefined) {
-      n = -100 - state().next++
-      b.threads.unshift(n)
-      state().threads[n] = { owner: b.id, title: b.name + ' · 新对话', empty: true }
-      assignments(n, b)
-    }
+    if (fresh || n === undefined) n = makeThread(b)
     layer = null
     api.open(n)
   }
   function preset() {
+    if (data.pendingHandoff && board === 'workbench') {
+      delete data.pendingHandoff
+      startHandoff()
+    }
     if (initial) return
     initial = true
     const b = list().find((v) => v.id === 'b1') || selected()
@@ -928,7 +1124,10 @@ function createBotCenter(api) {
       if (board === 'bot-tools') picker = 'skill'
     }
     if (['bot-memory', 'project-memory', 'bot-history', 'bot-context'].includes(board)) {
-      startMemory(b, board === 'bot-context' ? 2 : board === 'project-memory' ? 1 : 0)
+      startMemory(
+        board === 'bot-context' ? current() : b,
+        board === 'bot-context' ? 2 : board === 'project-memory' ? 1 : 0
+      )
       if (board === 'bot-context') layer.expand = 'messages'
       if (board === 'bot-history') {
         if (!state().logs.length && b.notes.length) {
@@ -943,7 +1142,7 @@ function createBotCenter(api) {
       }
     }
     if (board === 'bot-remember') {
-      startMemory(b, 1)
+      startMemory(current(), 1)
       editing = {
         text: '冰岛系列封面保留右下角的小屋，标题靠左下。',
         source: nameOf(api.session),
@@ -953,17 +1152,13 @@ function createBotCenter(api) {
     if (board === 'bot-menu')
       layer = { type: 'menu', id: b.id, anchor: { left: 205, top: 170, right: 233, bottom: 197 } }
     if (board === 'bot-tasks') layer = { type: 'tasks', id: b.id }
-    if (board === 'bot-handoff')
-      layer = {
-        type: 'candidate',
-        id: (
-          list().find((v) => v.id === 'b2' && !v.disabled) ||
-          list().find((v) => v !== b && !v.disabled) ||
-          b
-        ).id
-      }
-    if (board === 'bot-picker')
-      layer = { type: 'switch', id: b.id, anchor: { left: 313, top: 802 } }
+    const target = list().find((t) => t.id === 'b2' && !t.disabled) || b
+    if (board === 'bot-handoff') layer = { type: 'candidate', id: target.id }
+    if (board === 'bot-transfer') startHandoff()
+    if (board === 'bot-picker') layer = { type: 'switch', anchor: { left: 313, top: 843 } }
+    if (board === 'bot-participating') participate(b)
+    if (board === 'bot-inbox') handoff(target)
+    if (board === 'bot-chat') openThread(b, false)
     if (board === 'bot-delete') layer = { type: 'delete', id: find('b3')?.id || b.id }
   }
 
@@ -973,7 +1168,7 @@ function createBotCenter(api) {
       if (editing.message) layer.scope = 2
       editing = null
     } else if (layer?.transfer) {
-      layer = { type: 'candidate', id: layer.transfer }
+      layer = { type: 'candidate', id: layer.transfer, exclusions: layer.exclusions }
     } else if (layer?.fromEdit) {
       layer = { type: 'edit', id: form.id }
     } else layer = null
@@ -1126,6 +1321,8 @@ function createBotCenter(api) {
         break
       case 'confirm':
         running(b).forEach(stop)
+        for (const [id, owner] of Object.entries(s.assigned))
+          if (owner === b.id) participate(null, Number(id))
         if (b.id === 'b2' && !api.host && !data.approval) data.approval = '已取消'
         b.disabled = true
         if (layer.type === 'delete') {
@@ -1148,13 +1345,16 @@ function createBotCenter(api) {
       }
       case 'review':
         if (current()?.removed) return toast('该 Bot 已删除，请另开独立会话')
-        startMemory(current(), 2)
-        layer.transfer = arg
+        {
+          const exclusions = skip(n).slice()
+          startMemory(b, 2)
+          layer.exclusions = exclusions
+          layer.transfer = arg
+        }
         break
       case 'inspect':
-        if (!current() && !defaultBot()) return toast('请先创建 Bot')
         if (current()?.removed) return toast('请选择可用的 Bot 继续会话')
-        startMemory(current() || defaultBot(), 2)
+        startMemory(current(), 2)
         break
       case 'note':
         startMemory(selected())
@@ -1163,9 +1363,9 @@ function createBotCenter(api) {
         break
       case 'scope':
       case 'jumpScope':
-        if ((op === 'jumpScope' || v === 2) && current()) {
-          layer.id = current().id
-          layer.project = projectFor(n)?.id || home()?.id
+        if (op === 'jumpScope' || v === 2) {
+          layer.id = layer.transfer || current()?.id
+          layer.project = projectFor(n)?.id
         }
         layer.scope = v
         layer.history = false
@@ -1234,10 +1434,14 @@ function createBotCenter(api) {
         break
       }
       case 'skip':
-        s.skip[n] = skip(n).includes(arg) ? skip(n).filter((key) => key !== arg) : [...skip(n), arg]
+        {
+          const exclusions = skip(n)
+          if (exclusions.includes(arg)) exclusions.splice(exclusions.indexOf(arg), 1)
+          else exclusions.push(arg)
+        }
         break
       case 'includeAll':
-        s.skip[n] = []
+        skip(n).length = 0
         break
       case 'expand':
         layer.expand = layer.expand === arg ? '' : arg
@@ -1245,22 +1449,31 @@ function createBotCenter(api) {
       case 'switch':
         layer = layer?.type === 'switch' ? null : { type: 'switch', anchor: anchor(el) }
         break
-      case 'candidate':
-        layer = current() === b ? null : { type: b.fault ? 'repair' : 'candidate', id: arg }
+      case 'join':
+        if (b.fault) layer = { type: 'repair', id: arg }
+        else {
+          if (current() !== b) participate(b)
+          layer = null
+          focus = '#draft'
+        }
         break
-      case 'take': {
-        const old = current()
-        stop(n)
-        if (n === -2 && !data.approval) data.approval = '已失效'
-        assignments(n, b)
-        s.config[n][3] = layer.cap
-        api.apply(s.config[n])
-        ;(s.changes ??= {})[n] =
-          (old?.name || '当前会话') + ' → ' + b.name + ' · ' + roles[layer.cap]
+      case 'leave':
+        participate(null)
         layer = null
-        toast('会话已交给 ' + b.name)
         break
-      }
+      case 'handoff':
+        startHandoff()
+        break
+      case 'target':
+        layer = { type: b.fault ? 'repair' : 'candidate', id: arg }
+        break
+      case 'take':
+        handoff(b)
+        break
+      case 'source':
+        layer = null
+        api.backToSource(v, state().threads[n]?.origin?.right)
+        break
     }
     render()
   }
@@ -1473,7 +1686,11 @@ function createBotCenter(api) {
     after,
     assigned,
     stop,
-    isRunning: (n) => !api.host && ((n === 0 && !api.stopped) || (n === 1 && state().running)),
+    isRunning,
+    rememberModel,
+    startHandoff,
+    sentTo,
+    addressed,
     create() {
       startEdit()
       render()

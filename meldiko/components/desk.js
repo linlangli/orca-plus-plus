@@ -101,11 +101,7 @@
   ]
   const acctIcon = (i) =>
     `<span class="badge-img l${i}">${i == 3 ? ic('ArrowRightLeft', 15) : img(accounts[i][2], 17)}</span>`
-  const bots = [
-    ['atlas', 'Atlas', '空闲', 'green'],
-    ['pixel', 'Pixel', '运行中', 'blue'],
-    ['forge', 'Forge', '待确认', 'orange']
-  ]
+  const nativeAvatar = () => acctIcon(0)
   const hostNow = () => hosts[host]
   const chats = () =>
     [
@@ -116,8 +112,7 @@
   const names = () => [
     hostNow()[6],
     ['优化图片加载', '统一导航图标', '参考图整理'][host],
-    ...chats(),
-    ...bots.map((x) => x[1])
+    ...chats()
   ]
   const curr = () =>
     centerBots.titleFor(session) ??
@@ -288,13 +283,7 @@
       '可以用 Field Notes，像随手写在旅途笔记里的观察。'
     ],
     统一导航图标: ['检查工作台的图标。', '统一了项目、工作树和会话的图标尺寸。'],
-    参考图整理: ['把旅途参考图按地点分类。', '已将照片按拍摄地点和日期分组。'],
-    Atlas: [
-      '帮我整理今天的工作。',
-      '首页的封面已调整，Pixel 正在确认手机端布局。Forge 的构建任务还在等待审批。'
-    ],
-    Pixel: ['检查今天的界面改动。', '冰岛系列首页已调整，改动集中在封面裁切和标题对比度。'],
-    Forge: ['检查构建环境。', '已经读取项目依赖，当前工作树可以运行构建。']
+    参考图整理: ['把旅途参考图按地点分类。', '已将照片按拍摄地点和日期分组。']
   }
   function seedMessages(n) {
     if (!host && n === 0) {
@@ -309,15 +298,15 @@
           '你',
           ask[0] || '用这张照片做冰岛系列的封面，保留右下角的小屋。标题放左下，整体像一本旅行杂志。'
         ],
-        ['Pixel', replies[0] || '我先看一下首页和原图比例，确认不同屏幕上都能看清小屋。'],
+        ['Codex', replies[0] || '我先看一下首页和原图比例，确认不同屏幕上都能看清小屋。'],
         ...logs.slice(0, 2),
         [
-          'Pixel',
+          'Codex',
           replies[1] ||
             '我把小屋设为裁切焦点，给标题下方加了一层渐变。地点和拍摄日期移到了照片下面。'
         ],
         ...logs.slice(2, 5),
-        ['Pixel', replies[2] || '构建通过，预览已在 Mac mini 上启动。'],
+        ['Codex', replies[2] || '构建通过，预览已在 Mac mini 上启动。'],
         ['你', ask[1] || '再看看手机端，别让标题挡住小屋。'],
         logs[5]
       ]
@@ -332,23 +321,22 @@
     return pair
       ? [
           ['你', pair[0]],
-          ['Pixel', pair[1]]
+          ['Codex', pair[1]]
         ]
       : []
   }
   function chatText() {
     if (centerBots.titleFor(session)) return centerBots.chat()
     if (session >= 10) return workspace.content()
-    const bot = bots.find((a) => a[1] === names()[session]) || bots[1]
     const [q, a] = snippets[names()[session]] || [
       curr(),
       '已保留这次讨论的上下文。可以继续补充需要处理的内容。'
     ]
     if (session === -1)
-      return `<div class="fresh">${img('pixel', 38)}<b>临时聊天</b><span>与 Pixel 对话，不关联任何项目。</span></div>`
+      return `<div class="fresh">${ic('MessageSquare', 28, 'mut')}<b>临时聊天</b><span>此聊天不关联项目。</span></div>`
     if (session === -2)
       return `<div class="question">检查首页构建，确认可以正常运行。</div><div class="author fl">${img('forge', 23)}<b>Forge</b><small>10:48</small></div><p>将在 ${hostNow()[0]} 的 ${hostNow()[5]} 工作树里构建项目，输出到 dist 目录。</p><div class="approve">${ic('ShieldCheck', 16)} 允许 Forge 执行命令 <code>pnpm build</code>？${fill}${data.approval ? chip(data.approval) : btn('deny', '拒绝', 'quiet') + btn('approve', '允许一次', 'contrast')}</div>${data.approval === '已允许' ? trace(4) : ''}`
-    return `<div class="question">${esc(q)}</div><div class="author fl">${img(bot[0], 23)}<b>${bot[1]}</b><small>10:42</small></div><p>${esc(a)}</p>`
+    return `<div class="question">${esc(q)}</div><div class="author fl">${nativeAvatar()}<b>Codex</b><small>10:42</small></div><p>${esc(a)}</p>`
   }
   function journal() {
     const thread = document.querySelector('#journal')
@@ -359,8 +347,8 @@
     put('photo', btn('tab:preview', img('field', 52), 'thumb', '预览封面'))
     put(
       'byline',
-      img('pixel', 24) +
-        '<b>Pixel</b><small>10:42</small>' +
+      nativeAvatar() +
+        '<b>Codex</b><small>10:42</small>' +
         fill +
         btn(
           'timeline',
@@ -379,7 +367,7 @@
     )
     put('patch', changes())
     put('build', details.timeline ? '' : trace(4))
-    put('followup', img('pixel', 23) + '<b>Pixel</b><small>10:43</small>')
+    put('followup', nativeAvatar() + '<b>Codex</b><small>10:43</small>')
     put(
       'inspect',
       running()
@@ -392,7 +380,14 @@
     return wrap.innerHTML
   }
   function thread() {
-    return `<div class="messages" data-scroll="msg${key()}"><div class="inner">${!host && !session ? journal() : chatText()}${centerBots.banner()}${(sent[key()] || []).map((t) => `<div class="question">${esc(t)}</div>`).join('')}</div></div>`
+    return `<div class="messages" data-scroll="msg${key()}"><div class="inner">${!host && !session ? journal() : chatText()}${centerBots.banner()}${(
+      sent[key()] || []
+    )
+      .map((t, i) => {
+        const name = centerBots.sentTo(session, i)
+        return `<div class="question">${name ? `<span class="ba-mention">@${esc(name)}</span>` : ''}<span>${esc(t)}</span></div>`
+      })
+      .join('')}</div></div>`
   }
   function modelPopup() {
     const a = accounts[account]
@@ -403,9 +398,9 @@
     const a = accounts[account],
       name = accountInfo.modelSet[account][model],
       permissions = ['按需审批', '只读', '自动执行'],
-      pic = esc(centerBots.persona(session)),
+      recipient = centerBots.assigned(session),
       value = drafts[key()] || ''
-    return `<div class="composer-wrap"><div class="compose-inner"><div class="composer"><textarea aria-label="消息草稿" id="draft" rows="2" placeholder="给 ${pic} 发消息，@ 引用文件，/ 使用技能">${esc(value)}</textarea><div class="composeactions fl">${ib('pop:attach', 'Plus', '添加内容', 18)}${centerBots.compose()}${btn('pop:mode', ic('ShieldCheck', 14) + `<span>${permissions[permit]}</span>` + down, 'approval blue')}${fill}${btn('pop:model', `<span>${a[0]}</span><b>${name}</b><span>${levels[level]}</span>` + down, 'modelpick', '选择账户、模型与等级')}${ib('voice', details.listening ? 'Pause' : 'Mic', '语音输入', 16, 'mic ' + (details.listening ? 'sel' : ''))}${btn('send', ic(value.trim() || !running() ? 'ArrowUp' : 'Square', value.trim() || !running() ? 17 : 11), 'send', value.trim() || !running() ? '发送' : '暂停任务')}</div></div>
+    return `<div class="composer-wrap"><div class="compose-inner"><div class="composer"><textarea aria-label="消息草稿" id="draft" rows="2" placeholder="${recipient ? '给 ' + esc(recipient.name) + ' 发消息' : '发送消息'}，@ 引用文件，/ 使用技能">${esc(value)}</textarea><div class="composeactions fl">${ib('pop:attach', 'Plus', '添加内容', 18)}${centerBots.compose()}${btn('pop:mode', ic('ShieldCheck', 14) + `<span>${permissions[permit]}</span>` + down, 'approval blue')}${fill}${btn('pop:model', `<span>${a[0]}</span><b>${name}</b><span>${levels[level]}</span>` + down, 'modelpick', '选择账户、模型与等级')}${ib('voice', details.listening ? 'Pause' : 'Mic', '语音输入', 16, 'mic ' + (details.listening ? 'sel' : ''))}${btn('send', ic(value.trim() || !running() ? 'ArrowUp' : 'Square', value.trim() || !running() ? 17 : 11), 'send', value.trim() || !running() ? '发送' : '暂停任务')}</div></div>
 <div class="statusbar fl">${btn('pop:quota', chip('剩余 ' + a[5], a[6]), '', '查看账户额度')}${workspace.currentTree() ? btn('treeinfo', ic('PanelsTopLeft', 13) + '<span class="el">' + esc(workspace.currentTree().name) + '</span>' + down, 'treebtn') : ''}${fill}${chip(ic('Terminal', 12) + cli(account, model), 'agent')}</div>
 ${
   pop == 'model'
@@ -635,6 +630,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       }
       if (board === 'workbench' && data.resume) {
         session = data.resume.session
+        centerBots.select(session)
         if (data.resume.account) {
           ;[account, model, level] = data.resume.account
         }
@@ -837,12 +833,6 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         break
 
       case 'session':
-        if (n > chats().length + 1) {
-          const name = bots[n - chats().length - 2]?.[1]
-          if (name === 'Forge' && !host && !data.approval) {
-            return go('approve-task')
-          }
-        }
         jumpSession(n)
         if (secondary || centerBots.manager) return
         break
@@ -945,14 +935,16 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
           return go(to)
         }
         modelOpen = null
+        centerBots.rememberModel()
         break
       case 'mode':
         permit = n
+        centerBots.rememberModel()
         break
       case 'send':
         if (drafts[key()]?.trim()) {
           if (centerBots.assigned(session)?.disabled || centerBots.assigned(session)?.fault)
-            return toast('请先切换到可用的 Bot')
+            return toast('该 Bot 当前不可用，请先重新启用或恢复连接')
           centerBots.onSend(session, drafts[key()])
           workspace.onSend(session, drafts[key()])
           ;(sent[key()] ||= []).push(drafts[key()].trim())
@@ -1097,6 +1089,11 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     get selected() {
       return session
     },
+    nativeAvatar,
+    handoff() {
+      if (secondary || centerBots.manager) data.pendingHandoff = true
+      else centerBots.startHandoff()
+    },
     running: (n) => centerBots.isRunning(n),
     persona: (n) => centerBots.persona(n),
     stop: (n) => centerBots.stop(n),
@@ -1136,7 +1133,8 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     setDraft(n, value) {
       drafts[host + '-' + n] = value
     },
-    sent: (n) => sent[host + '-' + n] || [],
+    sent: (n) =>
+      (sent[host + '-' + n] || []).map((text, index) => centerBots.addressed(n, index, text)),
     send(n, text) {
       if (centerBots.assigned(n)?.disabled || centerBots.assigned(n)?.fault)
         return toast('请先切换到可用的 Bot')
@@ -1197,12 +1195,16 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       centerBots.select(n)
       wide = false
       if (n < 0) right = false
-      const rows = data.projectTrees?.[host]?.items
-      if (n === -2 && rows && !rows.some((t) => t.n === -2))
-        rows.push({ id: 's-2', n: -2, parent: 't0', name: '检查首页构建' })
       main.classList.remove('show-panel')
       main.classList.add('show-content')
       if (secondary || centerBots.manager) go('workbench')
+    },
+    get panelOpen() {
+      return right
+    },
+    backToSource(n, hadPanel) {
+      workspace.choose('s' + n)
+      if (hadPanel) right = true
     },
     usage(id) {
       data.stats = { period: 0, filter: [3, id], sort: 0, page: 0, descending: true }
