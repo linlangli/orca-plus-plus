@@ -136,33 +136,12 @@
         {
           "id": "extensions",
           "name": "服务器与权限",
-          "pages": ["add-mcp", "tool-permissions", "plugins"]
+          "pages": ["add-mcp", "tool-permissions"]
         },
         {
           "id": "skill-management",
           "name": "SKILL",
           "pages": ["skill-detail", "import-skill"]
-        },
-        {
-          "id": "application",
-          "name": "早期方案 · 应用偏好",
-          "pages": ["preferences", "browser-settings", "canvas-settings"]
-        }
-      ]
-    },
-    {
-      "id": "identity",
-      "name": "早期方案 · 个人资料",
-      "groups": [
-        {
-          "id": "personal",
-          "name": "Nexus 账户",
-          "pages": ["profile", "edit-profile"]
-        },
-        {
-          "id": "portfolio",
-          "name": "项目与创作",
-          "pages": ["showcase", "edit-project", "project-detail"]
         }
       ]
     }
@@ -519,74 +498,11 @@
       "src": "pages/settings/tool-permissions.html"
     },
     {
-      "id": "profile",
-      "name": "个人资料 · Nexus 账户",
-      "number": 51,
-      "kind": "html",
-      "src": "pages/identity/profile.html"
-    },
-    {
-      "id": "edit-profile",
-      "name": "个人资料 · 编辑资料",
-      "number": 52,
-      "kind": "html",
-      "src": "pages/identity/edit-profile.html"
-    },
-    {
-      "id": "showcase",
-      "name": "个人资料 · 自定义展示",
-      "number": 53,
-      "kind": "html",
-      "src": "pages/identity/showcase.html"
-    },
-    {
-      "id": "edit-project",
-      "name": "个人资料 · 编辑项目卡片",
-      "number": 54,
-      "kind": "html",
-      "src": "pages/identity/edit-project.html"
-    },
-    {
       "id": "usage",
       "name": "用量详情",
       "number": 55,
       "kind": "html",
       "src": "pages/providers/usage.html"
-    },
-    {
-      "id": "plugins",
-      "name": "集成 · 插件",
-      "number": 56,
-      "kind": "html",
-      "src": "pages/settings/plugins.html"
-    },
-    {
-      "id": "browser-settings",
-      "name": "配置 · 浏览器预览",
-      "number": 57,
-      "kind": "html",
-      "src": "pages/settings/browser-settings.html"
-    },
-    {
-      "id": "canvas-settings",
-      "name": "配置 · 画布预览",
-      "number": 58,
-      "kind": "html",
-      "src": "pages/settings/canvas-settings.html"
-    },
-    {
-      "id": "preferences",
-      "name": "配置 · 会话与工作台",
-      "number": 59,
-      "kind": "html",
-      "src": "pages/settings/preferences.html"
-    },
-    {
-      "id": "project-detail",
-      "name": "个人资料 · 项目详情",
-      "number": 60,
-      "kind": "html",
-      "src": "pages/identity/project-detail.html"
     },
     {
       "id": "account-detail",
