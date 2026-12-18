@@ -18,7 +18,9 @@
           "pages": [
             "workbench",
             "bot-context",
+            "context-detail",
             "context-low",
+            "context-organized",
             "workspace-menu",
             "execution-trace",
             "execution-log",
@@ -104,8 +106,8 @@
         },
         {
           "id": "memory",
-          "name": "记忆与上下文",
-          "pages": ["bot-memory", "project-memory", "bot-remember", "bot-history"]
+          "name": "Bot 记忆",
+          "pages": ["bot-memory", "bot-history"]
         },
         {
           "id": "participation",
@@ -747,25 +749,25 @@
       "src": "pages/collaboration/bot-memory.html"
     },
     {
-      "id": "project-memory",
-      "name": "项目共享记忆",
+      "id": "context-detail",
+      "name": "上下文用量 · 数据详情",
       "number": 86,
       "kind": "html",
-      "src": "pages/collaboration/project-memory.html"
+      "src": "pages/collaboration/context-detail.html"
     },
     {
       "id": "bot-context",
-      "name": "上下文余量",
+      "name": "上下文用量 · 悬停速览",
       "number": 87,
       "kind": "html",
       "src": "pages/collaboration/bot-context.html"
     },
     {
-      "id": "bot-remember",
-      "name": "从消息保存记忆",
+      "id": "context-organized",
+      "name": "自动整理后 · 用量变化",
       "number": 88,
       "kind": "html",
-      "src": "pages/collaboration/bot-remember.html"
+      "src": "pages/collaboration/context-organized.html"
     },
     {
       "id": "bot-history",
@@ -846,7 +848,7 @@
     },
     {
       "id": "bot-invite-scope",
-      "name": "本次共享内容",
+      "name": "邀请 Bot · 上下文用量",
       "number": 100,
       "kind": "html",
       "src": "pages/collaboration/bot-invite-scope.html"
@@ -888,7 +890,7 @@
     },
     {
       "id": "context-low",
-      "name": "上下文紧张 · 自动整理",
+      "name": "接近上限 · 发送后自动整理",
       "number": 106,
       "kind": "html",
       "src": "pages/collaboration/context-low.html"

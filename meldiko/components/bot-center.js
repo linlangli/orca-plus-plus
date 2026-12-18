@@ -7,13 +7,11 @@ function createBotCenter(api) {
     'edit-bot',
     'bot-tools',
     'bot-memory',
-    'project-memory',
     'bot-history',
     'bot-tasks',
     'bot-delete',
     'bot-model'
   ].includes(board)
-  const scopes = ['Bot 记忆', '项目记忆', '会话上下文']
   const roles = ['按需审批', '只读', '自动执行']
   const skills = ['界面审查', '图片优化', '阅读笔记', '提交检查', '文档整理']
   const servers = ['浏览器', '设计资源', '文档检索', 'GitHub']
@@ -169,8 +167,6 @@ function createBotCenter(api) {
       invites: {},
       threads,
       handoffs: {},
-      skip: {},
-      receipt: {},
       selected: 'b1',
       config: {}
     }
@@ -187,7 +183,6 @@ function createBotCenter(api) {
   const tree = (n) =>
     data.projectTrees?.[api.host]?.items.find((t) => t.id === sessionRow(n)?.parent)
   const projectFor = (n) => projectList().find((p) => p.id === tree(n)?.parent)
-  const home = () => projectFor(api.session) || projectList()[0]
   const avatar = (b, size = 24) => {
     if (!b) return ic('Bot', size, 'mut')
     if (b.custom)
@@ -232,6 +227,15 @@ function createBotCenter(api) {
     sessionRow(n)?.name || state().threads[n]?.title || api.names()[n] || '临时聊天'
   const describe = (title, sub) =>
     `<span class="stack"><b>${esc(title)}</b><small>${esc(sub)}</small></span>`
+  let tipVisible = board === 'bot-context' || board === 'context-low'
+  if (tipVisible) {
+    const dismiss = () => {
+      tipVisible = false
+      $('.context-meter')?.classList.remove('demo')
+    }
+    main.addEventListener('pointerdown', dismiss, { once: true })
+    document.addEventListener('keydown', dismiss, { once: true })
+  }
   let layer,
     form,
     picker = '',
@@ -524,7 +528,7 @@ function createBotCenter(api) {
            .join('、') || '未配置'
        )}
        <div class="ba-permit fl">${ic('ShieldCheck', 15, 'mut')}执行权限${fill}<div class="ba-seg">${roles.map((r, i) => pill('permit ' + i, r, i === b.permit)).join('')}</div></div>
-       ${b.id ? action('memory ' + b.id, ic('BookOpen', 15, 'mut') + '记忆与上下文' + fill + `<small>${b.notes.length} 条 Bot 记忆</small>` + ic('ChevronRight', 14, 'mut'), 'ba-option') : ''}</div>`),
+       ${b.id ? action('memory ' + b.id, ic('BookOpen', 15, 'mut') + '记忆' + fill + `<small>${b.notes.length} 条 Bot 记忆</small>` + ic('ChevronRight', 14, 'mut'), 'ba-option') : ''}</div>`),
       advanced
         ? up + fill + finish
         : `<small>${b.id ? '配置用于下一次执行' : '仅需名称与角色指令'}</small>${fill}` +
@@ -579,137 +583,39 @@ function createBotCenter(api) {
     }
     return groups
   }
-  const skip = (n) =>
-    n === api.session && layer?.exclusions ? layer.exclusions : (state().skip[n] ??= [])
-  const keyFor = (scope, owner, id) => scope + '-' + owner + '-' + id
-  const notesFor = (scope, owner) =>
-    scope === 0 ? find(owner).notes : (state().projectNotes[owner] ??= [])
   function included(b, n) {
-    const project = projectFor(n)
-    const items = (scope, id) =>
-      id
-        ? notesFor(scope, id).filter((m) => m.enabled && !skip(n).includes(keyFor(scope, id, m.id)))
-        : []
-    return [
-      items(0, b?.id),
-      items(1, project?.id),
-      threadData(n).filter((t) => !skip(n).includes(t.id))
-    ]
+    return [b?.notes || [], state().projectNotes[projectFor(n)?.id] || [], threadData(n)]
   }
-  function startMemory(b, scope = 0) {
-    const v = projectFor(api.session)
-    layer = {
-      type: 'memory',
-      id: b?.id,
-      scope,
-      project: v?.id || (manager ? home()?.id : undefined)
-    }
-    if (scope === 1 && !layer.project) layer.scope = 0
-    layer.dm = !!state().threads[api.session] && current() === b && !manager
+  function startMemory(b) {
+    layer = { type: 'memory', id: b.id, dm: isPrivate(api.session) && current() === b && !manager }
     editing = null
   }
-  const noteOwner = () => (layer.scope === 0 ? layer.id : layer.project)
-  const scopedNotes = () => notesFor(layer.scope, noteOwner())
-  const attached = () =>
-    layer.scope === 0 ? current()?.id === layer.id : layer.project === projectFor(api.session)?.id
-  function memoryRow(m) {
-    const key = keyFor(layer.scope, noteOwner(), m.id),
-      used = !skip(api.session).includes(key)
-    if (layer.transfer)
-      return `<div class="ba-memory-row"><p>${esc(m.text)}</p><div class="ba-use fl"><small>${esc(m.source)}</small>${fill}${m.enabled ? action('skip ' + key, ic(used ? 'CircleCheck' : 'CircleSlash', 13) + (used ? '本次带入' : '本次排除'), used ? 'ba-included' : 'ba-link') : '<small>已停用</small>'}</div></div>`
-    if (editing?.id === m.id) return noteForm()
-    if (layer.dm)
-      return `<div class="ba-memory-row"><p>${esc(m.text)}</p>
-      <div class="fl ba-meta"><small class="el">${esc(m.source)} · ${m.when}${m.enabled ? '' : ' · 已停用'}</small>${fill}${iconButton('modify ' + m.id, 'Pencil', '修改偏好')}${iconButton('forget ' + m.id, 'Trash2', '删除偏好')}</div></div>`
-    return `<div class="ba-memory-row ${m.enabled ? '' : 'is-muted'}">
-    <div class="fl ba-meta">${ic(layer.scope ? 'FolderOpen' : 'Bookmark', 14, layer.scope ? 'blue' : 'purple')}<small class="el">${esc(m.source)} · ${m.when}</small>${fill}
-    ${iconButton('modify ' + m.id, 'Pencil', '编辑记忆')}${iconButton('forget ' + m.id, 'Trash2', '删除记忆')}</div>
-    <p>${esc(m.text)}</p>
-    <div class="fl ba-use">${action('toggle ' + m.id, `<i></i>`, 'ba-toggle' + (m.enabled ? ' on' : ''), m.enabled ? '停用记忆' : '启用记忆')}<small>${m.enabled ? '已启用' : '已停用'}</small>${fill}
-    ${m.enabled && attached() ? action('skip ' + key, ic(used ? 'CircleCheck' : 'CircleSlash', 13) + (used ? '本会话使用' : '本会话不使用'), used ? 'ba-included' : 'ba-link') : ''}</div></div>`
-  }
   function noteForm() {
-    const owner = layer.scope
-      ? projectList().find((p) => p.id === layer.project)?.name
-      : find(layer.id).name
-    return `<div class="ba-write"><div class="fl">${ic('Bookmark', 14)}${editing.id ? '编辑记忆' : '新记忆'}<small class="el">保存到 ${esc(owner)}</small></div>${editing.message && layer.id && projectFor(api.session) ? `<div class="ba-seg">${[0, 1].map((i) => pill('where ' + i, scopes[i], layer.scope === i)).join('')}</div>` : ''}<textarea name="fact"  id="ba-fact" maxlength="500" placeholder="只保留以后还需要的偏好或约定">${esc(editing.text)}</textarea>
-    <div class="fl"><small>${layer.scope ? '同项目内可用' : '此 Bot 跨项目可用'}</small>${fill}${action('undoEdit', '取消', 'quiet')}${action('saveNote', '保存', 'contrast')}</div></div>`
+    return `<div class="ba-write"><div class="fl">${ic('Bookmark', 14)}${editing.id ? '修改记忆' : '新记忆'}</div><textarea id="ba-fact" name="fact" maxlength="500" aria-label="记忆内容">${esc(editing.text)}</textarea>
+       <div class="fl">${fill}${action('undoEdit', '取消', 'quiet')}${action('saveNote', '保存', 'contrast')}</div></div>`
   }
-  function contextView() {
-    const n = api.session,
-      actual = layer.transfer ? find(layer.transfer) : current(),
-      p = projectFor(n)
-    const [own, shared, context] = included(actual, n)
-    const card = (label, g, scope, items) =>
-      action(
-        'jumpScope ' + scope,
-        ic(g, 15, scope ? 'blue' : 'purple') +
-          `<span class="el">${esc(label)}</span>` +
-          fill +
-          `<small>${items.length} 条</small>` +
-          ic('ChevronRight', 13),
-        'ba-option'
-      )
-    return `<div class="ba-context-label fl">${ic('MessageSquare', 15)}<b class="el">${esc(nameOf(n))}</b>${fill}<small>${layer.transfer ? '本次交接' : '下次发送'}</small></div>
-      <div class="ba-shares" title="按下次发送的条目数统计">${[own.length, shared.length, context.reduce((n, s) => n + s.lines.length, 0)].map((size, i) => `<i style="flex:${size}" class="${['purple', 'blue', 'green'][i]}"></i>`).join('')}</div>
-      ${actual ? card(actual.name + ' 的记忆', 'BookMarked', 0, own) : ''}
-      ${p ? card(p.name + ' 项目记忆', 'FolderOpen', 1, shared) : state().threads[n]?.origin ? '<p class="ba-muted">仅保留交接时选中的项目内容。</p>' : '<p class="ba-muted">独立对话不读取项目记忆</p>'}
-      <div class="ba-sub fl">会话记录${fill}<small>排除不会删除原记录</small></div>
-      ${threadData(n)
-        .map(
-          (s) => `<section class="ba-source">
-        <div class="fl">${action('expand ' + s.id, ic(s.g, 15, 'mut') + s.name + `<small>${s.lines.length}</small>` + fill + ic(layer.expand === s.id ? 'ChevronUp' : 'ChevronDown', 14), 'ba-cell', '查看' + s.name, !s.lines.length)}
-        ${action('skip ' + s.id, '<i></i>', 'ba-toggle ' + (s.lines.length && !skip(n).includes(s.id) ? 'on' : ''), '切换' + s.name, !s.lines.length)}</div>
-        ${layer.expand === s.id ? `<div class="ba-lines">${s.lines.map((t, i) => `<div class="ba-line fl"><span>${esc(t)}</span>${s.id === 'messages' && !layer.transfer && (actual || p) ? iconButton('remember ' + i, 'Bookmark', '存为记忆') : ''}</div>`).join('')}</div>` : ''}
-      </section>`
-        )
-        .join('')}
-      <div class="ba-intro">${skip(n).length ? (layer.transfer ? '已排除部分内容。' : '本会话已有排除项。') : '默认使用已启用的记忆和本会话内容。'}${skip(n).length ? action('includeAll', '恢复默认', 'blue') : ''}</div>
-      ${!layer.transfer && state().receipt[n] ? `<div class="ba-receipt">${ic('History', 14)} 上次发送 · ${esc(state().receipt[n])}</div>` : ''}`
+  function memoryRow(m) {
+    if (editing?.id === m.id) return noteForm()
+    return `<div class="ba-memory-row"><p>${esc(m.text)}</p>
+       <div class="fl ba-meta"><small class="el">${esc(m.source)} · ${m.when}</small>${fill}${iconButton('modify ' + m.id, 'Pencil', '修改记忆')}${iconButton('forget ' + m.id, 'Trash2', '删除记忆')}</div></div>`
   }
   function memory(b) {
-    const h = layer.history,
-      scope = layer.scope,
-      owner = noteOwner()
-    const notes = scope !== 2 && owner ? scopedNotes() : []
-    const logs = state().logs.filter((v) => v.scope === scope && v.owner === owner)
-    if (layer.dm && scope === 0 && !h)
-      return `<div class="ba-shade ba-drawer-shade ba-direct-shade"><section class="ba-drawer" role="dialog" aria-label="${esc(b.name)} 的记忆" aria-modal="true">
-       <header class="fl">${avatar(b, 26)}<b>${esc(b.name)} 的记忆</b>${fill}${iconButton('cancel', 'X', '关闭')}</header>
-       <div class="ba-notes" data-scroll="preferences-${b.id}"><p class="ba-muted">可以直接在聊天中告诉 ${esc(b.name)} 需要记住的偏好。</p>
-       ${notes.map(memoryRow).join('') || '<div class="ba-empty">还没有记住偏好</div>'}</div>
-       <footer class="fl">${ic('LockKeyhole', 14)}仅对 ${esc(b.name)} 生效${fill}${action('history', ic('History', 14) + '变更历史', 'ba-link')}</footer></section></div>`
-    const body = editing?.message
-      ? `<div class="ba-context-label fl">${ic('MessageSquare', 15)}<span class="el">${esc(editing.source)}</span></div>${noteForm()}<div class="ba-sub fl">已有记忆${fill}<small>${notes.length} 条</small></div>${notes.map((m) => `<div class="ba-line">${esc(m.text)}</div>`).join('')}`
-      : h
-        ? `<div class="ba-sub fl">${action('history', ic('ArrowLeft', 14) + '返回记忆', 'ba-link')}${fill}变更历史</div>
-      ${logs.length ? '<p class="ba-muted">可恢复原文。恢复后会保留本次修改记录。</p>' : ''}
-      ${logs.map((log) => `<div class="ba-memory-row"><div class="fl">${ic('History', 14)}${log.action}<small>${esc(log.when)}</small>${fill}${log.before && !log.reverted ? action('recover ' + log.id, '恢复此版本', 'ba-link') : ''}</div><p>${esc((log.before || log.after).text)}</p></div>`).join('') || '<div class="ba-empty">还没有修改记录</div>'}`
-        : scope === 2
-          ? contextView()
-          : `
-      <div class="ba-toolbar fl">
-        ${
-          layer.transfer
-            ? `<b>${esc(scope === 1 ? projectFor(api.session)?.name : b.name)} · ${notes.length} 条</b>`
-            : scope === 1
-              ? `<select aria-label="记忆所属项目" id="ba-project">${projectList()
-                  .map(
-                    (p) =>
-                      `<option value="${p.id}" ${p.id === layer.project ? 'selected' : ''}>${esc(p.name)}</option>`
-                  )
-                  .join('')}</select>`
-              : `<b>${esc(b.name)} · ${notes.length} 条</b>`
-        }${fill}
-        ${layer.transfer ? '' : iconButton('history', 'History', '变更历史')}${layer.transfer ? '' : action('addNote', ic('Plus', 14) + '新记忆', 'ba-soft')}</div>
-      <p class="ba-muted">${scope === 0 ? '仅此 Bot 可用，适用于该主机上的所有项目。' : '当前项目内共享，其他项目和独立对话不读取。'}</p>
-      ${editing && !editing.id ? noteForm() : ''}
-      ${notes.map(memoryRow).join('') || (!editing ? '<div class="ba-empty">还没有保存记忆</div>' : '')}`
-    return `<div class="ba-shade ba-drawer-shade${layer.dm ? ' ba-direct-shade' : ''}"><section class="ba-drawer" role="dialog" aria-label="记忆与上下文" aria-modal="true">
-      <header class="fl">${b ? avatar(b, 27) : ic('MessageSquare', 17)}<b>${layer.transfer ? '选择交接内容' : !b && scope === 2 ? '会话上下文' : '记忆与上下文'}</b><small>${esc(b?.name || projectFor(api.session)?.name || '临时聊天')}</small>${fill}${iconButton('cancel', 'X', '关闭')}</header>
-      <div class="ba-scopes" ${editing?.message || (layer.dm && scope === 0) ? 'hidden' : ''}>${scopes.map((s, i) => ((i === 0 && !b) || (i === 1 && !layer.project) ? '' : `<button type="button" data-ba="scope ${i}" aria-pressed="${scope === i}" ${i === 1 && (!layer.project || (!manager && !projectFor(api.session))) ? 'disabled' : ''}>${s}</button>`)).join('')}</div>
-      <div class="ba-notes" data-scroll="ba-${b?.id || api.session}-${scope}-${!!h}">${body}</div>
-      <footer class="fl">${ic('ShieldCheck', 14)}${layer.transfer ? '仅影响这次交接。' : '记忆只作参考，不能扩大工具权限。'}${layer.transfer ? fill + action('cancel', '返回交接', 'contrast') : ''}</footer></section></div>`
+    const history = layer.history
+    const logs = state().logs.filter((log) => log.owner === b.id)
+    const body = history
+      ? logs
+          .map(
+            (log) =>
+              `<div class="ba-memory-row"><div class="fl">${ic('History', 14)}${log.action}<small>${esc(log.when)}</small>${fill}${log.before && !log.reverted ? action('recover ' + log.id, '恢复此版本', 'ba-link') : ''}</div><p>${esc((log.before || log.after).text)}</p></div>`
+          )
+          .join('') || '<div class="ba-empty">暂无变更</div>'
+      : (editing && !editing.id ? noteForm() : '') +
+        (b.notes.map(memoryRow).join('') ||
+          (!editing ? '<div class="ba-empty">在聊天中告诉我需要记住的偏好。</div>' : ''))
+    return `<div class="ba-shade ba-drawer-shade ba-direct-shade"><section class="ba-drawer" role="dialog" aria-label="${esc(b.name)} 的记忆" aria-modal="true">
+       <header class="fl">${history ? iconButton('history', 'ArrowLeft', '返回记忆') : avatar(b, 26)}<b class="el">${history ? '变更历史' : esc(b.name) + ' 的记忆'}</b>${fill}${!history && !layer.dm ? action('addNote', ic('Plus', 14) + '新记忆', 'ba-soft') : ''}${iconButton('cancel', 'X', '关闭')}</header>
+       <div class="ba-notes" data-scroll="preferences-${b.id}-${!!history}">${body}</div>
+       <footer class="fl">${ic('LockKeyhole', 14)}仅对 ${esc(b.name)} 生效${fill}${history ? '' : action('history', ic('History', 14) + '变更历史', 'ba-link')}</footer></section></div>`
   }
 
   const isPrivate = (n) => n === -2 || !!state().threads[n]
@@ -719,7 +625,7 @@ function createBotCenter(api) {
   const limit = (permit, bot) =>
     permit === 1 || bot.permit === 1 ? 1 : permit === 0 || bot.permit === 0 ? 0 : 2
   function select(n) {
-    if (['switch', 'inviteScope'].includes(layer?.type)) layer = null
+    if (['switch', 'capacity'].includes(layer?.type)) layer = null
     const bot = assigned(n)
     if (state().threads[n] && bot) bot.threads = [n, ...bot.threads.filter((id) => id !== n)]
     api.apply(state().config[n] || (bot ? [...bot.model, bot.permit] : [...api.defaultModel(), 0]))
@@ -760,10 +666,22 @@ function createBotCenter(api) {
       'ba-recipient'
     )
   }
+  function recordCounts(groups) {
+    const count = (id) => groups.find((c) => c.id === id)?.lines.length || 0
+    return (
+      [
+        ['messages', '条消息'],
+        ['files', '个文件'],
+        ['tools', '次工具调用']
+      ]
+        .filter(([id]) => count(id) > 0)
+        .map(([id, label]) => count(id) + ' ' + label)
+        .join(' · ') || '暂无记录'
+    )
+  }
   function handoffPreview(b) {
     const n = api.session,
       [own, shared, context] = included(b, n)
-    const count = (id) => context.find((c) => c.id === id)?.lines.length || 0
     const permit = limit(api.config()[3], b)
     return sheet(
       '交给 ' + b.name + ' 处理',
@@ -771,11 +689,11 @@ function createBotCenter(api) {
       `
       <div class="ba-handoff fl">${ic('PanelsTopLeft', 23, 'sub')}${describe(nameOf(n), projectFor(n)?.name || '项目会话')}${fill}${ic('ArrowRight', 18, 'mut')}${fill}${avatar(b, 32)}${describe(b.name, 'Bot 聊天')}</div>
       <div class="ba-transfer fl">${ic('Layers', 15)}目标模型${fill}<small class="el">${esc(modelInfo(b))}</small></div>
-      <div class="ba-transfer fl">${ic('History', 15)}带入记录${fill}<small>${count('messages')} 条消息 · ${count('files')} 个文件 · ${count('tools')} 次工具调用</small></div>
+      <div class="ba-transfer fl">${ic('History', 15)}带入记录${fill}<small>${recordCounts(context)}</small></div>
       <div class="ba-transfer fl">${ic('BookOpen', 15)}记忆${fill}<small>${own.length} 条 Bot 记忆 · ${shared.length} 条项目记忆</small></div>
       <div class="ba-transfer fl">${ic('ShieldCheck', 15)}执行权限${fill}<small>${roles[permit]} · ${linked(b, 'skill').length} SKILL · ${linked(b, 'mcp').length} MCP</small></div>
-      <p class="ba-muted">${isRunning(n) ? '当前任务会停止。' : ''}将选中的记录带到 ${esc(b.name)} 的新聊天。原会话和草稿留在项目内，后续消息各自保存。</p>`,
-      action('review ' + b.id, '调整上下文', 'ba-link') +
+      <p class="ba-muted">${isRunning(n) ? '当前任务会停止。' : ''}将相关记录带到 ${esc(b.name)} 的新聊天。原会话和草稿留在项目内，后续消息各自保存。</p>`,
+      action('handoff', ic('ArrowLeft', 14) + '重新选择', 'ba-link') +
         fill +
         submit('take ' + b.id, '转到 Bot 聊天')
     )
@@ -786,7 +704,6 @@ function createBotCenter(api) {
     if (!projectFor(n) || !b || b.disabled || b.fault) return
     const [, project, groups] = included(b, n)
     const permit = limit(api.config()[3], b)
-    const perBot = skip(n).filter((key) => key.startsWith('0-' + b.id + '-'))
     const origin = {
       n,
       right: api.panelOpen,
@@ -798,7 +715,6 @@ function createBotCenter(api) {
     if (isRunning(n)) stop(n)
     invites.choose()
     const id = makeThread(b, origin)
-    s.skip[id] = perBot
     s.config[id][3] = permit
     s.handoffs[n] = id
     layer = null
@@ -822,22 +738,19 @@ function createBotCenter(api) {
         ;(row.preferences ??= {})[index] = rememberPreference(assigned(n), n, preference)
       }
     }
-    const [own, shared, context] = included(assigned(n), n)
-    state().receipt[n] =
-      `${persona(n)} · ${own.length} 条 Bot 记忆 · ${shared.length} 条项目记忆 · ${context.reduce((count, group) => count + group.lines.length, 0)} 条历史记录`
     if (n === api.session) rememberModel()
   }
   const menuFor = (b) => {
     const item = (k, g, label, cl = '') => action(k + ' ' + b.id, ic(g, 15) + label, 'mi ' + cl)
     const rule = '<div class="menu-rule"></div>'
-    return `<div class="pop ba-pop ba-menu" role="menu">${board === 'mobile-actions' ? `<div class="fl ba-mobile-title">${avatar(b, 22)}<b>${esc(b.name)}</b>${fill}${indicator(b)}</div>` : ''}${b.disabled ? '' : item('new', 'MessageSquarePlus', '新建会话')}${item('edit', 'PenLine', '编辑 Bot')}${item('memory', 'BookOpen', '查看记忆')}${item('copy', 'Copy', '复制 Bot')}${item('usage', 'ChartNoAxesColumn', '查看用量')}${rule}${running(b).length ? item('stopBot', 'Square', '停止执行', 'orange') : ''}${item('disable', 'Power', b.disabled ? '启用 Bot' : '停用 Bot')}${item('delete', 'Trash2', '删除 Bot', 'red')}</div>`
+    return `<div class="pop ba-pop ba-menu" role="menu">${board === 'mobile-actions' ? `<div class="fl ba-mobile-title">${avatar(b, 22)}<b>${esc(b.name)}</b>${fill}${indicator(b)}</div>` : ''}${b.disabled ? '' : item('new', 'MessageSquarePlus', '新建会话')}${item('edit', 'PenLine', '编辑 Bot')}${current() === b && isPrivate(api.session) && !manager ? '' : item('memory', 'BookOpen', '查看记忆')}${item('copy', 'Copy', '复制 Bot')}${item('usage', 'ChartNoAxesColumn', '查看用量')}${rule}${running(b).length ? item('stopBot', 'Square', '停止执行', 'orange') : ''}${item('disable', 'Power', b.disabled ? '启用 Bot' : '停用 Bot')}${item('delete', 'Trash2', '删除 Bot', 'red')}</div>`
   }
   function popup() {
     if (!layer) return ''
     const b = find(layer.id)
     if (
       !b &&
-      !['edit', 'filter', 'past', 'switch', 'inviteScope', 'memory', 'handoff'].includes(layer.type)
+      !['edit', 'filter', 'past', 'switch', 'capacity', 'memory', 'handoff'].includes(layer.type)
     ) {
       layer = null
       return ''
@@ -865,8 +778,8 @@ function createBotCenter(api) {
         )
       case 'switch':
         return invites.menu()
-      case 'inviteScope':
-        return invites.scope()
+      case 'capacity':
+        return composerInfo(true)
       case 'handoff':
         return transferList()
       case 'candidate':
@@ -942,12 +855,40 @@ function createBotCenter(api) {
     used += Math.max(0, messages - (compact ?? 0)) * 2
     if (invited) used = invites.sharedSize(n)
     const left = Math.max(0, max - used)
-    return { max, left, percent: Math.round((left * 100) / max), compact: compact != null }
+    return {
+      max,
+      left,
+      percent: Math.round((left * 100) / max),
+      compact: !invited && compact != null,
+      project: sample
+    }
+  }
+  function composerInfo(detail = false) {
+    const n = api.session,
+      bot = current()
+    if (isPrivate(n) && bot) {
+      if (bot.disabled || bot.removed) return ''
+      return action(
+        'memory ' + bot.id,
+        ic('Brain', 16) + '<span>记忆</span>',
+        'ba-memory-entry',
+        '查看 ' + bot.name + ' 的记忆'
+      )
+    }
+    const invited = invites.recipient()
+    const [acct, modelId] = invited?.model || api.config()
+    const usage = budget(n, acct, modelId, invited)
+    const model = info.modelSet[acct][modelId]
+    return contextUsage(
+      api,
+      { ...usage, model: invited ? invited.name + ' · ' + model : model, showTip: tipVisible },
+      detail
+    )
   }
   function rememberPreference(b, n, text) {
     const id = 'm' + state().next++
     const fact = note(id, text, nameOf(n), '刚刚')
-    changeNote(id, fact, '记住偏好', 0, b.id)
+    changeNote(id, fact, '记住偏好', b.id)
     return id
   }
   function preferenceLine(id) {
@@ -1104,15 +1045,7 @@ function createBotCenter(api) {
     const messages = origin.groups.find((g) => g.id === 'messages')?.lines || []
     const last = messages.findLast((m) => m.startsWith('你　'))
     return `<div class="ba-from fl">${ic('PanelsTopLeft', 18, 'sub')}${describe(origin.title, origin.place)}${fill}${available ? action('source ' + origin.n, '返回项目会话' + ic('ArrowUpRight', 13), 'ba-link') : '<small>已归档</small>'}</div>
-    <div class="ba-copy-label fl">${ic('CornerDownRight', 15, 'mut')}从项目会话带入${fill}${action('inspect', '查看上下文' + ic('ChevronRight', 13), 'ba-link')}</div>
-    <div class="ba-snapshot">${
-      snapshotGroups(origin)
-        .map(
-          (g) =>
-            `<details><summary class="fl">${ic(g.g, 15, 'mut')}${g.name}${fill}<small>${g.lines.length}</small>${ic('ChevronDown', 13, 'mut')}</summary>${g.lines.map((t) => `<div class="ba-line">${esc(t)}</div>`).join('')}</details>`
-        )
-        .join('') || '<small>未带入历史记录</small>'
-    }</div>
+    <div class="ba-copy-label fl">${ic('CornerDownRight', 15, 'mut')}${origin.groups.length ? '已自动带入 ' + recordCounts(origin.groups) : '已关联项目会话'}</div>
     ${last ? `<div class="ba-last">原会话最后一条请求</div><div class="question">${esc(last.slice(2))}</div>` : ''}
     <div class="ba-inline fl">${ic('CircleCheck', 14, 'green')}已交给 ${esc(b.name)} · 后续消息保存在此聊天</div>`
   }
@@ -1146,9 +1079,9 @@ function createBotCenter(api) {
       left = rect.right - 3
       top = rect.top
     }
-    if (['switch', 'inviteScope'].includes(layer.type)) {
+    if (layer.type === 'switch') {
       const box = anchor($('.composer')) || rect
-      left = layer.type === 'switch' ? box.left : box.right - el.offsetWidth
+      left = box.left
       top = box.top - el.offsetHeight - 8
     }
     if (top + el.offsetHeight > main.offsetHeight - 8) top = rect.top - el.offsetHeight - 6
@@ -1241,8 +1174,8 @@ function createBotCenter(api) {
     layer = null
     toast('已保存 ' + form.name)
   }
-  function changeNote(id, after, why, scope = layer.scope, owner = noteOwner()) {
-    const arr = notesFor(scope, owner),
+  function changeNote(id, after, why, owner = layer.id) {
+    const arr = find(owner).notes,
       index = arr.findIndex((m) => m.id === id)
     const before = index !== -1 ? arr[index] : null
     if (after && index !== -1) arr[index] = after
@@ -1250,7 +1183,6 @@ function createBotCenter(api) {
     else if (before) arr.splice(index, 1)
     const log = {
       id: 'l' + state().next++,
-      scope,
       owner,
       when: '刚刚',
       action: why,
@@ -1305,8 +1237,8 @@ function createBotCenter(api) {
       if (board === 'bot-model') picker = 'model'
       if (board === 'bot-tools') picker = 'skill'
     }
-    if (['bot-memory', 'project-memory', 'bot-history'].includes(board)) {
-      startMemory(b, board === 'project-memory' ? 1 : 0)
+    if (['bot-memory', 'bot-history'].includes(board)) {
+      startMemory(b)
       if (board === 'bot-history') {
         if (!state().logs.length && b.notes.length) {
           const m = b.notes[0]
@@ -1319,13 +1251,12 @@ function createBotCenter(api) {
         layer.history = true
       }
     }
-    if (board === 'bot-remember') {
-      startMemory(current(), 1)
-      editing = {
-        text: '冰岛系列封面保留右下角的小屋，标题靠左下。',
-        source: nameOf(api.session),
-        message: true
+    if (board === 'context-detail' || board === 'context-organized') {
+      if (board === 'context-organized') {
+        ;(state().compacted ??= {})[api.session] = api.sent(api.session).length
+        api.append('继续核对小屏效果，保留小屋和标题的位置。')
       }
+      layer = { type: 'capacity' }
     }
     if (board === 'bot-menu')
       layer = { type: 'menu', id: b.id, anchor: { left: 205, top: 170, right: 233, bottom: 197 } }
@@ -1346,11 +1277,11 @@ function createBotCenter(api) {
 
   function close() {
     if (picker && layer?.type === 'edit') picker = ''
-    else if (editing && layer?.type === 'memory') {
-      if (editing.message) layer.scope = 2
+    else if (layer?.type === 'capacity') {
+      layer = null
+      focus = '[data-ba="capacity"]'
+    } else if (editing && layer?.type === 'memory') {
       editing = null
-    } else if (layer?.transfer) {
-      layer = { type: 'candidate', id: layer.transfer, exclusions: layer.exclusions }
     } else if (layer?.fromEdit) {
       layer = { type: 'edit', id: form.id }
     } else layer = null
@@ -1361,7 +1292,7 @@ function createBotCenter(api) {
       v = +arg,
       n = api.session
     const s = state(),
-      note = () => scopedNotes().find((m) => m.id === arg)
+      note = () => find(layer.id).notes.find((m) => m.id === arg)
     clearTimeout(hoverTimer)
     clearTimeout(hideTimer)
     api.clear()
@@ -1371,6 +1302,10 @@ function createBotCenter(api) {
       return
     }
     switch (op) {
+      case 'capacity':
+        layer = { type: 'capacity' }
+        focus = '.cu-dialog [data-ba="cancel"]'
+        break
       case 'cancel':
         close()
         break
@@ -1396,7 +1331,7 @@ function createBotCenter(api) {
         focus = '#ba-fact'
         break
       case 'undoFact':
-        changeNote(arg, null, '撤销偏好', 0, current().id)
+        changeNote(arg, null, '撤销偏好', current().id)
         s.expanded = null
         break
       case 'appearance':
@@ -1544,7 +1479,7 @@ function createBotCenter(api) {
           b.instructions = ''
           b.skill = []
           b.mcp = []
-          s.logs = s.logs.filter((l) => l.scope !== 0 || l.owner !== arg)
+          s.logs = s.logs.filter((l) => l.owner !== arg)
           delete b.custom
         }
         layer = null
@@ -1556,33 +1491,10 @@ function createBotCenter(api) {
         layer.fromEdit = fromEdit
         break
       }
-      case 'review':
-        if (current()?.removed) return toast('该 Bot 已删除，请另开独立会话')
-        {
-          const exclusions = skip(n).slice()
-          startMemory(b, 2)
-          layer.exclusions = exclusions
-          layer.transfer = arg
-        }
-        break
-      case 'inspect':
-        if (current()?.removed) return toast('请选择可用的 Bot 继续会话')
-        startMemory(current(), 2)
-        break
       case 'note':
         startMemory(selected())
         editing = { ...note() }
         focus = '#ba-fact'
-        break
-      case 'scope':
-      case 'jumpScope':
-        if (op === 'jumpScope' || v === 2) {
-          layer.id = layer.transfer || current()?.id
-          layer.project = projectFor(n)?.id
-        }
-        layer.scope = v
-        layer.history = false
-        editing = null
         break
       case 'history':
         layer.history = !layer.history
@@ -1597,28 +1509,7 @@ function createBotCenter(api) {
         focus = '#ba-fact'
         break
       case 'undoEdit':
-        if (editing?.message) layer.scope = 2
         editing = null
-        break
-      case 'remember':
-        editing = {
-          text: threadData(n)[0].lines[v].split('　').slice(1).join('　').slice(0, 500),
-          source: nameOf(n),
-          message: true
-        }
-        layer.scope = projectFor(n) ? 1 : 0
-        layer.project = projectFor(n)?.id
-        focus = '#ba-fact'
-        break
-      case 'where':
-        layer.scope = v
-        break
-      case 'toggle':
-        changeNote(
-          arg,
-          { ...note(), enabled: !note().enabled },
-          note().enabled ? '停用记忆' : '启用记忆'
-        )
         break
       case 'forget':
         changeNote(arg, null, '删除记忆')
@@ -1635,7 +1526,7 @@ function createBotCenter(api) {
           when: '刚刚'
         }
         changeNote(id, fact, editing.id ? '修改记忆' : '添加记忆')
-        toast('已保存到' + scopes[layer.scope])
+        toast('已保存记忆')
         break
       }
       case 'recover': {
@@ -1646,19 +1537,6 @@ function createBotCenter(api) {
         toast('已恢复记忆')
         break
       }
-      case 'skip':
-        {
-          const exclusions = skip(n)
-          if (exclusions.includes(arg)) exclusions.splice(exclusions.indexOf(arg), 1)
-          else exclusions.push(arg)
-        }
-        break
-      case 'includeAll':
-        skip(n).length = 0
-        break
-      case 'expand':
-        layer.expand = layer.expand === arg ? '' : arg
-        break
       case 'handoff':
         startHandoff()
         break
@@ -1755,11 +1633,6 @@ function createBotCenter(api) {
     if (t.dataset.tool !== undefined) {
       const id = +t.dataset.tool
       form[picker] = t.checked ? [...form[picker], id] : form[picker].filter((v) => v !== id)
-      render()
-    }
-    if (t.id === 'ba-project') {
-      layer.project = t.value
-      editing = null
       render()
     }
     if (t.id === 'ba-file') {
@@ -1877,7 +1750,7 @@ function createBotCenter(api) {
     manager,
     center,
     rail,
-    budget,
+    composerInfo,
     receipt,
     dmHeader,
     chat,

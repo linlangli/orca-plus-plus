@@ -261,8 +261,7 @@
 #mock .ba-note-preview small {
   font-size: 11px;
 }
-#mock .ba-task > .ba-cell,
-#mock .ba-source .ba-cell {
+#mock .ba-task > .ba-cell {
   flex: 1;
   gap: 10px;
   min-height: 42px;
@@ -452,22 +451,19 @@
 #mock .ba-permit {
   height: 52px;
 }
-#mock .ba-seg,
-#mock .ba-scopes {
+#mock .ba-seg {
   display: flex;
   background: var(--shade);
   border-radius: 8px;
   padding: 3px;
   gap: 2px;
 }
-#mock .ba-seg button,
-#mock .ba-scopes button {
+#mock .ba-seg button {
   padding: 4px 10px;
   font-size: 12px;
   color: var(--mut);
 }
-#mock .ba-seg [aria-pressed='true'],
-#mock .ba-scopes [aria-pressed='true'] {
+#mock .ba-seg [aria-pressed='true'] {
   background: var(--sel);
   color: var(--fg);
   font-weight: 520;
@@ -558,23 +554,6 @@
   overflow: auto;
   padding: 15px 23px 30px;
 }
-#mock .ba-scopes {
-  margin: 0 22px;
-}
-#mock .ba-scopes button {
-  flex: 1;
-  height: 30px;
-}
-#mock .ba-toolbar {
-  height: 32px;
-  margin: 4px 0 0;
-}
-#mock #ba-project {
-  width: auto;
-  max-width: 58%;
-  padding: 5px 10px;
-  cursor: pointer;
-}
 #mock .ba-memory-row,
 #mock .ba-write {
   padding: 16px 0 18px;
@@ -588,13 +567,6 @@
   user-select: text;
   white-space: pre-wrap;
 }
-#mock .ba-memory-row.is-muted p {
-  color: var(--mut);
-}
-#mock .ba-use {
-  min-height: 26px;
-}
-#mock .ba-use small,
 #mock .ba-meta small {
   font-size: 11.5px;
 }
@@ -609,104 +581,8 @@
 #mock .ba-meta .ib:last-child:hover {
   color: var(--red);
 }
-#mock .ba-toggle {
-  background: var(--sel);
-  width: 27px;
-  height: 16px;
-  border-radius: 10px;
-  padding: 3px;
-  justify-content: start;
-  flex: none;
-}
-#mock .ba-toggle i {
-  height: 10px;
-  width: 10px;
-  border-radius: 50%;
-  background: var(--mut);
-}
-#mock .ba-toggle.on {
-  background: var(--blue);
-}
-#mock .ba-toggle.on i {
-  margin-left: auto;
-  background: var(--bg);
-}
-#mock .ba-included {
-  color: var(--blue);
-  font-size: 11.5px;
-  gap: 4px;
-  padding: 4px 6px;
-  background: color-mix(in srgb, var(--blue) 8%, transparent);
-}
 #mock .ba-write textarea {
   margin: 12px 0 8px;
-}
-#mock .ba-write .ba-seg {
-  width: fit-content;
-  margin-top: 9px;
-}
-#mock .ba-context-label {
-  margin: 7px 0 14px;
-}
-#mock .ba-shares {
-  display: flex;
-  height: 5px;
-  gap: 3px;
-  margin-bottom: 9px;
-}
-#mock .ba-shares i {
-  background: currentColor;
-  border-radius: 3px;
-}
-#mock .ba-notes > .ba-sub {
-  margin: 16px 0 4px;
-}
-#mock .ba-source {
-  border-bottom: 1px solid var(--hair);
-  padding: 2px 0;
-}
-#mock .ba-source .ba-cell small {
-  margin-left: 2px;
-}
-#mock .ba-lines {
-  background: var(--shade);
-  border-radius: 10px;
-  padding: 3px 12px;
-  margin: 3px 0 9px;
-  user-select: text;
-}
-#mock .ba-line {
-  padding: 8px 0;
-  font-size: 12px;
-  color: var(--sub);
-  line-height: 1.65;
-  align-items: start;
-  word-break: break-word;
-  white-space: pre-wrap;
-}
-#mock .ba-line + .ba-line {
-  border-top: 1px solid var(--hair);
-}
-#mock .ba-line span {
-  flex: 1;
-  min-width: 0;
-}
-#mock .ba-line .ib {
-  width: 23px;
-  height: 23px;
-  color: var(--mut);
-}
-#mock .ba-line .ib:hover {
-  color: var(--blue);
-}
-#mock .ba-receipt {
-  font-size: 12px;
-  color: var(--mut);
-  margin-top: 18px;
-  line-height: 1.7;
-}
-#mock .ba-receipt svg {
-  display: inline;
 }
 @container (max-width:700px) {
   #mock .composeactions {
@@ -1095,30 +971,11 @@
   color: var(--blue);
 }
 #mock .ba-copy-label {
+  gap: 6px;
+  line-height: 1.5;
   color: var(--mut);
   font-size: 12px;
   padding-bottom: 6px;
-}
-#mock .ba-snapshot summary {
-  height: 43px;
-  cursor: pointer;
-  font-size: 13px;
-  gap: 10px;
-}
-#mock .ba-snapshot summary::-webkit-details-marker {
-  display: none;
-}
-#mock .ba-snapshot details {
-  border-bottom: 1px solid var(--hair);
-}
-#mock .ba-snapshot details[open] summary .ico:last-child {
-  transform: rotate(180deg);
-}
-#mock .ba-snapshot .ba-line {
-  padding: 9px 12px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 #mock .ba-last {
   font-size: 12px;

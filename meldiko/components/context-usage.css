@@ -1,0 +1,313 @@
+#mock .context-meter {
+  flex: none;
+  color: var(--mut);
+}
+#mock .context-meter > button {
+  padding: 0 5px;
+  font-size: 12px;
+  gap: 5px;
+}
+#mock .context-meter svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#mock .context-meter circle:first-child {
+  opacity: 0.22;
+}
+#mock .context-meter circle + circle {
+  stroke-linecap: round;
+}
+#mock .context-meter.is-low > button {
+  color: var(--orange);
+}
+#mock .context-meter > button b {
+  font-weight: 510;
+}
+#mock .context-meter > button:hover {
+  color: var(--fg);
+}
+#mock .context-hint {
+  pointer-events: none;
+  display: none;
+  position: absolute;
+  z-index: 13;
+  bottom: calc(100% + 9px);
+  left: 15px;
+  width: min(268px, 94%);
+  padding: 13px 15px;
+  background: var(--pop);
+  color: var(--fg);
+  border-radius: 12px;
+  font-size: 12.5px;
+  box-shadow: var(--elev);
+}
+#mock .context-meter > button:focus-visible + .context-hint,
+#mock .context-meter.demo .context-hint {
+  display: block;
+}
+@media (hover: hover) {
+  #mock .context-meter:hover .context-hint {
+    display: block;
+    animation: appear 0.12s 0.22s backwards;
+  }
+  #mock .context-meter.demo .context-hint {
+    animation: none;
+  }
+}
+#mock:has(.ba-shade) .context-hint {
+  display: none;
+}
+#mock .context-hint .fl span {
+  color: var(--sub);
+  font-size: 12px;
+}
+#mock .context-hint small {
+  font-size: 11.5px;
+}
+#mock .cu-tip {
+  display: block;
+  margin-top: 8px;
+}
+#mock .cu-scale {
+  display: flex;
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--hair);
+  height: 5px;
+  margin: 11px 0 7px;
+}
+#mock .cu-scale i {
+  background: currentColor;
+}
+#mock .ba-memory-entry {
+  gap: 5px;
+  padding: 0 5px;
+  color: var(--sub);
+  font-size: 12px;
+}
+#mock .ba-memory-entry svg {
+  color: var(--purple);
+}
+#mock .cu-backdrop {
+  backdrop-filter: blur(3px);
+}
+#mock .cu-dialog.ba-sheet {
+  width: min(504px, calc(100% - 28px));
+  background: var(--bg);
+  border-radius: 18px;
+  overflow: hidden;
+  container-type: inline-size;
+  user-select: text;
+  --usage-track: color-mix(in srgb, var(--mut) 18%, var(--bg));
+}
+#mock .cu-dialog > header {
+  padding: 16px 17px 10px 24px;
+  min-height: 52px;
+  gap: 10px;
+}
+#mock .cu-dialog > header b {
+  white-space: nowrap;
+}
+#mock .cu-dialog > header small {
+  font-size: 11.5px;
+}
+#mock .cu-dialog > header .ib {
+  color: var(--mut);
+}
+#mock .cu-body {
+  padding: 3px 24px 18px;
+  min-height: 0;
+  overflow: auto;
+}
+#mock .cu-split {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  gap: 7%;
+  align-items: center;
+  padding: 7px 0 19px;
+}
+#mock .cu-dial {
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+#mock .cu-dial svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 13;
+  stroke: currentColor;
+}
+#mock .cu-free {
+  color: var(--usage-track);
+}
+#mock .cu-dial div {
+  text-align: center;
+}
+#mock .cu-dial strong {
+  font-size: 28px;
+  font-weight: 550;
+  letter-spacing: -1.2px;
+  line-height: 1.2;
+  margin: 3px 0 4px;
+  display: block;
+}
+#mock .cu-dial small {
+  font-size: 11.5px;
+  display: block;
+}
+#mock .cu-legend {
+  min-width: 0;
+}
+#mock .cu-entry {
+  display: grid;
+  grid-template-columns: 7px 1fr 56px 41px;
+  height: 30px;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+}
+#mock .cu-entry i {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 2.5px;
+}
+#mock .cu-entry > span {
+  color: var(--sub);
+}
+#mock .cu-entry b,
+#mock .cu-entry small {
+  text-align: right;
+}
+#mock .cu-entry:last-child {
+  margin-top: 6px;
+  padding-top: 7px;
+  height: 37px;
+  border-top: 1px solid var(--hair);
+}
+#mock .cu-entry .cu-free {
+  box-shadow: 0 0 0 1px var(--hair);
+}
+#mock .cu-caption {
+  padding: 17px 0 10px;
+  gap: 9px;
+  border-top: 1px solid var(--hair);
+}
+#mock .cu-caption small,
+#mock .cu-caption span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+}
+#mock .cu-plot {
+  width: 100%;
+  height: auto;
+  color: var(--blue);
+  overflow: visible;
+  display: block;
+  touch-action: pan-y;
+}
+#mock .cu-plot.is-low {
+  color: var(--orange);
+}
+#mock .cu-plot text {
+  fill: var(--dim);
+  font-size: 11px;
+}
+#mock .cu-grid {
+  stroke: var(--hair);
+  stroke-dasharray: 3 3;
+}
+#mock .cu-guide {
+  stroke: currentColor;
+  stroke-dasharray: 3 2;
+  stroke-opacity: 0.75;
+}
+#mock .cu-mark {
+  fill: currentColor;
+  stroke: var(--bg);
+  stroke-width: 1.6;
+}
+#mock .cu-probe {
+  cursor: crosshair;
+}
+#mock .cu-probe > g {
+  pointer-events: none;
+  display: none;
+}
+#mock .cu-probe:hover > g {
+  display: block;
+}
+#mock .cu-probe > g rect {
+  fill: var(--pop);
+  stroke: var(--hair);
+}
+#mock .cu-probe > g text {
+  fill: var(--fg);
+}
+#mock .cu-note {
+  color: var(--mut);
+  font-size: 11.5px;
+  margin-top: 16px;
+}
+#mock .cu-note svg {
+  color: var(--purple);
+}
+@container (max-width:440px) {
+  #mock .cu-body {
+    padding: 0 16px 15px;
+  }
+  #mock .cu-split {
+    grid-template-columns: 32% 1fr;
+    gap: 5%;
+  }
+  #mock .cu-entry {
+    grid-template-columns: 6px 1fr 41px 30px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  #mock .cu-dial strong {
+    font-size: 21px;
+  }
+  #mock .cu-dial small {
+    font-size: 10px;
+  }
+  #mock .cu-plot text {
+    font-size: 13px;
+  }
+  #mock .cu-dialog > header {
+    padding-inline: 16px 10px;
+  }
+}
+@container (max-width:335px) {
+  #mock .cu-entry {
+    grid-template-columns: 6px 1fr 46px;
+  }
+  #mock .cu-entry small,
+  #mock .cu-dial small:last-child {
+    display: none;
+  }
+}
+@container (max-width:345px) {
+  #mock .ba-memory-entry span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #mock .cu-dial svg {
+    animation: cu-open 0.3s ease-out;
+  }
+  @keyframes cu-open {
+    from {
+      opacity: 0.2;
+      transform: rotate(-105deg) scale(0.96);
+    }
+  }
+}

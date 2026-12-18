@@ -391,24 +391,6 @@
     return `<div class="pop pickmodel"><div class="pickgrid"><div><div class="caption-label">账户</div>${accounts.map((ac, i) => btn('account:' + i, acctIcon(i) + ac[0] + fill + (account == i ? ic('Check', 14) : ''), 'mi ' + (account == i ? 'sel' : ''))).join('')}</div><div><div class="caption-label">模型</div>${accountInfo.modelSet[account].map((n, i) => btn('model:' + i, n + fill + (model == i ? ic('Check', 14) : ''), 'mi ' + (model == i ? 'sel' : ''))).join('')}</div></div>${line}<div class="fl effort"><small>推理等级</small>${fill}${levels.map((l, i) => btn('level:' + i, l, level == i ? 'sel' : '')).join('')}</div>${line}<div class="fl modelbottom">${chip('剩余 ' + a[5], a[6])}${chip(ic('Terminal', 12) + cli(account, model))}${fill}${btn('cancelmodel', '取消', 'quiet')}${btn('applymodel', '应用', 'contrast')}</div></div>`
   }
 
-  function capacity(acct, modelId, invited) {
-    const { percent, left, max, compact } = centerBots.budget(session, acct, modelId, invited)
-    const tip =
-      percent <= 12
-        ? '下次发送时自动整理较早的对话，原文保留。'
-        : compact
-          ? '已自动整理较早的对话，原文保留。'
-          : '接近上限时自动整理，聊天记录保留。'
-    const ring = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" pathLength="100"/><circle cx="8" cy="8" r="6" pathLength="100" stroke-dasharray="${percent} 100" transform="rotate(-90 8 8)"/></svg>`
-    return `<div class="context-meter${percent <= 12 ? ' is-low' : ''}${pop === 'capacity' ? ' pinned' : ''}">
-      <button type="button" data-act="pop:capacity" aria-label="上下文剩余 ${percent}%" aria-expanded="${pop === 'capacity'}">${ring}<span>上下文剩余</span><b>${percent}%</b></button>
-      <div class="context-hint" role="status">
-        <div class="fl"><b>上下文剩余</b>${fill}<span>${left}K / ${max}K tokens</span></div>
-        <small>${tip}</small>
-        ${!invited && !centerBots.titleFor(session) ? `<button type="button" class="context-history" data-ba="inspect">查看会话记录${ic('ChevronRight', 12)}</button>` : ''}
-      </div>
-    </div>`
-  }
   function composer() {
     const invited = centerBots.invites.recipient(),
       [acct, modelId, effort] = invited?.model || [account, model, level],
@@ -435,7 +417,7 @@
         ) +
         fill +
         btn('pop:model', modelLabel + down, 'modelpick', '选择账户、模型与等级')
-    return `<div class="composer-wrap"><div class="compose-inner"><div class="composer">${centerBots.invites.address()}<textarea aria-label="消息草稿" id="draft" rows="2" placeholder="${esc(placeholder)}">${esc(value)}</textarea><div class="composeactions fl">${ib('pop:attach', 'Plus', '添加内容', 18)}${capacity(acct, modelId, invited)}${controls}${ib('voice', details.listening ? 'Pause' : 'Mic', '语音输入', 16, 'mic ' + (details.listening ? 'sel' : ''))}${btn('send', ic(stop ? 'Square' : 'ArrowUp', stop ? 11 : 17), 'send' + (invited ? ' pi-send' : ''), stop ? '暂停任务' : '发送')}</div></div>
+    return `<div class="composer-wrap"><div class="compose-inner"><div class="composer">${centerBots.invites.address()}<textarea aria-label="消息草稿" id="draft" rows="2" placeholder="${esc(placeholder)}">${esc(value)}</textarea><div class="composeactions fl">${ib('pop:attach', 'Plus', '添加内容', 18)}${centerBots.composerInfo()}${controls}${ib('voice', details.listening ? 'Pause' : 'Mic', '语音输入', 16, 'mic ' + (details.listening ? 'sel' : ''))}${btn('send', ic(stop ? 'Square' : 'ArrowUp', stop ? 11 : 17), 'send' + (invited ? ' pi-send' : ''), stop ? '暂停任务' : '发送')}</div></div>
 <div class="statusbar fl">${btn('pop:quota', chip('额度 ' + a[5], a[6]), '', '查看账户额度')}${workspace.currentTree() ? btn('treeinfo', ic('PanelsTopLeft', 13) + '<span class="el">' + esc(workspace.currentTree().name) + '</span>' + down, 'treebtn') : ''}${fill}${chip(ic('Terminal', 12) + cli(acct, modelId), 'agent')}</div>
 ${
   pop == 'model'
@@ -544,8 +526,6 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       'model-applied': 1
     }
     const menus = {
-      'bot-context': 'capacity',
-      'context-low': 'capacity',
       'workspace-menu': 'user',
       quota: 'quota',
       'host-switch': 'host',
@@ -1054,8 +1034,6 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
             $('#desk-links').append(dock)
           }
           main.querySelectorAll('.pop').forEach((n) => n.remove())
-          $('.context-meter')?.classList.remove('pinned')
-          $('.context-meter button')?.setAttribute('aria-expanded', 'false')
           main
             .querySelectorAll('.userbtn,.quota-shortcut,.hostbtn')
             .forEach((n) => n.classList.remove('sel'))

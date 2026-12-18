@@ -2,10 +2,13 @@
   "workbench": {
     "related": [
       "bot-context",
+      "context-detail",
       "context-low",
-      "bot-chat-save",
+      "context-organized",
       "bot-chat",
       "bot-chat-memory",
+      "bot-invite-scope",
+      "bot-chat-save",
       "projects",
       "tree-menu",
       "session-menu",
@@ -9349,18 +9352,7 @@
     ]
   },
   "bot-memory": {
-    "related": [
-      "bot-chat",
-      "bot-chat-memory",
-      "project-memory",
-      "bot-context",
-      "bot-remember",
-      "bot-history",
-      "bot-picker",
-      "bot-handoff",
-      "bots",
-      "workbench"
-    ],
+    "related": ["bots", "bot-history", "bot-chat", "bot-chat-memory", "bot-chat-save"],
     "triggers": [
       {
         "element": "desk-accounts",
@@ -9454,16 +9446,15 @@
       }
     ]
   },
-  "project-memory": {
+  "context-detail": {
     "related": [
-      "bot-memory",
+      "workbench",
       "bot-context",
-      "bot-remember",
-      "bot-history",
-      "bot-picker",
-      "bot-handoff",
-      "bots",
-      "workbench"
+      "context-low",
+      "context-organized",
+      "bot-chat",
+      "bot-chat-memory",
+      "bot-invite-scope"
     ],
     "triggers": [
       {
@@ -9559,7 +9550,15 @@
     ]
   },
   "bot-context": {
-    "related": ["workbench", "context-low", "bot-chat", "bot-picker", "bot-invite-scope"],
+    "related": [
+      "workbench",
+      "context-detail",
+      "context-low",
+      "context-organized",
+      "bot-chat",
+      "bot-chat-memory",
+      "bot-invite-scope"
+    ],
     "triggers": [
       {
         "element": "desk-accounts",
@@ -9653,16 +9652,15 @@
       }
     ]
   },
-  "bot-remember": {
+  "context-organized": {
     "related": [
-      "bot-memory",
-      "project-memory",
+      "workbench",
       "bot-context",
-      "bot-history",
-      "bot-picker",
-      "bot-handoff",
-      "bots",
-      "workbench"
+      "context-detail",
+      "context-low",
+      "bot-chat",
+      "bot-chat-memory",
+      "bot-invite-scope"
     ],
     "triggers": [
       {
@@ -9758,16 +9756,7 @@
     ]
   },
   "bot-history": {
-    "related": [
-      "bot-memory",
-      "project-memory",
-      "bot-context",
-      "bot-remember",
-      "bot-picker",
-      "bot-handoff",
-      "bots",
-      "workbench"
-    ],
+    "related": ["bots", "bot-memory", "bot-chat", "bot-chat-memory", "bot-chat-save"],
     "triggers": [
       {
         "element": "desk-accounts",
@@ -11546,7 +11535,15 @@
     ]
   },
   "context-low": {
-    "related": ["workbench", "bot-context", "bot-chat-save"],
+    "related": [
+      "workbench",
+      "bot-context",
+      "context-detail",
+      "context-organized",
+      "bot-chat",
+      "bot-chat-memory",
+      "bot-invite-scope"
+    ],
     "triggers": [
       {
         "element": "desk-accounts",

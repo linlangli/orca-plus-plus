@@ -148,79 +148,28 @@ function createProjectInvites(api, bots) {
   function groups(n) {
     const [, notes, items] = included(null, n)
     return [
-      ...items
-        .filter((g) => g.lines.length)
-        .map((g) => ({
-          ...g,
-          detail:
-            g.id === 'files'
-              ? g.lines.length + ' 个文件'
-              : g.lines.length + (g.id === 'tools' ? ' 次调用' : ' 条消息')
-        })),
-      ...(notes.length
-        ? [
-            {
-              id: 'notes',
-              name: '项目约定',
-              g: 'BookOpen',
-              detail: notes.length + ' 条',
-              lines: notes.map((m) => m.text)
-            }
-          ]
-        : [])
+      ...items.filter((g) => g.lines.length),
+      ...(notes.length ? [{ id: 'notes', name: '项目约定', lines: notes.map((m) => m.text) }] : [])
     ]
-  }
-  function picked(n) {
-    return groups(n).filter((g) => !local(n).excluded?.includes(g.id))
-  }
-  function scope() {
-    const b = recipient(),
-      items = groups(api.session)
-    return `<div class="pop ba-pop pi-scope" role="dialog" aria-label="本次上下文">
-      <div class="fl pi-title">${avatar(b, 18)}<b class="el">发给 ${esc(b.name)}</b>${fill}${ic('LockKeyhole', 13)}仅本次 · 只读</div>
-      ${
-        items
-          .map((g) => {
-            const enabled = !local().excluded.includes(g.id)
-            return action(
-              'inviteGroup ' + g.id,
-              ic(g.g, 15) +
-                g.name +
-                fill +
-                '<small class="el">' +
-                esc(g.detail) +
-                '</small><span class="pi-toggle">' +
-                (enabled ? ic('Check', 12) : '') +
-                '</span>',
-              'mi pi-group' + (enabled ? ' selected' : ''),
-              '切换' + g.name + ' · ' + g.lines.join(' / ').slice(0, 170)
-            )
-          })
-          .join('') || '<div class="pi-empty">只发送本次请求</div>'
-      }
-      <div class="menu-rule"></div><div class="fl pi-foot">不带入 Bot 私聊，不写入长期记忆。${fill}${action('inviteScope', '完成', 'ba-link')}</div></div>`
   }
   function address() {
     const b = recipient()
     if (!b || !projectFor(api.session)) return ''
-    const count = picked(api.session).length,
-      reply = local().jobs[local().reply]
+    const reply = local().jobs[local().reply]
     return `<div class="pi-address fl">
       <div class="ba-joined fl">${action('switch', avatar(b, 17) + '<b class="el">@' + esc(b.name) + '</b>', 'pi-person', '更换本次邀请的 Bot')}${action('leave', ic('X', 12), 'ba-leave', '取消本次邀请')}</div>
-      <span class="el pi-model">${reply ? '追问 · ' + esc(reply.answer) : '仅本次，发送后回到 ' + esc(mainName())}</span>${fill}
-      ${action('inviteScope', ic('Layers', 14) + '共享范围 · ' + count + ic(bots.layer?.type === 'inviteScope' ? 'ChevronDown' : 'ChevronUp', 12), 'pi-context', '调整本次共享的上下文')}
+      <span class="el pi-model">${reply ? '追问 · ' + esc(reply.answer) : '仅本次，发送后回到 ' + esc(mainName())}</span>
       </div>`
   }
   function choose(b, reply) {
     const s = local()
     s.to = b?.id
     s.reply = reply
-    s.excluded = reply == null ? [] : [...(s.jobs[reply]?.excluded || [])]
     bots.overlay(null)
   }
   function plan(b, n, reply) {
     const home = !api.host && n === 0
-    const context = picked(n)
+    const context = groups(n)
     const has = (id) => context.some((g) => g.id === id)
     const request = [
       'MessageSquare',
@@ -302,16 +251,13 @@ function createProjectInvites(api, bots) {
       face: b.avatar,
       model: modelTitle(b),
       reply,
-      excluded: s.excluded,
       status: immediate ? 'done' : 'running',
       start: Date.now(),
       delay,
       ...plan(b, n, reply)
     })
     delete s.to
-    delete s.excluded
     delete s.reply
-    state().receipt[n] = b.name + ' · 单次邀请 · 只读'
     return job
   }
   function rows(n, i, text) {
@@ -499,7 +445,7 @@ function createProjectInvites(api, bots) {
     }
     choose(b)
     if (board === 'bot-participating' || board === 'bot-invite-scope') {
-      if (board === 'bot-invite-scope') open('inviteScope')
+      if (board === 'bot-invite-scope') open('capacity')
       else bots.focus('#draft')
       return
     }
@@ -529,8 +475,7 @@ function createProjectInvites(api, bots) {
   }
   function handle(op, arg) {
     const i = Number(arg)
-    if (!['switch', 'join', 'leave', 'inviteScope', 'inviteGroup', 'inviteFile'].includes(op))
-      bots.overlay(null)
+    if (!['switch', 'join', 'leave', 'inviteFile'].includes(op)) bots.overlay(null)
     if (op === 'switch') {
       if (picker()) bots.overlay(null)
       else {
@@ -553,16 +498,6 @@ function createProjectInvites(api, bots) {
       bots.overlay(null)
       if (!arg) api.preview('files')
       bots.focus('#draft')
-    } else if (op === 'inviteScope') {
-      if (bots.layer?.type === 'inviteScope') {
-        bots.overlay(null)
-        bots.focus('#draft')
-      } else open('inviteScope')
-    } else if (op === 'inviteGroup') {
-      const s = local()
-      s.excluded = s.excluded.includes(arg)
-        ? s.excluded.filter((k) => k !== arg)
-        : s.excluded.concat(arg)
     } else if (op === 'inviteView') {
       local().preview = i
       api.preview('preview')
@@ -581,7 +516,6 @@ function createProjectInvites(api, bots) {
         if (!valid(b)) return toast('该 Bot 当前不可用')
         choose(b, op === 'inviteReply' ? i : job.reply)
         if (op === 'inviteRetry') {
-          local().excluded = job.excluded || []
           if (!api.draft()) api.setDraft(api.sent(api.session)[i])
         }
         bots.focus('#draft')
@@ -651,7 +585,6 @@ function createProjectInvites(api, bots) {
     rows,
     preset,
     menu,
-    scope,
     handle,
     keydown,
     input,
@@ -667,7 +600,7 @@ function createProjectInvites(api, bots) {
     applied: (n = api.session) => !api.host && n === 0 && store()[n]?.applied,
     sharedSize: (n) =>
       2 +
-      picked(n).reduce(
+      groups(n).reduce(
         (sum, g) => sum + ({ files: 8, tools: 10, notes: 1, messages: 5 }[g.id] || 1),
         0
       ),
