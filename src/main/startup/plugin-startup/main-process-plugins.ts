@@ -1,3 +1,4 @@
+import { relayPromptUsage, setRelayPrompt } from '../../codex-accounts/relay-prompts'
 import { join } from 'node:path'
 import { PluginImageCache } from '../../plugins/media/plugin-image-cache'
 import { PLUGIN_IMAGE_SCHEME } from '../../../shared/plugins/images/plugin-image-url'
@@ -134,6 +135,11 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
     getPluginKillListEntry: getPluginBlock,
     hostEntryPath: resolvePluginHostEntryPath(app.getAppPath(), app.isPackaged),
     getDesktopFrameServices: getPluginDesktopFrameServices,
+    codexRelays: {
+      list: async () => (await import('../../codex-accounts/codex-relays')).listPromptRelays(),
+      set: setRelayPrompt,
+      usage: relayPromptUsage
+    },
     statusBar: new PluginStatusBarState(),
     appearance: createDesktopPluginAppearance(store, () => core.pluginService),
     editorTypography: bindPluginEditorTypography(store, () => core.pluginService),

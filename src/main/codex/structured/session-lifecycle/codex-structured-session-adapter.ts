@@ -1,3 +1,4 @@
+import { codexRelayRouteChanged } from '../acquisition/codex-structured-connection-opener'
 import { copyCodexConversation } from '../../codex-conversation-copy'
 import { readCodexSessionAccountUsage } from './codex-session-account-usage'
 import { manageCodexSessionMcp } from './codex-session-mcp'
@@ -188,6 +189,9 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
   relayOpenWork = backgroundStops.codexRelayOpenWork(this.sessions)
   keptLaunchOutgrown: NonNullable<SessionAdapter['keptLaunchOutgrown']> = (id, outdated, owes) => {
     const s = this.sessions.get(id)
+    if (s && !s.ended && codexRelayRouteChanged(s.connection)) {
+      return true
+    }
     return s && !s.ended ? s.connection.relay?.launchOutgrown?.(outdated, owes) : undefined
   }
   heldSends = (id: string) => this.sessions.get(id)?.dispatchEchoes.heldSends()

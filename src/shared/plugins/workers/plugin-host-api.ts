@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PLUGIN_CODEX_RELAYS_API } from './plugin-host-api-codex-relays'
 import type { PluginSurface } from '../frames/plugin-protocol'
 import * as stored from './plugin-host-api-storage-schemas'
 import { PLUGIN_PANEL_BRIDGE_API } from './plugin-host-api-panel-methods'
@@ -44,7 +45,6 @@ export {
  */
 
 export const PANEL_ACTION_TEXT_MAX_LENGTH = 4096
-const workspaceReadContextParams = z.strictObject({}).optional()
 
 const terminalSendTextParams = z.strictObject({
   /** Explicit target prevents delayed writes following focus changes into another pane. */
@@ -127,7 +127,7 @@ export const PLUGIN_HOST_API = {
     capability: 'workspace:read',
     mutation: false,
     surfaces: ALL_SURFACES,
-    params: workspaceReadContextParams,
+    params: z.strictObject({}).optional(),
     result: pluginWorkspaceContextSchema
   }),
   'terminal.sendText': spec({
@@ -288,7 +288,8 @@ export const PLUGIN_HOST_API = {
   }),
   ...PLUGIN_PANEL_BRIDGE_API,
   ...PLUGIN_WORKER_ACTIONS_API,
-  ...PLUGIN_EDITOR_TYPOGRAPHY_API
+  ...PLUGIN_EDITOR_TYPOGRAPHY_API,
+  ...PLUGIN_CODEX_RELAYS_API
 }
 
 export type PluginHostApi = typeof PLUGIN_HOST_API

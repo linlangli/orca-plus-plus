@@ -63,6 +63,9 @@ export async function startPluginWorker(
   pipePluginWorkerOutput(child.stdout, 'info', log)
   pipePluginWorkerOutput(child.stderr, 'error', log)
 
+  const lifetime = new AbortController()
+  child.once('disconnect', () => lifetime.abort())
+  child.once('exit', () => lifetime.abort())
   const pendingCommands = new Map<number, PendingCall>()
   const pendingEvents = new Map<number, ReturnType<typeof setTimeout>>()
   const exitCallbacks: ((code: number | null) => void)[] = []
@@ -163,7 +166,7 @@ export async function startPluginWorker(
         case 'req': {
           lastActivityAt = Date.now()
           const { id } = message
-          const signal = inFlightHostCalls.start(id)
+          const signal = AbortSignal.any([inFlightHostCalls.start(id), lifetime.signal])
           void options.executeHostCall(message.method, message.params, signal).then((outcome) => {
             lastActivityAt = Date.now()
             if (inFlightHostCalls.finish(id)) {
@@ -278,6 +281,7 @@ export async function startPluginWorker(
         return
       }
       disposed = true
+      lifetime.abort()
       if (exited) {
         return
       }
@@ -297,6 +301,7 @@ export async function startPluginWorker(
       })
     },
     kill() {
+      lifetime.abort()
       child.kill('SIGKILL')
     },
     onExit(callback) {

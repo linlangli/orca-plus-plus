@@ -24,6 +24,12 @@ import type {
 
 type CodexConnectionOpen = NonNullable<CodexStructuredSessionAdapterDeps['openConnection']>
 
+const relayRoutes = new WeakMap<Awaited<ReturnType<CodexConnectionOpen>>, () => boolean>()
+
+export function codexRelayRouteChanged(connection: Awaited<ReturnType<CodexConnectionOpen>>) {
+  return relayRoutes.get(connection)?.() === true
+}
+
 const sharedOpeners = new WeakSet<CodexConnectionOpen>()
 
 /** A shared server is many chats' process, so no one chat's recovery may ever signal it. */
@@ -82,6 +88,7 @@ export function codexConnectionOpener(
             }
           }
         )
+        relayRoutes.set(connection, relay.routeChanged)
         reportCodexServerLaunch('dedicated')
         return connection
       } catch (error) {

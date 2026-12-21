@@ -1,4 +1,6 @@
+import type { PluginCodexRelayServices } from './plugin-host-codex-relay-bindings'
 import { z } from 'zod'
+import { PLUGIN_CODEX_RELAY_HANDLERS } from './plugin-host-codex-relay-bindings'
 import {
   isPluginHostMethodName,
   PLUGIN_HOST_API,
@@ -111,6 +113,7 @@ export type PluginHostServices = {
     delete(pluginId: string, key: string): void
     protection(): 'os-keyring' | 'unavailable'
   }
+  codexRelays?: PluginCodexRelayServices
   desktop?: PluginDesktopFrameServices | null
   /** The plugin's open panels and its worker; absent where no panel host runs. */
   panels?: PluginPanelBridgeServices | null
@@ -278,7 +281,8 @@ const HANDLERS: Record<PluginHostMethodName, BoundPluginHostMethod> = {
   ...PLUGIN_TERMINAL_ACTION_HANDLERS,
   ...PLUGIN_WORKSPACE_CREATE_HANDLERS,
   ...PLUGIN_AUTOMATION_HANDLERS,
-  ...PLUGIN_AGENT_HISTORY_HANDLERS
+  ...PLUGIN_AGENT_HISTORY_HANDLERS,
+  ...PLUGIN_CODEX_RELAY_HANDLERS
 }
 
 function requireDesktop(services: PluginHostServices): PluginDesktopFrameServices {

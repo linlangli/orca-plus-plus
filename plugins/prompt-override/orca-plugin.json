@@ -1,0 +1,27 @@
+{
+  "manifestVersion": 2,
+  "id": "prompt-override",
+  "name": "提示词替换",
+  "version": "0.11.0",
+  "description": "勾选 Orca 已有中转站，选择人格，按客户端替换、追加、前置或清空系统提示词。",
+  "engines": { "orca": ">=1.4.290" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "worker.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "prompt-override",
+        "title": "提示词替换",
+        "icon": "file-text",
+        "entry": "panel/index.html"
+      }
+    ],
+    "statusBarItems": [{ "id": "gateway", "icon": "file-text", "text": "提示词 · 启动中" }]
+  },
+  "capabilities": [
+    { "kind": "storage:own" },
+    { "kind": "secrets:own" },
+    { "kind": "relays:prompt" }
+  ]
+}

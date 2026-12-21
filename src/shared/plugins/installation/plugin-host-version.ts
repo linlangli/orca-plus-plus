@@ -1,3 +1,4 @@
+import { PLUGIN_CODEX_RELAYS_SINCE } from '../workers/plugin-host-api-codex-relays'
 import { satisfiesOrcaEngineRange } from '../manifest/plugin-manifest-engine-range'
 import {
   PLUGIN_COMPONENTS_CATALOG_2_SINCE,
@@ -45,6 +46,7 @@ export const PLUGIN_SCHEMA_NEWEST_SINCE = [
   PLUGIN_HOST_API_1_7_SINCE,
   PLUGIN_HOST_API_1_8_SINCE,
   PLUGIN_HOST_API_1_9_SINCE,
+  PLUGIN_CODEX_RELAYS_SINCE,
   PLUGIN_HOST_API_1_10_SINCE,
   PLUGIN_MCP_SERVERS_SINCE
 ].reduce((newest, version) => (satisfiesOrcaEngineRange(version, `>=${newest}`) ? version : newest))

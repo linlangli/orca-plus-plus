@@ -1,5 +1,6 @@
 import type { CodexAppServerConnection } from '../codex/app-server/codex-app-server-connection-types'
 import { startChatBridge, chatBridgeToken } from './chat-bridge/server'
+import { relayPromptState } from './relay-prompts'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -14,7 +15,7 @@ import { getSecretStore } from '../../shared/secure-storage/secret-store'
 import { durableWriteTempPath, writeFileDurable } from '../filesystem/durable-file-write'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 
-type SavedRelay = CodexRelay & { sealed: string }
+type SavedRelay = CodexRelay & { sealed: string; promptId?: string }
 const queues = new Map<string, Promise<void>>()
 const relayRoot = (): string => join(getProfileUserDataPath(), 'codex-relays')
 const file = (): string => join(relayRoot(), 'providers.json')
@@ -34,6 +35,7 @@ async function readRelays(path: string): Promise<SavedRelay[]> {
       !rows.every(
         (row) =>
           isCodexRelayId(row.id) &&
+          (row.promptId === undefined || isCodexRelayId(row.promptId)) &&
           typeof row.name === 'string' &&
           (row.chatCompletions === undefined || typeof row.chatCompletions === 'boolean') &&
           typeof row.sealed === 'string' &&
@@ -50,6 +52,14 @@ async function readRelays(path: string): Promise<SavedRelay[]> {
     }
     throw new Error('Could not read Codex relays')
   }
+}
+
+export async function listPromptRelays() {
+  return (await readRelays(file())).map((row) => ({
+    id: row.promptId ?? row.id,
+    name: row.name,
+    chatCompletions: row.chatCompletions === true
+  }))
 }
 
 export function manageCodexRelays(
@@ -112,6 +122,8 @@ export function manageCodexRelays(
           name,
           baseUrl,
           sealed,
+          // Keep plugin selections stable while a credential change rotates the account home.
+          promptId: current?.promptId ?? current?.id ?? id,
           chatCompletions
         }
       } else {
@@ -149,10 +161,21 @@ export async function validateRelayHome(id: string, home: string) {
 // Codex pins the provider ID on resume. Keep openai and change only the private server's endpoint.
 export async function codexRelayLaunch(id: string, home: string) {
   const row = await selectedRelay(id, home)
-  const bridge = row.chatCompletions ? await startChatBridge(id, row.baseUrl, unsealKey(row)) : null
+  const promptId = row.promptId ?? id
+  const needsBridge = () => !!row.chatCompletions || !!relayPromptState(promptId)
+  const bridge = needsBridge()
+    ? await startChatBridge(
+        id,
+        row.baseUrl,
+        unsealKey(row),
+        promptId,
+        row.chatCompletions ? 'chat' : 'responses'
+      )
+    : null
   const baseUrl = bridge?.url ?? row.baseUrl
   return {
     close: bridge?.close,
+    routeChanged: () => needsBridge() !== Boolean(bridge),
     args: [
       '-c',
       'model_provider="openai"',
@@ -196,7 +219,6 @@ export async function loginCodexRelay(
     typeof config !== 'object' ||
     !('openai_base_url' in config) ||
     typeof config.openai_base_url !== 'string' ||
-    (!row.chatCompletions && config.openai_base_url !== row.baseUrl) ||
     !('model_provider' in config) ||
     config.model_provider !== 'openai' ||
     !('cli_auth_credentials_store' in config) ||
@@ -205,7 +227,10 @@ export async function loginCodexRelay(
     throw new Error('Codex did not accept the isolated relay configuration')
   }
   try {
-    const key = row.chatCompletions ? chatBridgeToken(id, config.openai_base_url) : unsealKey(row)
+    const key =
+      !row.chatCompletions && config.openai_base_url === row.baseUrl
+        ? unsealKey(row)
+        : chatBridgeToken(id, config.openai_base_url)
     if (!key) {
       throw new Error('Invalid relay bridge')
     }

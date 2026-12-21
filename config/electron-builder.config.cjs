@@ -327,8 +327,9 @@ module.exports = {
     // Repo inputs already bundled/copied through extraResources would bloat app.asar.
     '!src{,/**/*}',
     '!{dist,releases,bin,.tools,.logs,.orca-preparing,.migration-backup*}{,/**/*}',
-    '!plugins/design{,/**/*}',
+    '!plugins/{design,prompt-override}{,/**/*}',
     '!out/dev-instance.json',
+    '!out/bin{,/**/*}',
     '!out/orcad{,/**/*}',
     // Never in app.asar: the template ships via orcadTemplateExtraResource; prebuilds are build inputs.
     '!out/orcad-*{,/**/*}',
@@ -343,6 +344,7 @@ module.exports = {
     '!.build{,/**/*}',
     // Worktree-local build, typecheck, test, and lint caches are development inputs.
     '!.cache{,/**/*}',
+    '!.codegraph{,/**/*}',
     '!.tmp{,/**/*}',
     '!.anti-slop-plugin{,/**/*}',
     '!.mcp.json',

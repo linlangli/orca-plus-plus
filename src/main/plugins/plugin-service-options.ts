@@ -1,3 +1,4 @@
+import type { PluginCodexRelayServices } from './workers/host-api/plugin-host-codex-relay-bindings'
 import type { PluginWorkerFactory } from './workers/worker-supervision/plugin-worker-startup'
 import type { KeybindingOverrides } from '../../shared/keybindings/types'
 import type {
@@ -29,6 +30,7 @@ export type PluginServiceOptions = {
   idleReapMs?: number
   /** Desktop main only: the sinks behind `shell.openExternal` and `files.saveAs`. */
   getDesktopFrameServices?: () => PluginDesktopFrameServices | null
+  codexRelays?: PluginCodexRelayServices
   /** Desktop main only: what `statusBar.update` writes for the windows' status bars. */
   statusBar?: PluginStatusBarState
   appearance?: PluginAppearanceService

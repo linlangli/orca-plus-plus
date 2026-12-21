@@ -1,3 +1,4 @@
+import type { PluginCodexRelayServices } from './plugin-host-codex-relay-bindings'
 import { PLUGIN_WORKSPACE_TERMINAL_LIMIT } from '../../../../shared/plugins/workers/plugin-host-api'
 import type { PluginHostServices, PluginDesktopFrameServices } from './plugin-host-method-bindings'
 import type { PluginPanelBridgeServices } from './plugin-host-panel-method-bindings'
@@ -54,6 +55,7 @@ export type PluginRuntimeDelegate = {
 export function bindPluginHostServices(input: {
   delegate: PluginRuntimeDelegate
   pluginsDataDir: string
+  codexRelays?: PluginCodexRelayServices
   desktop?: PluginDesktopFrameServices | null
   panels?: PluginPanelBridgeServices | null
   renderer?: PluginHostRendererActions | null
@@ -71,6 +73,7 @@ export function bindPluginHostServices(input: {
   return {
     appearance: input.appearance ?? null,
     editorTypography: input.editorTypography ?? null,
+    codexRelays: input.codexRelays,
     desktop: input.desktop ?? null,
     confirm: input.desktop?.confirm ?? null,
     panels: input.panels ?? null,

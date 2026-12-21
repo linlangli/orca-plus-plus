@@ -90,6 +90,11 @@ export function pluginCapabilityDescription(
         'auto.components.settings.PluginConsentDialog.capability.automationWrite',
         PLUGIN_CAPABILITY_DESCRIPTIONS['automation:write']
       )
+    case 'relays:prompt':
+      return t(
+        'auto.components.settings.PluginConsentDialog.capability.relayPrompt',
+        PLUGIN_CAPABILITY_DESCRIPTIONS['relays:prompt']
+      )
     case 'history:read':
       return t(
         'auto.components.settings.PluginConsentDialog.capability.historyRead',

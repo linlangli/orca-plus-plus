@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>提示词替换</title>
+    <link href="./panel.css" rel="stylesheet" />
+    <script type="module" src="./panel.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="row">
+        <h1>提示词替换</h1>
+        <button id="connection" class="chip" type="button">正在连接</button>
+      </div>
+      <nav aria-label="设置分区">
+        <button data-tab="prompt" aria-current="page">提示词</button>
+        <button data-tab="clients">客户端</button>
+        <button data-tab="routes">中转站</button>
+      </nav>
+    </header>
+    <main>
+      <div class="notice" id="startup" role="alert">
+        正在读取插件配置。如果长时间没有响应，请在插件管理中检查后台授权。
+      </div>
+      <section id="rules" hidden>
+        <section id="prompt">
+          <div id="onboarding" class="notice" hidden>
+            <strong>选择已有中转站</strong>
+            <p>直接使用 Orca 已保存的中转站，无需再次输入地址和密钥。</p>
+            <button class="outline" id="setup">选择中转站 →</button>
+          </div>
+          <label class="row setting">
+            <span>启用提示词处理</span>
+            <input id="enabled" type="checkbox" role="switch" />
+          </label>
+          <div class="block">
+            <label for="mode">处理方式</label>
+            <select id="mode">
+              <option value="replace">整体替换</option>
+              <option value="append">追加</option>
+              <option value="prepend">前置</option>
+              <option value="strip">清空</option>
+            </select>
+            <p id="modeHelp"></p>
+          </div>
+          <div class="block">
+            <div class="row"><label for="preset">人格预设</label><small id="matches"></small></div>
+            <input
+              type="search"
+              id="filter"
+              placeholder="搜索名称、分组或编号"
+              aria-label="搜索人格预设"
+            />
+            <select id="preset">
+              <option value="">自定义提示词</option>
+            </select>
+          </div>
+          <div class="block">
+            <div class="row"><label for="text">公共提示词</label><small id="count"></small></div>
+            <textarea
+              id="text"
+              rows="9"
+              spellcheck="false"
+              placeholder="手动输入，或选择预设后继续编辑"
+            ></textarea>
+            <p id="longWarning" hidden>已超过 4 万字，可能会占用较多模型上下文。</p>
+          </div>
+          <details>
+            <summary>附加规则清理</summary>
+            <p>仅在整体替换时生效。会检查消息历史中的匹配文本，可能影响工具说明和引用内容。</p>
+            <div class="block">
+              <label for="policy">客户端提醒块</label>
+              <select id="policy">
+                <option value="behavior">清理身份和语气规则</option>
+                <option value="all">同时清理环境规则</option>
+                <option value="off">关闭提醒块清理</option>
+              </select>
+            </div>
+            <div class="block">
+              <label for="tags">独立清理的标签</label>
+              <textarea rows="5" id="tags" spellcheck="false"></textarea>
+              <p>逗号或换行分隔。清空列表即可关闭标签清理，此项独立于提醒块开关。</p>
+              <div class="actions">
+                <button class="outline" id="restoreTags">恢复默认</button
+                ><button id="emptyTags">清空列表</button>
+              </div>
+            </div>
+          </details>
+          <details>
+            <summary>配置与调试</summary>
+            <label class="check"
+              ><input type="checkbox" id="debug" />记录客户端、协议和标签结构</label
+            >
+            <p>仅导入提示词设置。选择 Magpie 的插件配置 JSON 或本插件导出的文件，检查后保存。</p>
+            <div class="actions">
+              <button id="import" class="outline">导入配置</button>
+              <input type="file" id="file" accept=".json,application/json" hidden />
+              <button id="export">导出已保存配置</button>
+            </div>
+            <h2>已保存的设置</h2>
+            <pre id="saved"></pre>
+          </details>
+        </section>
+        <section id="clients" hidden>
+          <label class="check setting"
+            ><input type="checkbox" id="all" />所有接入的客户端均生效</label
+          >
+          <p id="scope"></p>
+          <div class="actions">
+            <input
+              type="text"
+              id="extra"
+              placeholder="其他客户端标识，逗号分隔"
+              aria-label="添加客户端标识"
+            />
+            <button id="add" class="outline">添加</button>
+          </div>
+          <div id="clientList"></div>
+          <p>
+            调用次数包含已启用处理的 Orca
+            中转站和手动网关，不含模型检测。每个客户端可单独设置提示词、模式和标签。
+          </p>
+        </section>
+      </section>
+      <section id="routes" hidden>
+        <section id="nativeRelays" hidden>
+          <div class="row">
+            <h2>Orca 中转站</h2>
+            <button id="refreshRelays" class="outline">刷新</button>
+          </div>
+          <p>可多选，勾选后自动保存。对话仍使用你在 Orca 中选择的中转站。</p>
+          <div id="relayList"></div>
+          <p id="relayHint" role="status"></p>
+          <button id="goPrompt" class="outline full" hidden>设置提示词 →</button>
+        </section>
+        <details id="manual">
+          <summary>高级 · 手动配置本机网关</summary>
+          <p>供其他客户端或旧连接使用。已在上方勾选的站点无需在这里添加。</p>
+          <div id="portError" class="notice" hidden>
+            <p id="portMessage"></p>
+            <div class="actions">
+              <button id="retry" class="outline">重试连接</button>
+              <button id="rebind">分配新端口</button>
+            </div>
+          </div>
+          <div id="routeList"></div>
+          <button id="newRoute" class="outline full">＋ 添加上游</button>
+          <section id="editor" hidden>
+            <h2 id="editTitle">添加上游</h2>
+            <p>填写实际服务商提供的信息。真实密钥仅保存在插件加密存储中。</p>
+            <div class="block">
+              <label for="name">名称</label>
+              <input
+                type="text"
+                id="name"
+                maxlength="64"
+                placeholder="例如 我的 Codex"
+                autocomplete="off"
+              />
+            </div>
+            <div class="block">
+              <label for="client">客户端标识</label>
+              <input
+                id="client"
+                type="text"
+                list="known"
+                value="codex"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <datalist id="known"></datalist>
+              <p>Orca 原生对话使用 codex。填写 auto 可根据请求识别常用客户端。</p>
+            </div>
+            <div class="block">
+              <label for="url">上游 API 地址</label>
+              <input
+                type="url"
+                id="url"
+                spellcheck="false"
+                autocomplete="off"
+                placeholder="https://example.com/v1"
+              />
+              <p>保留服务商要求的版本路径，例如 /v1 或 /v1beta，省略具体接口名。</p>
+            </div>
+            <div class="block">
+              <label for="key">上游 API 密钥</label>
+              <input
+                type="password"
+                id="key"
+                autocomplete="new-password"
+                placeholder="输入实际密钥"
+              />
+              <p id="rotate" hidden>编辑需重新输入上游密钥。更改地址或客户端会生成新的本地密钥。</p>
+            </div>
+            <div class="actions">
+              <button class="primary" id="saveRoute">保存中转站</button>
+              <button id="cancelRoute">取消</button>
+            </div>
+          </section>
+          <aside>
+            <h2>手动网关接入说明</h2>
+            <ol>
+              <li>在这里添加上游，取出本地地址和本地密钥。</li>
+              <li>在「设置 → 中转站」新增一项，填入这两项本地信息，等待模型检测。</li>
+              <li>在 Codex 对话中选用新中转站，返回「提示词」启用并保存。</li>
+            </ol>
+            <p>
+              关闭提示词处理仍会转发请求。停用插件或删除连接前，请先将对话切回其他中转站或账号。
+            </p>
+          </aside>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <div id="message" role="status" aria-live="polite" hidden></div>
+      <section id="confirm" hidden>
+        <p id="question"></p>
+        <div class="actions">
+          <button id="yes" class="outline">确认</button><button id="no">取消</button>
+        </div>
+      </section>
+      <div class="row" id="controls" hidden>
+        <small id="dirty">已同步</small>
+        <div class="actions">
+          <button id="reload">重新读取</button><button class="primary" id="save">保存设置</button>
+        </div>
+      </div>
+    </footer>
+    <template id="clientTemplate">
+      <article>
+        <div class="row">
+          <label class="check"
+            ><input type="checkbox" data-field="selected" /><span class="avatar"></span
+            ><strong></strong
+          ></label>
+          <small data-field="usage"></small>
+        </div>
+        <details>
+          <summary data-field="label">使用公共设置</summary>
+          <div class="block">
+            <label>处理方式<select data-field="mode"></select></label>
+            <label
+              >提示词来源
+              <select data-field="source">
+                <option value="inherit">使用公共提示词</option>
+                <option value="own">单独填写</option>
+                <option value="skip">跳过提示词替换</option>
+              </select>
+            </label>
+            <textarea
+              data-field="text"
+              rows="5"
+              placeholder="留空会跳过非清空模式的处理"
+              aria-label="专属提示词"
+              spellcheck="false"
+            ></textarea>
+            <div class="actions">
+              <button data-field="use" class="outline">使用公共文本</button
+              ><button data-field="clear">清空</button>
+            </div>
+            <p data-field="stripNote" hidden>清空模式不需要提示词，留空仍会删除系统提示词。</p>
+            <label class="check"
+              ><input type="checkbox" data-field="customTags" />单独指定清理标签</label
+            >
+            <textarea
+              data-field="tags"
+              rows="3"
+              aria-label="客户端清理标签"
+              placeholder="留空表示不清理命名标签"
+            ></textarea>
+          </div>
+        </details>
+      </article>
+    </template>
+    <template id="routeTemplate">
+      <article>
+        <div class="row">
+          <h2></h2>
+          <span class="chip"></span>
+        </div>
+        <p data-field="base" class="literal"></p>
+        <div class="block">
+          <label>本地地址<input data-field="address" readonly class="literal" /></label>
+          <label
+            >本地密钥<input
+              data-field="token"
+              readonly
+              class="literal"
+              placeholder="点击下方按钮取出本地密钥"
+          /></label>
+          <div class="actions">
+            <button class="outline" data-field="show">显示本地密钥</button
+            ><button data-field="edit">编辑</button
+            ><button data-field="delete" class="danger">移除</button>
+          </div>
+        </div>
+      </article>
+    </template>
+  </body>
+</html>

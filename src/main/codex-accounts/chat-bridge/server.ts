@@ -1,3 +1,5 @@
+import { forwardResponses, processPrompt } from '../../../../plugins/prompt-override/gateway.mjs'
+import { relayPromptState } from '../relay-prompts'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -35,7 +37,8 @@ async function forward(
   res: ServerResponse,
   baseUrl: string,
   key: string,
-  reasoning: Map<string, string>
+  reasoning: Map<string, string>,
+  promptId: string
 ) {
   const stop = new AbortController()
   res.once('close', () => stop.abort())
@@ -51,6 +54,8 @@ async function forward(
     )
     return
   }
+  const state = relayPromptState(promptId)
+  const body = JSON.stringify(chat.body)
   const upstream = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
     redirect: 'manual',
@@ -60,7 +65,7 @@ async function forward(
       'Content-Type': 'application/json',
       Accept: 'text/event-stream'
     },
-    body: JSON.stringify(chat.body)
+    body: state ? processPrompt(Buffer.from(body), 'chat', 'codex', state).toString('utf8') : body
   })
   if (!upstream.ok) {
     await cancelUnreadResponseBody(upstream)
@@ -82,7 +87,13 @@ async function forward(
   res.end()
 }
 
-export async function startChatBridge(id: string, baseUrl: string, key: string) {
+export async function startChatBridge(
+  id: string,
+  baseUrl: string,
+  key: string,
+  promptId = id,
+  protocol: 'chat' | 'responses' = 'chat'
+) {
   const token = randomBytes(32).toString('hex')
   const reasoning = new Map<string, string>()
   const server = createServer((req, res) => {
@@ -90,11 +101,17 @@ export async function startChatBridge(id: string, baseUrl: string, key: string) 
       res.writeHead(403).end()
       return
     }
+    if (protocol === 'responses') {
+      void forwardResponses(req, res, baseUrl, key, relayPromptState(promptId)).catch(() =>
+        fail(res, 502, 'Could not complete the relay request.')
+      )
+      return
+    }
     if (req.method !== 'POST' || req.url !== '/v1/responses') {
       fail(res, 400, 'Chat Completions only supports response generation.')
       return
     }
-    void forward(req, res, baseUrl, key, reasoning).catch(() => {
+    void forward(req, res, baseUrl, key, reasoning, promptId).catch(() => {
       fail(
         res,
         400,
@@ -112,7 +129,7 @@ export async function startChatBridge(id: string, baseUrl: string, key: string) 
   const address = server.address()
   if (!address || typeof address === 'string') {
     server.close()
-    throw new Error('Cannot start the local Chat Completions bridge')
+    throw new Error('Cannot start the local relay bridge')
   }
   const url = `http://127.0.0.1:${address.port}/v1`
   active.set(url, { id, token })
