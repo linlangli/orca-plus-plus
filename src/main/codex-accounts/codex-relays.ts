@@ -155,7 +155,7 @@ export async function loginCodexRelay(
   id: string,
   home: string,
   cwd: string
-): Promise<void> {
+): Promise<{ hasModelCatalog: boolean }> {
   const row = await selectedRelay(id, home)
   const result = await connection.request('config/read', { cwd })
   const config = result && typeof result === 'object' && 'config' in result ? result.config : null
@@ -183,4 +183,5 @@ export async function loginCodexRelay(
   } catch {
     throw new Error('Codex relay login failed. Check the saved API key.')
   }
+  return { hasModelCatalog: 'model_catalog_json' in config && !!config.model_catalog_json }
 }

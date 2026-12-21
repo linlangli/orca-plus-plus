@@ -1,4 +1,5 @@
 import { loginCodexRelay } from '../../../codex-accounts/codex-relays'
+import { relayModelCatalog } from '../../../codex-accounts/relay-model-catalog'
 import '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { AgentSessionAcquisitionRefusal } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import {
@@ -96,6 +97,9 @@ export async function openCodexThread(
     /** Avoid a duplicate base prompt caused by switching models on the first turn. */
     model?: string
     relayId?: string
+    command?: string
+    prefixArgs?: readonly string[]
+    env?: Record<string, string>
     codexHome?: string | null
     threadConfig?: Record<string, unknown>
     commandEnv?: Record<string, string>
@@ -105,12 +109,20 @@ export async function openCodexThread(
   timeoutMs: number | null | undefined,
   signal?: AbortSignal
 ): Promise<CodexOpenedThread> {
+  const config = { ...launch.threadConfig, ...shellEnvironmentSetConfig(launch.commandEnv) }
   if (launch.relayId) {
     throwIfSignalAborted(signal)
-    await loginCodexRelay(connection, launch.relayId, launch.codexHome ?? '', launch.cwd)
+    const home = launch.codexHome ?? ''
+    const { hasModelCatalog } = await loginCodexRelay(connection, launch.relayId, home, launch.cwd)
+    if (!hasModelCatalog && !config.model_catalog_json) {
+      const path = await relayModelCatalog(home, launch.relayId, launch, signal).catch(() => null)
+      if (path) {
+        config.model_catalog_json = path
+      }
+    }
+    throwIfSignalAborted(signal)
   }
   const resumeThreadId = launch.resumeThreadId
-  const config = { ...launch.threadConfig, ...shellEnvironmentSetConfig(launch.commandEnv) }
   const threadSettings = {
     cwd: launch.cwd,
     ...launch.permissionPolicy,

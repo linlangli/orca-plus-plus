@@ -7,6 +7,17 @@ import { codexRelayHome, relayCredentials } from './codex-relays'
 
 const pending = new Map<string, Promise<RelayProbe>>()
 const cache = new Map<string, RelayProbe>()
+const modelIdPattern = /^[a-zA-Z0-9][a-zA-Z0-9._:/@+-]{0,199}$/
+
+export async function relayThreadModels(id: string, selected?: string): Promise<string[]> {
+  const cached = cache.get(codexRelayHome(id))
+  const listing = cached?.status === 'ready' ? cached : await probeRelay(id)
+  const models = new Set(listing.models)
+  if (selected && modelIdPattern.test(selected)) {
+    models.add(selected)
+  }
+  return [...models].sort()
+}
 
 function result(
   status: RelayProbe['status'],
@@ -30,7 +41,7 @@ function modelIds(value: unknown, key: string): string[] | null {
     const id = typeof row === 'string' ? row : row?.id
     if (
       typeof id === 'string' &&
-      /^[a-zA-Z0-9][a-zA-Z0-9._:/@+-]{0,199}$/.test(id) &&
+      modelIdPattern.test(id) &&
       id !== key &&
       (key.length < 8 || !id.includes(key))
     ) {
