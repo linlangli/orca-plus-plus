@@ -22,6 +22,7 @@ const SETTINGS_NAV_TARGETS = [
   'workspace-cleanup',
   'integrations',
   'accounts',
+  'relays',
   'browser',
   'git',
   'tasks',

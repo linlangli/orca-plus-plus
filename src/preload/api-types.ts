@@ -1,3 +1,4 @@
+import type { RelaysApi } from '../shared/agent-accounts/codex/codex-relay'
 import type {
   AntigravityAccountsApi,
   ClaudeAccountsApi,
@@ -136,6 +137,7 @@ export type PreloadApi = {
   agentAwake: AgentAwakeApi
   localhostWorktreeLabels: LocalhostWorktreeLabelsApi
   keybindings: KeybindingsApi
+  relays?: RelaysApi
   codexAccounts: CodexAccountsApi
   claudeAccounts: ClaudeAccountsApi
   /** Absent from the web client, whose host's own window moves the host's terminals. */

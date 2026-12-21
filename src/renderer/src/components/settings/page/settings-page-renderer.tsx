@@ -10,6 +10,7 @@ import type { SettingsInteractionController } from './use-settings-interaction-c
 import type { SettingsRenderContext } from './settings-render-context'
 import {
   renderAccountsSettingsSection,
+  renderRelaysSettingsSection,
   renderAgentsSettingsSection,
   renderDesktopCapabilitySettingsSections,
   renderLinearSettingsSection,
@@ -178,6 +179,7 @@ export function renderSettingsPage(
                   {renderAgentsSettingsSection(context, t)}
                   {renderMcpServersSettingsSection(context, t)}
                   {renderAccountsSettingsSection(context, t)}
+                  {renderRelaysSettingsSection(context, t)}
                   {renderOrchestrationSettingsSection(context, t)}
                   {renderLinearSettingsSection(context, t)}
                   {renderDesktopCapabilitySettingsSections(context, t)}

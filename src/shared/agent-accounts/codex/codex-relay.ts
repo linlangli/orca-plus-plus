@@ -27,3 +27,24 @@ export function codexRelayBaseUrl(value: string): string | null {
     return null
   }
 }
+
+export type RelayProbe = {
+  status:
+    | 'ready'
+    | 'empty'
+    | 'auth'
+    | 'rateLimit'
+    | 'timeout'
+    | 'network'
+    | 'invalid'
+    | 'http'
+    | 'secret'
+  models: string[]
+  httpStatus?: number
+  checkedAt: number
+}
+
+export type RelaysApi = {
+  manage: (action: CodexRelayAction) => Promise<CodexRelay[]>
+  probe: (id: string, refresh?: boolean) => Promise<RelayProbe>
+}

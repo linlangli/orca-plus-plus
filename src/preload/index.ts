@@ -159,6 +159,10 @@ const api = {
   localhostWorktreeLabels: localhostWorktreeLabelsApi,
   keybindings: keybindingsApi,
   codexAccounts: codexAccountsApi,
+  relays: {
+    manage: (action) => ipcRenderer.invoke('relays:manage', action),
+    probe: (id, refresh) => ipcRenderer.invoke('relays:probe', id, refresh)
+  },
   claudeAccounts: claudeAccountsApi,
   antigravityAccounts: antigravityAccountsApi,
   cli: cliApi,

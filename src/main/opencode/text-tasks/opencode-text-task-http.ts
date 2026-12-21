@@ -1,3 +1,4 @@
+import { readBoundedResponseText } from '../../lib/bounded-response-text'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { MAX_SOURCE_CONTROL_AGENT_OUTPUT_BYTES } from '../../text-generation/execution/source-control-generation-limits'
@@ -7,32 +8,6 @@ const envelope = lazyZodSchema(() => z.looseObject({ data: z.unknown().optional(
 function unwrap(value: unknown): unknown {
   const parsed = envelope.safeParse(value)
   return parsed.success && parsed.data.data !== undefined ? parsed.data.data : value
-}
-
-async function readBounded(response: Response): Promise<string> {
-  if (!response.body) {
-    return ''
-  }
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let bytes = 0
-  let text = ''
-  try {
-    for (;;) {
-      const chunk = await reader.read()
-      if (chunk.done) {
-        return text + decoder.decode()
-      }
-      bytes += chunk.value.byteLength
-      if (bytes > MAX_SOURCE_CONTROL_AGENT_OUTPUT_BYTES) {
-        throw new Error('OpenCode text generation exceeded its output limit')
-      }
-      text += decoder.decode(chunk.value, { stream: true })
-    }
-  } finally {
-    await reader.cancel().catch(() => {})
-    reader.releaseLock()
-  }
 }
 
 export function openCodeTextTaskUrl(url: string, path: string, version: 'v1' | 'v2'): string {
@@ -68,7 +43,11 @@ export function createOpenCodeTextTaskHttp(
       await response.body?.cancel()
       throw new Error('OpenCode rejected the text generation request')
     }
-    const text = await readBounded(response)
+    const text = await readBoundedResponseText(
+      response,
+      MAX_SOURCE_CONTROL_AGENT_OUTPUT_BYTES,
+      'OpenCode text generation exceeded its output limit'
+    )
     return text ? JSON.parse(text) : undefined
   }
   const request: typeof requestRaw = async (...args) => unwrap(await requestRaw(...args))

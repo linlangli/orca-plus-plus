@@ -1,3 +1,4 @@
+import { probeRelay } from '../../codex-accounts/relay-models'
 import { manageCodexRelays } from '../../codex-accounts/codex-relays'
 import {
   isCodexRelayId,
@@ -63,7 +64,10 @@ export function registerCodexAccountHandlers(
       )
     }
   }
-  ipc.handle('codexAccounts:relays', async (_event, action: CodexRelayAction) => {
+  ipc.handle('relays:probe', (_event, id: string, refresh?: boolean) =>
+    probeRelay(id, refresh === true)
+  )
+  ipc.handle('relays:manage', async (_event, action: CodexRelayAction) => {
     const releases: Promise<void>[] = []
     const rows = await manageCodexRelays(action, (from, to) => {
       for (const session of codexAccounts.runtimeHomeService.replaceChatRelay(from, to)) {

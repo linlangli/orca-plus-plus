@@ -24,6 +24,7 @@ import {
   MousePointerClick,
   Network,
   Plug,
+  Server,
   SlidersHorizontal,
   Smartphone,
   UserCog
@@ -86,6 +87,29 @@ export function buildCapabilitySettingsSections(
       group: 'capabilities',
       badge: t('auto.hooks.useSettingsNavigationMetadata.7c79d3b7bf', 'Optional')
     },
+    ...(showDesktopOnlySettings
+      ? [
+          {
+            id: 'relays',
+            title: t('relays.title', 'Relays'),
+            description: t(
+              'relays.description',
+              'Manage Responses API endpoints for local Codex chats and discover models.'
+            ),
+            icon: Server,
+            searchEntries: [
+              {
+                title: t('chatAccount.add', 'Add relay'),
+                description: t(
+                  'relays.search',
+                  'Third-party providers, API keys, base URLs, connectivity and available models'
+                )
+              }
+            ],
+            group: 'capabilities' as const
+          }
+        ]
+      : []),
     {
       id: 'orchestration',
       title: t('auto.hooks.useSettingsNavigationMetadata.58a868e8e4', 'Orchestration'),

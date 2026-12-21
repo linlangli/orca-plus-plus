@@ -132,6 +132,24 @@ export async function codexRelayLaunch(id: string, home: string) {
   }
 }
 
+function unsealKey(row: SavedRelay): string {
+  const secret = JSON.parse(getSecretStore().decryptString(Buffer.from(row.sealed, 'base64')))
+  if (
+    secret.id !== row.id ||
+    secret.baseUrl !== row.baseUrl ||
+    typeof secret.key !== 'string' ||
+    !secret.key
+  ) {
+    throw new Error('Invalid relay credentials')
+  }
+  return secret.key
+}
+
+export async function relayCredentials(id: string) {
+  const row = await selectedRelay(id, codexRelayHome(id))
+  return { baseUrl: row.baseUrl, key: unsealKey(row) }
+}
+
 export async function loginCodexRelay(
   connection: Pick<CodexAppServerConnection, 'request'>,
   id: string,
@@ -154,18 +172,10 @@ export async function loginCodexRelay(
     throw new Error('Codex did not accept the isolated relay configuration')
   }
   try {
-    const secret = JSON.parse(getSecretStore().decryptString(Buffer.from(row.sealed, 'base64')))
-    if (
-      secret.id !== row.id ||
-      secret.baseUrl !== row.baseUrl ||
-      typeof secret.key !== 'string' ||
-      !secret.key
-    ) {
-      throw new Error('Invalid relay credentials')
-    }
+    const key = unsealKey(row)
     const login = await connection.request('account/login/start', {
       type: 'apiKey',
-      apiKey: secret.key
+      apiKey: key
     })
     if (!login || typeof login !== 'object' || !('type' in login) || login.type !== 'apiKey') {
       throw new Error('Unexpected login response')

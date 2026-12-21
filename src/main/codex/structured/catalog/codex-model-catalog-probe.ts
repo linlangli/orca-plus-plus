@@ -1,3 +1,4 @@
+import { relayCatalogProbe } from '../../../codex-accounts/relay-models'
 import { join, resolve as resolvePath } from 'node:path'
 import {
   getSystemCodexHomePath,
@@ -68,6 +69,10 @@ export function createCodexModelCatalogProbe(
   ) => {
     assertStructuredAgentResolutionCurrent(operation)
     const accountHomePath = requireLegacyAgentSessionAccountHome(accountHome).path
+    const relay = relayCatalogProbe(accountHomePath)
+    if (relay) {
+      return relay
+    }
     const overlay = overlayEnvironmentVariables({}, deps.resolveEnv?.(), process.platform)
     const readEnvironment =
       lookup !== 'recover'

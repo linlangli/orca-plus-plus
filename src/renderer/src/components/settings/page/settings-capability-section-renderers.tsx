@@ -1,3 +1,4 @@
+import { RelaysPane } from '../relays/RelaysPane'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { AccountsPane } from '../accounts/AccountsPane'
 import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
@@ -84,6 +85,28 @@ export function renderMcpServersSettingsSection(
           onSubPage={model.setMcpServerSubPage}
         />
       )}
+    </SettingsSection>
+  )
+}
+
+export function renderRelaysSettingsSection(
+  { navigation, view }: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element | null {
+  if (!window.api?.relays) {
+    return null
+  }
+  return (
+    <SettingsSection
+      id="relays"
+      title={t('relays.title', 'Relays')}
+      description={t(
+        'relays.details',
+        'For local Codex chats. The automatic check reads the model list without sending a prompt. A listed model may still lack Responses API support.'
+      )}
+      searchEntries={navigation.getSectionSearchEntries('relays')}
+    >
+      {view.isSectionMounted('relays') && <RelaysPane />}
     </SettingsSection>
   )
 }

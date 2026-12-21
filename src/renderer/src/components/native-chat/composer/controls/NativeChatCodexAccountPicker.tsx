@@ -1,8 +1,5 @@
 // @protected-copy scope=file
-import {
-  CodexRelayManager,
-  useCodexRelays
-} from '@/components/settings/accounts/codex/CodexRelayManager'
+import { useRelays } from '@/components/settings/relays/use-relays'
 import { isCodexRelayId } from '../../../../../../shared/agent-accounts/codex/codex-relay'
 import {
   Dialog,
@@ -65,8 +62,7 @@ export function NativeChatCodexAccountPicker({
   working: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const { relays } = useCodexRelays()
-  const [managing, setManaging] = useState(false)
+  const { relays } = useRelays()
   const [confirmId, setConfirmId] = useState<string>()
   const confirming = relays.find((row) => row.id === confirmId)
   const [pending, setPending] = useState(false)
@@ -82,7 +78,7 @@ export function NativeChatCodexAccountPicker({
       ...a,
       displayName: getManagedAccountDisplayName(settings.managedAccountDisplayNames, 'codex', a.id)
     }))
-  if (!accounts.length && !pinned && !window.api.codexAccounts.relays) {
+  if (!accounts.length && !pinned && !window.api.relays) {
     return null
   }
   const active =
@@ -97,7 +93,7 @@ export function NativeChatCodexAccountPicker({
       : pinned
         ? t('chatAccount.missing', 'Account unavailable')
         : t('chatAccount.system', 'System default'))
-  const title = t('chatAccount.title', 'Codex account for this chat')
+  const title = t('chatAccount.title', 'Provider for this chat')
   const change = async (id: string) => {
     if (pending || id === (pinned ?? '')) {
       return
@@ -179,11 +175,17 @@ export function NativeChatCodexAccountPicker({
               </>
             )}
           </DropdownMenuRadioGroup>
-          {window.api.codexAccounts.relays && (
+          {window.api.relays && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setManaging(true)}>
-                {t('chatAccount.manage', 'Manage Codex relays')}
+              <DropdownMenuItem
+                onSelect={() => {
+                  const store = useAppStore.getState()
+                  store.openSettingsTarget({ pane: 'relays', repoId: null })
+                  store.openSettingsPage()
+                }}
+              >
+                {t('chatAccount.manage', 'Manage relays')}
               </DropdownMenuItem>
             </>
           )}
@@ -201,7 +203,6 @@ export function NativeChatCodexAccountPicker({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <CodexRelayManager open={managing} onOpenChange={setManaging} />
       {confirming && (
         <Dialog
           open

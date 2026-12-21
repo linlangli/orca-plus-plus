@@ -1,4 +1,3 @@
-import type { CodexRelay, CodexRelayAction } from '../../../shared/agent-accounts/codex/codex-relay'
 import type {
   ClaudeAccountSelectionChange,
   ClaudeHostRunningSessionsMove,
@@ -18,7 +17,6 @@ import type { MiniMaxCredentialsStatus } from '../../../shared/agent-accounts/us
 import type { DeepSeekCredentialsStatus } from '../../../shared/agent-accounts/usage-credentials/deepseek-credentials-status'
 
 export type CodexAccountsApi = {
-  relays?: (action: CodexRelayAction) => Promise<CodexRelay[]>
   selectChat?: (sessionId: string, accountId: string | null) => Promise<void>
   list: () => Promise<CodexRateLimitAccountsState>
   add: (args?: {
