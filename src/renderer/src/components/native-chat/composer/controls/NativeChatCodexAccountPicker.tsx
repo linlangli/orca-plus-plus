@@ -1,3 +1,17 @@
+// @protected-copy scope=file
+import {
+  CodexRelayManager,
+  useCodexRelays
+} from '@/components/settings/accounts/codex/CodexRelayManager'
+import { isCodexRelayId } from '../../../../../../shared/agent-accounts/codex/codex-relay'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
 import { useEffect, useState } from 'react'
 import { UserRound } from 'lucide-react'
 import { toast } from 'sonner'
@@ -51,6 +65,10 @@ export function NativeChatCodexAccountPicker({
   working: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const { relays } = useCodexRelays()
+  const [managing, setManaging] = useState(false)
+  const [confirmId, setConfirmId] = useState<string>()
+  const confirming = relays.find((row) => row.id === confirmId)
   const [pending, setPending] = useState(false)
   const settings = useAppStore((s) => s.settings)
   const select = window.api?.codexAccounts?.selectChat
@@ -64,18 +82,21 @@ export function NativeChatCodexAccountPicker({
       ...a,
       displayName: getManagedAccountDisplayName(settings.managedAccountDisplayNames, 'codex', a.id)
     }))
-  if (!accounts.length && !pinned) {
+  if (!accounts.length && !pinned && !window.api.codexAccounts.relays) {
     return null
   }
   const active =
     settings.activeCodexManagedAccountIdsByRuntime?.host ?? settings.activeCodexManagedAccountId
   const globalAccount = accounts.find((a) => a.id === active)
   const current = pinned ? accounts.find((a) => a.id === pinned) : globalAccount
-  const label = current
-    ? getCodexAccountDisplayLabel(current, accounts)
-    : pinned
-      ? t('chatAccount.missing', 'Account unavailable')
-      : t('chatAccount.system', 'System default')
+  const relay = relays.find((row) => row.id === pinned)
+  const label =
+    relay?.name ??
+    (current
+      ? getCodexAccountDisplayLabel(current, accounts)
+      : pinned
+        ? t('chatAccount.missing', 'Account unavailable')
+        : t('chatAccount.system', 'System default'))
   const title = t('chatAccount.title', 'Codex account for this chat')
   const change = async (id: string) => {
     if (pending || id === (pinned ?? '')) {
@@ -96,59 +117,129 @@ export function NativeChatCodexAccountPicker({
     setPending(false)
   }
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          size="xs"
-          variant="ghost"
-          disabled={pending}
-          aria-label={`${title} · ${label}`}
-          title={`${title} · ${label}`}
-          className="max-w-32"
-        >
-          <UserRound size={14} />
-          <span data-composer-label className="truncate">
-            {current?.displayName || current?.email || label}
-          </span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="top" className="max-w-sm">
-        <DropdownMenuLabel>{title}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={pinned === globalAccount?.id ? '' : (pinned ?? '')}
-          onValueChange={(id) => void change(id)}
-        >
-          <DropdownMenuRadioItem value="">
-            <span className="truncate">
-              {globalAccount ? (
-                getCodexAccountDisplayLabel(globalAccount, accounts)
-              ) : (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            disabled={pending}
+            aria-label={`${title} · ${label}`}
+            title={`${title} · ${label}`}
+            className="max-w-32"
+          >
+            <UserRound size={14} />
+            <span data-composer-label className="truncate">
+              {!current && !pinned ? (
                 <SystemCodexAccountLabel />
+              ) : (
+                current?.displayName || current?.email || label
               )}
             </span>
-          </DropdownMenuRadioItem>
-          {accounts
-            .filter((account) => account !== globalAccount)
-            .map((account) => (
-              <DropdownMenuRadioItem key={account.id} value={account.id}>
-                <span className="truncate">{getCodexAccountDisplayLabel(account, accounts)}</span>
-              </DropdownMenuRadioItem>
-            ))}
-        </DropdownMenuRadioGroup>
-        {usage && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onSelect={() =>
-                openNativeChatAccountUsageModal({ sessionId, target: { kind: 'local' } })
-              }
-            >
-              {t('components.native-chat.usage.title', 'Codex usage')}
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" side="top" className="max-w-sm">
+          <DropdownMenuLabel>{title}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={pinned === globalAccount?.id ? '' : (pinned ?? '')}
+            onValueChange={(id) =>
+              isCodexRelayId(id) && id !== pinned ? setConfirmId(id) : void change(id)
+            }
+          >
+            <DropdownMenuRadioItem value="">
+              <span className="truncate">
+                {globalAccount ? (
+                  getCodexAccountDisplayLabel(globalAccount, accounts)
+                ) : (
+                  <SystemCodexAccountLabel />
+                )}
+              </span>
+            </DropdownMenuRadioItem>
+            {accounts
+              .filter((account) => account !== globalAccount)
+              .map((account) => (
+                <DropdownMenuRadioItem key={account.id} value={account.id}>
+                  <span className="truncate">{getCodexAccountDisplayLabel(account, accounts)}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            {relays.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>
+                  {t('chatAccount.relays', 'Third-party relays')}
+                </DropdownMenuLabel>
+                {relays.map((row) => (
+                  <DropdownMenuRadioItem key={row.id} value={row.id}>
+                    <span className="truncate" title={row.baseUrl}>
+                      {row.name}
+                    </span>
+                  </DropdownMenuRadioItem>
+                ))}
+              </>
+            )}
+          </DropdownMenuRadioGroup>
+          {window.api.codexAccounts.relays && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setManaging(true)}>
+                {t('chatAccount.manage', 'Manage Codex relays')}
+              </DropdownMenuItem>
+            </>
+          )}
+          {usage && !isCodexRelayId(pinned) && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() =>
+                  openNativeChatAccountUsageModal({ sessionId, target: { kind: 'local' } })
+                }
+              >
+                {t('components.native-chat.usage.title', 'Codex usage')}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <CodexRelayManager open={managing} onOpenChange={setManaging} />
+      {confirming && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setConfirmId(undefined)
+            }
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="break-words">
+                {t('chatAccount.switch', 'Use {{name}} for this chat?', { name: confirming.name })}
+              </DialogTitle>
+              <DialogDescription className="break-words">
+                {t(
+                  'chatAccount.history',
+                  'Future messages, chat history and tool output may be sent to {{url}}. Continue only if you trust this provider.',
+                  { url: confirming.baseUrl }
+                )}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setConfirmId(undefined)}>
+                {t('chatAccount.cancel', 'Cancel')}
+              </Button>
+              <Button
+                onClick={() => {
+                  setConfirmId(undefined)
+                  void change(confirming.id)
+                }}
+              >
+                {t('chatAccount.use', 'Switch relay')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
   )
 }

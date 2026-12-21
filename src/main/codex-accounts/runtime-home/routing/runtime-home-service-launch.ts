@@ -1,3 +1,6 @@
+import { mkdir } from 'node:fs/promises'
+import { isCodexRelayId } from '../../../../shared/agent-accounts/codex/codex-relay'
+import { codexRelayHome } from '../../codex-relays'
 import { isAgentSessionId } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import { resolveHostCodexSessionSourceHome } from '../../../codex/history/rollouts/codex-session-source-home'
 import { startSystemCodexSessionBridgeInBackground } from '../../../codex/history/bridges/codex-session-bridge'
@@ -39,7 +42,22 @@ export abstract class CodexRuntimeHomeLaunch extends CodexRuntimeHomeRouting {
     this.store.updateSettings({ codexChatAccountIds: pins }, { notifyListeners: true })
   }
 
+  replaceChatRelay(from: string, to: string): string[] {
+    const pins = { ...this.store.getSettings().codexChatAccountIds }
+    const affected = Object.keys(pins).filter((session) => pins[session] === from)
+    if (affected.length) {
+      for (const session of affected) {
+        pins[session] = to
+      }
+      this.store.updateSettings({ codexChatAccountIds: pins }, { notifyListeners: true })
+    }
+    return affected
+  }
+
   chatAccountHome(id: string): string {
+    if (isCodexRelayId(id)) {
+      return codexRelayHome(id)
+    }
     const account = this.getActiveAccount(this.store.getSettings().codexManagedAccounts, id)
     const path =
       account &&
@@ -150,6 +168,10 @@ export abstract class CodexRuntimeHomeLaunch extends CodexRuntimeHomeRouting {
     if (target?.runtime !== 'wsl') {
       if (options?.chatAccountId !== undefined) {
         const home = this.chatAccountHome(options.chatAccountId)
+        if (isCodexRelayId(options.chatAccountId)) {
+          await mkdir(home, { recursive: true, mode: 0o700 })
+          return home
+        }
         await this.prepareAccountHistory(home, { forLaunch: true })
         if (this.chatAccountHome(options.chatAccountId) !== home) {
           throw new Error('Codex account changed during launch')

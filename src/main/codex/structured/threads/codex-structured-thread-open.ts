@@ -1,3 +1,4 @@
+import { loginCodexRelay } from '../../../codex-accounts/codex-relays'
 import '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { AgentSessionAcquisitionRefusal } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import {
@@ -94,6 +95,8 @@ export async function openCodexThread(
     permissionPolicy?: CodexStructuredPermissionPolicy
     /** Avoid a duplicate base prompt caused by switching models on the first turn. */
     model?: string
+    relayId?: string
+    codexHome?: string | null
     threadConfig?: Record<string, unknown>
     commandEnv?: Record<string, string>
     developerInstructions?: string
@@ -102,11 +105,18 @@ export async function openCodexThread(
   timeoutMs: number | null | undefined,
   signal?: AbortSignal
 ): Promise<CodexOpenedThread> {
+  if (launch.relayId) {
+    throwIfSignalAborted(signal)
+    await loginCodexRelay(connection, launch.relayId, launch.codexHome ?? '', launch.cwd)
+  }
   const resumeThreadId = launch.resumeThreadId
   const config = { ...launch.threadConfig, ...shellEnvironmentSetConfig(launch.commandEnv) }
   const threadSettings = {
     cwd: launch.cwd,
     ...launch.permissionPolicy,
+    ...(launch.relayId
+      ? { modelProvider: 'openai', ...(launch.model ? { model: launch.model } : {}) }
+      : {}),
     ...(Object.keys(config).length > 0 ? { config } : {})
   }
   const startThread = (): Promise<unknown> => {

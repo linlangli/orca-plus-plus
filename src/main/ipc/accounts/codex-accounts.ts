@@ -1,3 +1,8 @@
+import { manageCodexRelays } from '../../codex-accounts/codex-relays'
+import {
+  isCodexRelayId,
+  type CodexRelayAction
+} from '../../../shared/agent-accounts/codex/codex-relay'
 import { ipcMain } from 'electron'
 import type { CodexAccountService } from '../../codex-accounts/service'
 import type { CodexAccountAddTarget } from '../../codex-accounts/account-management/codex-account-service-types'
@@ -47,19 +52,38 @@ export function registerCodexAccountHandlers(
     }
     forgetStaleCodexPanes(args.ptyIds.filter((ptyId): ptyId is string => typeof ptyId === 'string'))
   })
+  async function releasePrevious(sessionId: string, accountId: string | null) {
+    const { getStructuredAgentSessionHost } =
+      await import('../../native-chat/agent-session-wire/host/structured-agent-session-registry')
+    const host = getStructuredAgentSessionHost()
+    if (host?.sessionAgent(sessionId) === 'codex') {
+      await host.releaseOffAccount(
+        sessionId,
+        () => (getSettings?.().codexChatAccountIds?.[sessionId] ?? null) === accountId
+      )
+    }
+  }
+  ipc.handle('codexAccounts:relays', async (_event, action: CodexRelayAction) => {
+    const releases: Promise<void>[] = []
+    const rows = await manageCodexRelays(action, (from, to) => {
+      for (const session of codexAccounts.runtimeHomeService.replaceChatRelay(from, to)) {
+        releases.push(releasePrevious(session, to))
+      }
+    })
+    await Promise.allSettled(releases)
+    return rows
+  })
   ipc.handle(
     'codexAccounts:selectChat',
     async (_event, sessionId: string, accountId: string | null) => {
-      const { getStructuredAgentSessionHost } =
-        await import('../../native-chat/agent-session-wire/host/structured-agent-session-registry')
-      const host = getStructuredAgentSessionHost()
-      codexAccounts.runtimeHomeService.selectChatAccount(sessionId, accountId)
-      if (host?.sessionAgent(sessionId) === 'codex') {
-        await host.releaseOffAccount(
-          sessionId,
-          () => (getSettings?.().codexChatAccountIds?.[sessionId] ?? null) === accountId
-        )
+      if (isCodexRelayId(accountId)) {
+        const rows = await manageCodexRelays({ type: 'list' }, () => {})
+        if (!rows.some((row) => row.id === accountId)) {
+          throw new Error('Codex relay unavailable')
+        }
       }
+      codexAccounts.runtimeHomeService.selectChatAccount(sessionId, accountId)
+      await releasePrevious(sessionId, accountId)
     }
   )
   ipc.handle('codexAccounts:list', () => codexAccounts.listAccounts())

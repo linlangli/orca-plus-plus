@@ -3,6 +3,7 @@ import { CODEX_PENDING_LOGIN_URL_CHANGED_CHANNEL } from '../../../shared/agent-a
 import type { PreloadApi } from '../../api-types'
 
 export const codexAccountsApi = {
+  relays: (action) => ipcRenderer.invoke('codexAccounts:relays', action),
   selectChat: (sessionId: string, accountId: string | null): Promise<void> =>
     ipcRenderer.invoke('codexAccounts:selectChat', sessionId, accountId),
   list: () => ipcRenderer.invoke('codexAccounts:list'),

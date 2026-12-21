@@ -8,6 +8,7 @@ const CODEX_ACCOUNT_IPC_CHANNELS = [
   'codexAccounts:listStalePanes',
   'codexAccounts:listRecordedPaneLanes',
   'codexAccounts:forgetStalePanes',
+  'codexAccounts:relays',
   'codexAccounts:selectChat',
   'codexAccounts:list',
   'codexAccounts:add',

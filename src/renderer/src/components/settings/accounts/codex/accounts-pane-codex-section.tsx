@@ -1,3 +1,4 @@
+import { CodexRelayManager } from './CodexRelayManager'
 import { AlertTriangle, Loader2, Plus, X } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -272,6 +273,7 @@ export function renderCodexAccountsSection(
             />
           </div>
         </SearchableSetting>
+        {!isRemoteAccountScope && accountRuntime.runtime === 'host' && <CodexRelayManager />}
       </SettingsGroup>
     </div>
   )

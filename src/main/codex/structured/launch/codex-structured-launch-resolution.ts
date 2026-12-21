@@ -1,3 +1,5 @@
+import { isCodexRelayId } from '../../../../shared/agent-accounts/codex/codex-relay'
+import { codexRelayLaunch } from '../../../codex-accounts/codex-relays'
 import { deliverHostMcpServers } from '../../../mcp-servers/session-host-mcp-delivery'
 import { codexPooledRunOf } from '../../app-server/shared-servers/codex-shared-server-kept-runs'
 import { pinProviderRelayFront } from '../../../provider-relay/provider-relay-front-pins'
@@ -50,6 +52,7 @@ import {
 } from '../../../native-chat/agent-session-journal/journal-provider-turn-saved'
 
 export type CodexStructuredLaunchPartDeps = {
+  codexChatAccountId?: (sessionId: string) => string | undefined
   resolveLaunchArgs: () => Promise<string[]> | string[]
   savedSession: SavedProviderTurnReads
   /** The selected account's home, prepared for this start in `launchDirectory`; null keeps the record's. */
@@ -160,10 +163,18 @@ export function codexStructuredLaunchPart(
     const model = record.options?.model
     const visuals = await basis.visuals()
     const launchDirectory = await basis.launchDirectory()
+    const accountId = deps.codexChatAccountId?.(record.sessionId)
     const selectedHome = await deps.prepareLaunchAccountHome?.(record, launchDirectory)
     const accountHome = selectedHome
       ? requireLegacyAgentSessionAccountHome(selectedHome)
       : recordHome
+    if (accountId !== deps.codexChatAccountId?.(record.sessionId)) {
+      throw new Error('Codex account changed during launch')
+    }
+    const relay =
+      accountId && isCodexRelayId(accountId)
+        ? await codexRelayLaunch(accountId, accountHome.path)
+        : null
     if (
       resumeThreadId &&
       selectedHome &&
@@ -216,16 +227,35 @@ export function codexStructuredLaunchPart(
         resumeThreadId,
         head.mintedAtFence
       ))
+    const launchEnv = {
+      ...environment,
+      ...(accountHome.path ? { CODEX_HOME: accountHome.path } : {})
+    }
+    const excluded = relay
+      ? ['OPENAI_BASE_URL', 'OPENAI_API_KEY', 'CODEX_API_KEY', 'CODEX_ACCESS_TOKEN']
+      : []
+    for (const key of Object.keys(launchEnv)) {
+      if (excluded.includes(key.toUpperCase())) {
+        Reflect.deleteProperty(launchEnv, key)
+      }
+    }
     return {
       launch: {
         command,
         prefixArgs,
-        // A custom command may be a wrapper that depends on its folder; it never shares a server.
-        ...(configuredProgram ? { customCommand: true } : {}),
+        // Neither folder-dependent wrappers nor servers with a session login can be pooled.
+        ...(configuredProgram || relay ? { customCommand: true } : {}),
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
-        ...(tools.appBound ? { appBoundGrants: true as const } : {}),
+        ...(tools.appBound || relay ? { appBoundGrants: true as const } : {}),
         // Before the user's args: a later -c table replaces this one, so their hooks.state wins.
-        args: [...prefixArgs, ...codexOrcaHooksOffArgs(codexHome), ...args, 'app-server'],
+        args: [
+          ...prefixArgs,
+          ...codexOrcaHooksOffArgs(codexHome),
+          ...args,
+          ...(relay?.args ?? []),
+          'app-server'
+        ],
+        ...(relay ? { relayId: relay.id } : {}),
         codexHome: accountHome.path,
         resumeThreadId,
         ...(supersedeIfUnsaved ? { supersedeIfUnsaved } : {}),
@@ -249,16 +279,11 @@ export function codexStructuredLaunchPart(
         ...(threadConfig ? { threadConfig } : {}),
         ...(basis.readOnly && threadConfig ? { readOnly: basis.readOnly } : {})
       },
-      env: withNativeChatVisualsEnv(
-        withSessionMcpToolsEnv(
-          { ...environment, ...(accountHome.path ? { CODEX_HOME: accountHome.path } : {}) },
-          tools
-        ),
-        visuals
-      ),
+      env: withNativeChatVisualsEnv(withSessionMcpToolsEnv(launchEnv, tools), visuals),
       commandEnv: tools.commandEnv,
       // Clear inherited scratch paths that may belong to another chat.
       inheritedEnvToDelete: [
+        ...excluded,
         ...(visuals ? [] : [NATIVE_CHAT_SCRATCH_DIR_ENV]),
         LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV
       ],
