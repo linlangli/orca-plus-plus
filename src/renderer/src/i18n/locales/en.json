@@ -1,9 +1,11 @@
 {
   "relays": {
     "title": "Relays",
-    "description": "Manage Responses API endpoints for local Codex chats and discover models.",
+    "description": "Manage API endpoints for local Codex chats and discover models.",
     "search": "Third-party providers, API keys, base URLs, connectivity and available models",
-    "details": "For local Codex chats. The automatic check reads the model list without sending a prompt. A listed model may still lack Responses API support.",
+    "details": "Local Codex chats use Responses by default. For chat-only endpoints, enable Chat Completions compatibility. Automatic checks only list models.",
+    "chatMode": "Chat Completions compatibility",
+    "chatHelp": "For models without Responses support. Orca converts requests locally for this relay. Tool support depends on the model.",
     "ready": "Connected · {{count}} models",
     "noModels": "Connected, but no models were returned.",
     "auth": "Access denied. Check the API key and its permissions.",

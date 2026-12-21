@@ -102,7 +102,7 @@ export function renderRelaysSettingsSection(
       title={t('relays.title', 'Relays')}
       description={t(
         'relays.details',
-        'For local Codex chats. The automatic check reads the model list without sending a prompt. A listed model may still lack Responses API support.'
+        'Local Codex chats use Responses by default. For chat-only endpoints, enable Chat Completions compatibility. Automatic checks only list models.'
       )}
       searchEntries={navigation.getSectionSearchEntries('relays')}
     >

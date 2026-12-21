@@ -1,3 +1,4 @@
+import { codexRelayLaunch } from '../../../codex-accounts/codex-relays'
 import {
   spawnCodexAppServerConnection,
   spawnRelayedCodexAppServerConnection
@@ -39,6 +40,7 @@ export function codexConnectionOpener(
   sessionId: string,
   launch: Pick<
     CodexStructuredLaunch,
+    | 'relayId'
     | 'visuals'
     | 'linkedSkillsRoot'
     | 'codexVersion'
@@ -51,6 +53,43 @@ export function codexConnectionOpener(
   platform: NodeJS.Platform = process.platform,
   pool: () => Pick<ReturnType<typeof sharedCodexServerPool>, 'open'> = sharedCodexServerPool
 ): CodexConnectionOpen {
+  if (launch.relayId) {
+    const id = launch.relayId
+    const open = deps.openConnection ?? spawnCodexAppServerConnection
+    return async (invocation, handlers) => {
+      const relay = await codexRelayLaunch(id, invocation.env?.CODEX_HOME ?? '')
+      try {
+        if (startup.signal?.aborted || startup.attempt?.cancelled) {
+          throw new Error('Relay launch cancelled')
+        }
+        const args = [...invocation.args]
+        const index = args.lastIndexOf('app-server')
+        if (index === -1) {
+          throw new Error('Expected Codex app-server')
+        }
+        args.splice(index, 0, ...relay.args)
+        const connection = await open(
+          { ...invocation, args },
+          {
+            ...handlers,
+            onClose(error) {
+              relay.close?.()
+              handlers?.onClose?.(error)
+            },
+            onExit(error, exit) {
+              relay.close?.()
+              handlers?.onExit?.(error, exit)
+            }
+          }
+        )
+        reportCodexServerLaunch('dedicated')
+        return connection
+      } catch (error) {
+        relay.close?.()
+        throw error
+      }
+    }
+  }
   if (deps.openConnection) {
     return deps.openConnection
   }

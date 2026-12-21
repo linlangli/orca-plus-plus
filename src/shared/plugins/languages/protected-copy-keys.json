@@ -1615,6 +1615,8 @@
     "quitAndStopAllSessions.title",
     "quitAndStopAllSessions.unavailableDetail",
     "quitAndStopAllSessions.unavailableMessage",
+    "relays.chatHelp",
+    "relays.chatMode",
     "relays.edit",
     "relays.empty",
     "relays.remove",

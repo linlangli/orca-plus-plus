@@ -94,7 +94,7 @@ export function buildCapabilitySettingsSections(
             title: t('relays.title', 'Relays'),
             description: t(
               'relays.description',
-              'Manage Responses API endpoints for local Codex chats and discover models.'
+              'Manage API endpoints for local Codex chats and discover models.'
             ),
             icon: Server,
             searchEntries: [

@@ -1,5 +1,5 @@
 import { isCodexRelayId } from '../../../../shared/agent-accounts/codex/codex-relay'
-import { codexRelayLaunch } from '../../../codex-accounts/codex-relays'
+import { validateRelayHome } from '../../../codex-accounts/codex-relays'
 import { deliverHostMcpServers } from '../../../mcp-servers/session-host-mcp-delivery'
 import { codexPooledRunOf } from '../../app-server/shared-servers/codex-shared-server-kept-runs'
 import { pinProviderRelayFront } from '../../../provider-relay/provider-relay-front-pins'
@@ -173,7 +173,7 @@ export function codexStructuredLaunchPart(
     }
     const relay =
       accountId && isCodexRelayId(accountId)
-        ? await codexRelayLaunch(accountId, accountHome.path)
+        ? await validateRelayHome(accountId, accountHome.path)
         : null
     if (
       resumeThreadId &&
@@ -248,14 +248,8 @@ export function codexStructuredLaunchPart(
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
         ...(tools.appBound || relay ? { appBoundGrants: true as const } : {}),
         // Before the user's args: a later -c table replaces this one, so their hooks.state wins.
-        args: [
-          ...prefixArgs,
-          ...codexOrcaHooksOffArgs(codexHome),
-          ...args,
-          ...(relay?.args ?? []),
-          'app-server'
-        ],
-        ...(relay ? { relayId: relay.id } : {}),
+        args: [...prefixArgs, ...codexOrcaHooksOffArgs(codexHome), ...args, 'app-server'],
+        ...(relay ? { relayId: relay } : {}),
         codexHome: accountHome.path,
         resumeThreadId,
         ...(supersedeIfUnsaved ? { supersedeIfUnsaved } : {}),

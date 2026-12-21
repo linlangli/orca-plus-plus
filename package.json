@@ -332,6 +332,7 @@
     "emojibase-data": "17.0.0",
     "es-module-lexer": "1.7.0",
     "esbuild": "^0.28.2",
+    "eventsource-parser": "3.0.8",
     "fflate": "0.8.3",
     "github-slugger": "2.0.0",
     "graphql": "16.14.2",

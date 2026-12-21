@@ -12,18 +12,18 @@ export function useRelays() {
     if (!api) {
       return
     }
-    let version = 0
+    const pending = { version: 0 }
     const refresh = async () => {
-      const request = ++version
+      const request = ++pending.version
       try {
         const rows = await api({ type: 'list' })
-        if (request === version) {
+        if (request === pending.version) {
           setLoaded(true)
           setRelays(rows)
           setFailed(false)
         }
       } catch {
-        if (request === version) {
+        if (request === pending.version) {
           setFailed(true)
           setRelays([])
         }
@@ -33,7 +33,7 @@ export function useRelays() {
     window.addEventListener(relaysChanged, refresh)
     window.addEventListener('focus', refresh)
     return () => {
-      version++
+      pending.version++
       window.removeEventListener(relaysChanged, refresh)
       window.removeEventListener('focus', refresh)
     }

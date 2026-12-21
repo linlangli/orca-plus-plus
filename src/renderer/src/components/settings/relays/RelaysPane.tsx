@@ -12,6 +12,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
@@ -52,6 +53,11 @@ export function RelaysPane() {
               <p className="truncate text-xs text-muted-foreground" title={row.baseUrl}>
                 {row.baseUrl}
               </p>
+              {row.chatCompletions && (
+                <p className="text-xs text-muted-foreground">
+                  {t('relays.chatMode', 'Chat Completions compatibility')}
+                </p>
+              )}
             </div>
             <div className="flex gap-1">
               <Button size="sm" variant="ghost" onClick={() => setEdit({ type: 'save', row })}>
@@ -116,9 +122,8 @@ function RelayEditor({
               'Could not update the relay. Check the name, address and API key.'
             )
       )
-    } finally {
-      setBusy(false)
     }
+    setBusy(false)
   }
   const cancel = (
     <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
@@ -208,6 +213,7 @@ function RelayEditor({
                 id: draft.id || undefined,
                 name: draft.name,
                 baseUrl,
+                chatCompletions: draft.chatCompletions ?? false,
                 apiKey: key
               })
             }}
@@ -245,6 +251,26 @@ function RelayEditor({
                 onChange={(event) => setKey(event.target.value)}
               />
             </Label>
+            <div className="flex items-center justify-between gap-4">
+              <div className="space-y-1">
+                <Label htmlFor="relay-chat-mode">
+                  {t('relays.chatMode', 'Chat Completions compatibility')}
+                </Label>
+                <p id="relay-chat-help" className="text-xs text-muted-foreground">
+                  {t(
+                    'relays.chatHelp',
+                    'For models without Responses support. Orca converts requests locally for this relay. Tool support depends on the model.'
+                  )}
+                </p>
+              </div>
+              <Switch
+                id="relay-chat-mode"
+                aria-describedby="relay-chat-help"
+                checked={draft.chatCompletions ?? false}
+                disabled={busy}
+                onCheckedChange={(chatCompletions) => setDraft({ ...draft, chatCompletions })}
+              />
+            </div>
             <p className="text-xs text-muted-foreground">
               {t(
                 'chatAccount.privacy',

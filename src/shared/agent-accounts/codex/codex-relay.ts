@@ -1,8 +1,8 @@
-export type CodexRelay = { id: string; name: string; baseUrl: string }
+export type CodexRelay = { id: string; name: string; baseUrl: string; chatCompletions?: boolean }
 
 export type CodexRelayAction =
   | { type: 'list' }
-  | { type: 'save'; id?: string; name: string; baseUrl: string; apiKey?: string }
+  | ({ type: 'save'; id?: string; apiKey?: string } & Omit<CodexRelay, 'id'>)
   | { type: 'remove'; id: string }
 
 export function isCodexRelayId(id: unknown): boolean {
