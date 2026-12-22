@@ -3,7 +3,7 @@
   const badge = $('.desk-indicator')
   function indicator() {
     const text = {
-      accounts: '4 个已连接',
+      accounts: prefs().aliases.length + ' 个已连接',
       mcp: $('#connected')?.textContent + ' 个已连接',
       skills: $('#enabled')?.textContent + ' 个已启用'
     }[current]
@@ -49,9 +49,38 @@ ${[z.units.map((u) => u.val - u.sent), z.units.map((u) => u.sent)]
     pane.append(chart, details)
     const line = document.createElement('div')
     line.className = 'line list-title'
-    line.innerHTML = '<h2>已连接的账户</h2><span class="grow"></span>'
+    line.innerHTML =
+      '<div class="source-tabs" role="group" aria-label="账户类型"></div><span class="grow"></span>'
+    const buttons = ['全部账户', '官方账号', 'API 供应商'].map((name, i) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = name
+      button.onclick = () => filter(i)
+      $('.source-tabs', line).append(button)
+      return button
+    })
+    let type = 0
+    function filter(index) {
+      type = index
+      const rows = Array.from(t.querySelectorAll('.account'))
+      const count = rows.filter((row) => row.dataset.kind === 'api').length
+      buttons.forEach((b, k) => {
+        b.setAttribute('aria-pressed', k === index)
+        b.dataset.count = [rows.length, rows.length - count, count][k]
+      })
+      rows.forEach(
+        (row) => (row.hidden = !!index && (row.dataset.kind === 'api' ? 2 : 1) !== index)
+      )
+    }
+    hooks.push(() => filter(type))
     line.append($('[data-cmd=range]'))
-    pane.prepend(line)
+    const receipt = document.createElement('div')
+    receipt.className = 'source-receipt'
+    receipt.setAttribute('role', 'status')
+    receipt.hidden = true
+    receipt.innerHTML =
+      '<svg width="16" height="16" class="ico" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="#icCircleCheck"></use></svg><span></span><button type="button" data-cmd="try-account">在会话中选用 <svg width="13" height="13" class="ico" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="#icArrowUpRight"></use></svg></button><button type="button" data-cmd="hide-receipt" aria-label="关闭提示"><svg width="15" height="15" class="ico" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="#icX"></use></svg></button>'
+    pane.prepend(receipt, line)
     $('.acct-metrics .link').textContent = '用量详情'
     hooks.push(graph)
     const watch = new MutationObserver(graph)

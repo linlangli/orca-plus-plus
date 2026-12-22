@@ -48,6 +48,37 @@ function nexusStudio(feed) {
   const locale = (n) => n.toLocaleString('en-US'),
     sum = (a) => a.reduce((t, v) => t + v, 0),
     buckets = ['5 小时', '5 小时', 'Gemini', '账户余额']
+  const brands = [0, 1, 2, 3]
+  const protocols = ['OpenAI 兼容', 'Anthropic 兼容', 'Gemini 兼容']
+  const protocolByAccount = { 3: 0 }
+  function engine(name, protocol = 0) {
+    if (/(?:^|[/.-])claude/i.test(name)) return 1
+    if (/(?:^|[/.-])gemini/i.test(name)) return 2
+    if (/(?:^|[/.-])(?:gpt|o[134])/i.test(name)) return 0
+    return protocol
+  }
+  const family = (j, m) =>
+    brands[j] === 3 ? engine(modelSet[j][m], protocolByAccount[j]) : brands[j]
+  const cli = (j, m) => tools[family(j, m)]
+  function syncSources(state) {
+    for (const [key, source] of Object.entries(state.sources || {})) {
+      const id = Number(key),
+        brand = source.brand,
+        custom = brand === 3
+      brands[id] = brand
+      profiles[id] = state.accounts.aliases[id]
+      plans[id] = custom ? 'API 供应商' : ['ChatGPT', 'Claude', 'Antigravity'][brand]
+      emails[id] = custom ? source.url : source.email
+      modelSet[id] = custom ? source.models : modelSet[brand]
+      protocolByAccount[id] = source.protocol
+      tools[id] = cli(id, 0)
+      if (id >= 4) {
+        quota[id] = '未提供'
+        resets[id] = custom ? '按量计费' : '等待同步'
+        buckets[id] = custom ? '账户余额' : '账户额度'
+      }
+    }
+  }
   const modes = ['切换前询问', '停止并提醒', '自动切换至备用账户']
   const seedState = () => ({
     user: 0,
@@ -278,6 +309,12 @@ function nexusStudio(feed) {
     return c
   }
   return {
+    brands,
+    protocols,
+    engine,
+    family,
+    cli,
+    syncSources,
     profiles,
     plans,
     emails,

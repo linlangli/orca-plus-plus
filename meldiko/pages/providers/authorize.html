@@ -144,11 +144,15 @@
               <p class="desc">请在浏览器中完成授权，然后回到这里。</p>
               <span class="dot orange">正在等待浏览器返回</span>
             </div>
-            <ol class="steps">
-              <li>打开提供商的登录页面。</li>
-              <li>确认要连接的账户，允许 Nexus 访问。</li>
-              <li>返回这里，确认已完成授权。</li>
-            </ol>
+            <label class="field"
+              >账户名称<input
+                id="official-name"
+                maxlength="18"
+                autocomplete="off"
+                placeholder="例如 个人、工作"
+            /></label>
+            <p class="note" id="official-note">模拟浏览器授权，完成后即可在工作台选用。</p>
+            <p class="source-error" role="alert" hidden></p>
             <div class="foot">
               <button type="button" aria-label="重新打开浏览器" class="btn" data-cmd="browser">
                 <svg

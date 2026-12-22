@@ -39,8 +39,7 @@ function createProjectTree(api) {
         id: 't' + (index + 1),
         parent: 'p' + index,
         name: !index && api.host === 1 ? 'ui/compact' : 'main',
-        path: !index && api.host === 1 ? path + '/.workspaces/ui-compact' : path,
-        closed: true
+        path: !index && api.host === 1 ? path + '/.workspaces/ui-compact' : path
       })
     }
     return { items, next: 10 }
@@ -84,60 +83,41 @@ function createProjectTree(api) {
     `<button type="submit" class="contrast" ${disabled ? 'disabled' : ''}>${label}</button>`
   const trail = (v) =>
     `<div class="ws-trail fl">${ic('FolderOpen', 14)}<span class="el">${esc(parent(v).name)}</span>${ic('ChevronRight', 12)}${ic('PanelsTopLeft', 13)}<span class="el">${esc(v.name)}</span></div>`
+  const opened = (t) => children(t.id).filter((v) => !v.tabClosed)
+  const inlineName = (v) =>
+    `<input id="ws-inline" aria-label="重命名${kind[v.id[0]]}" maxlength="54" value="${esc(v.name)}">`
   function row(v) {
     const { id, name } = v,
-      type = id[0],
-      isSession = type === 's',
-      tree = type === 't',
-      group = children(id)
-    const on = active() === v,
-      picked = overlay?.id === id && overlay?.mode === 'menu'
-    const depth = tree ? 'in1' : isSession ? 'in2' : 'topfolder'
-    const label = esc(name)
-    const status = isSession
-      ? v.id === 's1' && !isRunning(v) && !api.sent(v.n).length
-        ? '1 小时'
-        : '现在'
-      : tree
-        ? group.length
+      tree = id[0] === 't',
+      editing = renaming === id,
+      picked = overlay?.id === id && overlay?.mode === 'menu',
+      depth = tree ? 'in1' : 'topfolder'
+    const head = ic(icon(v), tree ? 14 : 16, v.tint || (tree ? 'mut' : 'sub'))
+    const count = tree ? opened(v).length : 0
+    const tail = tree
+      ? count
+        ? `<small>${count}</small>`
         : ''
-    const symbol = isRunning(v)
-      ? ic('LoaderCircle', 13, 'blue spin')
-      : ic(
-          icon(v),
-          type === 'p' ? 16 : 14,
-          v.tint || (v.sources ? 'purple' : type === 'p' ? 'sub' : 'mut')
+      : ic(v.closed ? 'ChevronRight' : 'ChevronDown', 13, 'mut')
+    const target = editing
+      ? `<div class="r-row ${depth} ws-edit">${head}${inlineName(v)}</div>`
+      : command(
+          'pick ' + id,
+          head +
+            `<span class="el">${esc(name)}</span>` +
+            (v.pinned ? ic('Pin', 11, 'mut') : '') +
+            fill +
+            `<span class="ws-tail">${tail}</span>`,
+          `r-row ${depth} ${currentTree() === v ? 'cur' : ''}`
         )
-    const head = (tree ? ic(v.closed ? 'ChevronRight' : 'ChevronDown', 12, 'mut') : '') + symbol
-    const tail =
-      type === 'p'
-        ? ic(v.closed ? 'ChevronRight' : 'ChevronDown', 13, 'mut')
-        : `<small>${status}</small>`
-    const prefix = v.pinned ? ic('Pin', 11, 'mut') : ''
-    const target =
-      renaming === id
-        ? `<div class="r-row ${depth} ws-edit">${head}<input id="ws-inline" aria-label="重命名${kind[type]}" maxlength="54" value="${label}"></div>`
-        : command(
-            'pick ' + id,
-            head +
-              `<span class="el">${label}</span>` +
-              prefix +
-              fill +
-              `<span class="ws-tail">${tail}</span>`,
-            `r-row ${depth} ${on ? 'cur' : ''}`
-          )
     const shortcuts =
-      (type === 'p'
-        ? micro('tree ' + id, 'Plus', '新建工作树')
-        : tree
-          ? micro('session ' + id, 'Plus', '新建会话')
-          : '') + micro('menu ' + id, 'Ellipsis', kind[type] + '操作')
-    const items =
-      group.map(row).join('') ||
-      (tree ? command('session ' + id, ic('Plus', 13) + '新建会话', 'r-row in2 mut') : '')
+      (tree
+        ? micro('session ' + id, 'Plus', '新建会话')
+        : micro('tree ' + id, 'Plus', '新建工作树')) +
+      micro('menu ' + id, 'Ellipsis', kind[id[0]] + '操作')
     return (
-      `<div class="ws-item ${picked ? 'is-open' : ''} ${renaming === id ? 'editing' : ''}" data-item="${id}" draggable="${!mobile && !renaming}">${target}${renaming === id ? '' : `<div class="ws-controls">${shortcuts}</div>`}</div>` +
-      (v.closed ? '' : items)
+      `<div class="ws-item ${picked ? 'is-open' : ''} ${editing ? 'editing' : ''}" data-item="${id}" draggable="${!mobile && !renaming}">${target}${editing ? '' : `<div class="ws-controls">${shortcuts}</div>`}</div>` +
+      (tree || v.closed ? '' : children(id).map(row).join(''))
     )
   }
   function list() {
@@ -145,6 +125,38 @@ function createProjectTree(api) {
       children(undefined).map(row).join('') ||
       command('project', ic('FolderPlus', 14) + '添加项目', 'r-row mut')
     )
+  }
+  function tab(v) {
+    const selected = v === active(),
+      label = esc(v.name),
+      editing = renaming === v.id
+    const status = isRunning(v)
+      ? ic('LoaderCircle', 13, 'blue spin')
+      : v.pinned
+        ? ic('Pin', 13)
+        : v.sources
+          ? ic('Merge', 14, 'purple')
+          : ic('MessageSquare', 13)
+    const pick = `<button type="button" role="tab" aria-selected="${selected}" tabindex="${selected ? 0 : -1}" title="${label}" data-ws="pick ${v.id}" class="ws-pick fl">${status}<span class="el">${label}</span></button>`
+    const close = command(
+      'closeTab ' + v.id,
+      ic('X', 12),
+      'ws-close',
+      '关闭标签页「' + v.name + '」'
+    )
+    return `<div class="ws-tab ${selected ? 'cur' : ''} ${editing ? 'editing' : ''}" data-item="${v.id}" role="presentation" draggable="${!mobile && !renaming}">${editing ? inlineName(v) : pick + close}</div>`
+  }
+  function tabs(showList) {
+    const t = currentTree()
+    if (!t) return ''
+    const all = children(t.id)
+    const group = all.filter((v) => !v.tabClosed)
+    const more = all.length > 3 || all.length !== group.length
+    return `<div class="ws-tabs">
+      <div class="ws-tablist" role="tablist" aria-label="${esc(t.name)} 的会话" data-scroll="sessions-${api.host}-${t.id}">${group.map(tab).join('')}</div>
+      ${command('session ' + t.id, ic('Plus', 16), 'ws-add', '新建会话')}
+      ${more ? `<div class="ws-all"><button type="button" data-act="pop:history" aria-expanded="${showList}" title="全部会话" aria-label="全部会话">${ic('ChevronDown', 15)}</button>${showList ? popup() : ''}</div>` : ''}
+    </div>`
   }
   function menuFor(v) {
     const id = v.id
@@ -412,9 +424,11 @@ function createProjectTree(api) {
     return name
   }
   function reveal(v) {
-    for (let p = parent(v); p; p = parent(p)) p.closed = false
+    for (let p = parent(v); p; p = parent(p)) {
+      if (p.id[0] === 'p') p.closed = false
+    }
     api.expand()
-    scrollTo = v.id
+    scrollTo = v.n == null ? v.id : v.parent
   }
   function createSession(t, title, context = {}) {
     const n = db().next++
@@ -427,7 +441,7 @@ function createProjectTree(api) {
       ...context
     }
     db().items.push(v)
-    reveal(v)
+    if (t !== currentTree()) reveal(v)
     api.select(n)
     focusNext = '#draft'
     return v
@@ -521,11 +535,12 @@ function createProjectTree(api) {
   }
   function redirectHidden() {
     const a = active()
-    if (a && !visible(a)) api.select(db().items.find((i) => i.n != null && visible(i))?.n ?? -1)
-    if (db().split && !visible(find(db().split))) {
-      delete db().split
-      api.closePanel('linked')
+    if (a && !visible(a)) {
+      const t = parent(a)
+      if (visible(t)) choose(t.id)
+      else api.select(db().items.find((i) => i.n != null && visible(i) && !i.tabClosed)?.n ?? -1)
     }
+    if (db().split && !visible(find(db().split))) closeSplit()
     if (!visible(find(db().folder))) delete db().folder
   }
   function rename(v) {
@@ -545,22 +560,61 @@ function createProjectTree(api) {
     focusNext = `[data-ws="pick ${v.id}"]`
     render()
   }
+  function closeSplit() {
+    delete db().split
+    api.closePanel('linked')
+  }
   function sideBySide(v) {
     db().split = v.id
     if (v === active()) {
-      const other = siblings(v)[0]
+      const other = opened(parent(v)).find((item) => item !== v)
       if (other) api.select(other.n)
+      else createSession(parent(v))
     }
     api.panel('linked')
     focusNext = '#ws-reply'
   }
+  function rememberTab() {
+    const v = active()
+    if (!v) return
+    parent(v).last = v.id
+    v.tabClosed = false
+  }
+  function closeTab(v) {
+    const t = parent(v)
+    const group = opened(t)
+    const i = group.indexOf(v)
+    if (i === -1) return
+    const empty = v.auto && !api.draft(v.n) && !api.sent(v.n).length && !isRunning(v)
+    if (db().split === v.id) closeSplit()
+    if (empty) db().items.splice(db().items.indexOf(v), 1)
+    else v.tabClosed = true
+    if (v.n === api.selected) {
+      const next = group[i + 1] || group[i - 1]
+      if (next) {
+        if (db().split === next.id) closeSplit()
+        api.select(next.n)
+        focusNext = `[data-ws="pick ${next.id}"]`
+      } else createSession(t)
+    }
+  }
   function choose(id) {
     const v = find(id)
     if (!visible(v)) return
+    if (v.id[0] === 't') {
+      const group = opened(v)
+      const target = group.find((item) => item.id === v.last) || group[0]
+      if (target) choose(target.id)
+      else createSession(v)
+      return
+    }
     if (v.n != null) {
-      if (db().split === v.id && active() && active() !== v) db().split = active().id
+      if (db().split === v.id && active() !== v) {
+        if (visible(active())) db().split = active().id
+        else closeSplit()
+      }
+      if (currentTree() !== parent(v)) reveal(v)
       api.select(v.n)
-      reveal(v)
     } else v.closed = !v.closed
     focusNext = `[data-ws="pick ${id}"]`
   }
@@ -617,7 +671,7 @@ function createProjectTree(api) {
       case 'pick': {
         const now = Date.now()
         if (!mobile && lastClick?.id === id && now - lastClick.time < 420) {
-          if (v.n == null) v.closed = !v.closed
+          if (v.id[0] === 'p') v.closed = !v.closed
           rename(v)
           lastClick = null
         } else {
@@ -626,6 +680,9 @@ function createProjectTree(api) {
         }
         break
       }
+      case 'closeTab':
+        closeTab(v)
+        break
       case 'pin':
         v.pinned = !v.pinned
         reveal(v)
@@ -680,6 +737,14 @@ function createProjectTree(api) {
     main.classList.remove('show-content', 'show-panel')
   }
   function locate() {
+    const current = $('.ws-tab.editing') || $('.ws-tab.cur')
+    if (current) {
+      const bar = current.parentElement
+      const left = current.offsetLeft
+      const right = left + current.offsetWidth
+      if (left < bar.scrollLeft) bar.scrollLeft = left
+      else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth
+    }
     const popup = $('.ws-menu')
     if (popup) {
       const row = $(`[data-item="${overlay.id}"]`)
@@ -687,8 +752,11 @@ function createProjectTree(api) {
         const rect = row.getBoundingClientRect(),
           bounds = main.getBoundingClientRect(),
           z = main.offsetWidth / bounds.width
-        const x = overlay.anchor?.x ?? (rect.right - bounds.left) * z - 4
-        const y = overlay.anchor?.y ?? (rect.top - bounds.top) * z + 5
+        const tab = row.classList.contains('ws-tab')
+        const x =
+          overlay.anchor?.x ??
+          (tab ? (rect.left - bounds.left) * z : (rect.right - bounds.left) * z - 4)
+        const y = overlay.anchor?.y ?? ((tab ? rect.bottom : rect.top) - bounds.top) * z + 5
         popup.style.left =
           Math.max(8, Math.min(x, root.clientWidth - popup.offsetWidth - 12)) + 'px'
         popup.style.top =
@@ -738,7 +806,10 @@ function createProjectTree(api) {
     if (a === b || a.parent !== b.parent || !!a.pinned !== !!b.pinned) return null
     e.preventDefault()
     const rect = row.getBoundingClientRect(),
-      after = e.clientY > rect.top + rect.height / 2
+      after =
+        a.n != null
+          ? e.clientX > rect.left + rect.width / 2
+          : e.clientY > rect.top + rect.height / 2
     row.classList.toggle('ws-before', !after)
     row.classList.toggle('ws-after', after)
     return { a, b, after }
@@ -754,6 +825,22 @@ function createProjectTree(api) {
       },
       true
     )
+    main.addEventListener(
+      'wheel',
+      (e) => {
+        const bar = e.target.closest('.ws-tablist')
+        if (!bar || e.ctrlKey || e.deltaX || bar.scrollWidth <= bar.clientWidth) return
+        e.preventDefault()
+        bar.scrollLeft += e.deltaY
+      },
+      { passive: false }
+    )
+    main.addEventListener('auxclick', (e) => {
+      const tab = e.target.closest('.ws-tab')
+      if (e.button !== 1 || !tab || renaming) return
+      e.preventDefault()
+      dispatch('closeTab ' + tab.dataset.item)
+    })
     main.addEventListener('contextmenu', (e) => {
       const row = e.target.closest('[data-item]')
       if (!row || renaming || e.target.closest('input')) return
@@ -948,6 +1035,22 @@ function createProjectTree(api) {
           return
         }
         if (e.target.closest('input,textarea')) return
+        if (
+          e.target.matches('[role="tab"].ws-pick') &&
+          ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)
+        ) {
+          handle()
+          const group = opened(currentTree())
+          const step = e.key === 'ArrowLeft' ? -1 : 1
+          const index =
+            e.key === 'Home'
+              ? 0
+              : e.key === 'End'
+                ? group.length - 1
+                : (group.indexOf(active()) + step + group.length) % group.length
+          dispatch('source ' + group[index].id)
+          return
+        }
         const id = e.target.closest('[data-item]')?.dataset.item ?? active()?.id
         if (id && $(`[data-item="${id}"]`)) {
           if (e.key === 'F2') {
@@ -985,6 +1088,7 @@ function createProjectTree(api) {
       case 'mobile-actions': {
         const target = find(api.data.mobileTarget) || a
         delete api.data.mobileTarget
+        if (target.n != null && visible(target)) api.select(target.n)
         if (visible(target)) begin('menu', target)
         break
       }
@@ -1043,7 +1147,9 @@ function createProjectTree(api) {
       .map((v) =>
         command(
           'source ' + v.id,
-          `<span class="el">${esc(v.name)}</span>` + fill + (v === a ? ic('Check', 14) : ''),
+          `<span class="el">${esc(v.name)}</span>` +
+            fill +
+            (v === a ? ic('Check', 14) : v.tabClosed ? '<small>已关闭</small>' : ''),
           'mi'
         )
       )
@@ -1074,6 +1180,8 @@ function createProjectTree(api) {
   bind()
   return {
     list,
+    tabs,
+    rememberTab,
     command,
     micro,
     active,

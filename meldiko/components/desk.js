@@ -36,17 +36,24 @@
     st = {},
     modelOpen = null
   const levels = accountInfo.levels
-  const accounts = accountInfo.profiles.map((n, i) => [
-    n,
-    accountInfo.plans[i],
-    ['gpt', 'claude', 'gem', 'relay'][i],
-    accountInfo.modelSet[i][0],
-    accountInfo.tools[i],
-    accountInfo.quota[i].replace('剩余 ', ''),
-    ['green', 'orange', 'green', 'sub'][i],
-    accountInfo.resets[i]
-  ])
-  const cli = (index, m) => (index === 3 && m ? 'Claude Code' : accounts[index][4])
+  const accounts = []
+  function syncAccounts() {
+    accountInfo.syncSources(data)
+    accountInfo.profiles.forEach((n, i) => {
+      const b = accountInfo.brands[i]
+      accounts[i] = [
+        esc(data.accounts?.aliases?.[i] || n),
+        accountInfo.plans[i],
+        ['gpt', 'claude', 'gem', 'relay'][b],
+        accountInfo.modelSet[i][0],
+        accountInfo.tools[i],
+        accountInfo.quota[i].replace('剩余 ', ''),
+        i >= 4 ? 'mut' : ['green', 'orange', 'green', 'sub'][b],
+        accountInfo.resets[i]
+      ]
+    })
+  }
+  const cli = accountInfo.cli
   const defaultModel = () => data.accounts?.base || [0, 0, 2]
   const sampleId = +root.dataset.number
   const inComposer = [9, 10, 21, 22].includes(sampleId)
@@ -100,7 +107,7 @@
     ['Studio PC', '远程', '28 ms', 'Monitor', 'Studio Index', 'feat/archive', '作品归档筛选']
   ]
   const acctIcon = (i) =>
-    `<span class="badge-img l${i}">${i == 3 ? ic('ArrowRightLeft', 15) : img(accounts[i][2], 17)}</span>`
+    `<span class="badge-img l${accountInfo.brands[i]}">${accountInfo.brands[i] === 3 ? ic('ArrowRightLeft', 15) : img(accounts[i][2], 17)}</span>`
   const nativeAvatar = () => acctIcon(0)
   const hostNow = () => hosts[host]
   const chats = (i = host) =>
@@ -331,6 +338,7 @@
       : []
   }
   function chatText() {
+    if (browserSession.demo()) return browserSession.task()
     if (centerBots.titleFor(session)) return centerBots.chat()
     if (session >= 10) return workspace.content()
     const [q, a] = snippets[names()[session]] || [
@@ -400,14 +408,14 @@
   }
   function modelPopup() {
     const a = accounts[account]
-    return `<div class="pop pickmodel"><div class="pickgrid"><div><div class="caption-label">账户</div>${accounts.map((ac, i) => btn('account:' + i, acctIcon(i) + ac[0] + fill + (account == i ? ic('Check', 14) : ''), 'mi ' + (account == i ? 'sel' : ''))).join('')}</div><div><div class="caption-label">模型</div>${accountInfo.modelSet[account].map((n, i) => btn('model:' + i, n + fill + (model == i ? ic('Check', 14) : ''), 'mi ' + (model == i ? 'sel' : ''))).join('')}</div></div>${line}<div class="fl effort"><small>推理等级</small>${fill}${levels.map((l, i) => btn('level:' + i, l, level == i ? 'sel' : '')).join('')}</div>${line}<div class="fl modelbottom">${chip('剩余 ' + a[5], a[6])}${chip(ic('Terminal', 12) + cli(account, model))}${fill}${btn('cancelmodel', '取消', 'quiet')}${btn('applymodel', '应用', 'contrast')}</div></div>`
+    return `<div class="pop pickmodel"><div class="pickgrid"><div><div class="caption-label">账户</div>${accounts.map((ac, i) => btn('account:' + i, acctIcon(i) + '<span class="el">' + ac[0] + '</span>' + fill + (account == i ? ic('Check', 14) : ''), 'mi ' + (account == i ? 'sel' : ''))).join('')}</div><div><div class="caption-label">模型</div>${accountInfo.modelSet[account].map((n, i) => btn('model:' + i, '<span class="el">' + esc(n) + '</span>' + fill + (model == i ? ic('Check', 14) : ''), 'mi ' + (model == i ? 'sel' : ''))).join('')}</div></div>${line}<div class="fl effort"><small>推理等级</small>${fill}${levels.map((l, i) => btn('level:' + i, l, level == i ? 'sel' : '')).join('')}</div>${line}<div class="fl modelbottom">${chip(account >= 4 ? '额度未提供' : accountInfo.quota[account], a[6])}${chip(ic('Terminal', 12) + cli(account, model))}${fill}${btn('cancelmodel', '取消', 'quiet')}${btn('applymodel', '应用', 'contrast')}</div></div>`
   }
 
   function composer() {
     const invited = centerBots.invites.recipient(),
       [acct, modelId, effort] = invited?.model || [account, model, level],
       a = accounts[acct],
-      name = accountInfo.modelSet[acct][modelId],
+      name = esc(accountInfo.modelSet[acct][modelId]),
       permissions = ['按需审批', '只读', '自动执行'],
       recipient = invited || centerBots.assigned(session),
       stop = running() && !invited && !drafts[key()]?.trim(),
@@ -444,13 +452,18 @@ ${
 }</div></div>`
   }
   function middle() {
-    return `<section class="middle"><header class="conversationbar">${!side ? ib('side', 'PanelLeft', '展开侧栏', 17) : ''}<b class="el">${esc(curr())}</b>${!right ? ib('right', 'PanelRight', '展开右栏', 17) : ''}</header>${remote.notice()}${centerBots.dmHeader()}${thread()}${composer()}</section>`
+    return `<section class="middle"><header class="conversationbar">${!side ? ib('side', 'PanelLeft', '展开侧栏', 17) : ''}${workspace.tabs(pop === 'history') || `<b class="el">${esc(curr())}</b>`}${!right ? ib('right', 'PanelRight', '展开右栏', 17) : ''}</header>${remote.notice()}${centerBots.dmHeader()}${thread()}${composer()}</section>`
   }
   const webmark = `<svg width="27" height="18" viewBox="0 0 32 19" fill="currentColor" aria-hidden="true"><path d="M0 18 10 1l3.5 6L7 18zm10 0L20 1l11 17h-7L20 11l-4 7Z"/></svg>`
   function browser() {
-    return `<div class="web"><div class="urlbar fl">${ib('reload', 'RotateCw', '刷新页面', 14)}<div class="url fl">${ic('Globe', 13, 'mut')}<span class="el">localhost:5173</span>${fill}${ic('ExternalLink', 12, 'mut')}</div>${ib('inspect', 'MousePointerClick', '选择元素', 15, details.inspect ? 'sel' : '')}${ib('phone', phone ? 'Monitor' : 'Smartphone', '切换手机预览', 15, phone ? 'sel' : '')}</div>
-${centerBots.invites.preview()}<div class="webview ${centerBots.invites.proposed() ? 'pi-proposal' : ''} ${phone ? 'narrow' : ''}" data-scroll="site"><div class="site ${details.inspect ? 'inspect' : ''}"><div class="sitebrand fl">${webmark}<b>Field Notes</b>${fill}${ib('sitemenu', 'Menu', '作品目录', 19)}</div>
-${details.contents ? `<div class="contents">${['Iceland', 'Vík', 'South Coast'].map((t, i) => btn('slide:' + i, '0' + (i + 1) + '　' + t, 'mi')).join('')}</div>` : ''}
+    if (host && !browserSession.isDrafts())
+      return `<div class="empty">${ic('Globe', 21)}<b>${hostNow()[4]}</b>尚未启动预览服务${btn('browser:drafts', ic('Globe', 14) + '打开 Field Notes 草稿箱', 'quiet')}</div>`
+    const bar = browserSession.toolbar(pop, phone, details.inspect)
+    if (browserSession.isDrafts())
+      return `<div class="web">${bar}${browserSession.drafts(webmark, phone)}</div>`
+    return `<div class="web">${bar}
+${centerBots.invites.preview()}<div class="webview ${centerBots.invites.proposed() ? 'pi-proposal' : ''} ${phone ? 'narrow' : ''}" data-scroll="site"><div class="site ${details.inspect ? 'inspect' : ''}"><div class="sitebrand fl">${webmark}<b>Field Notes</b>${fill}${browserSession.ready() ? img('user', 23) : ''}${ib('sitemenu', 'Menu', '作品目录', 19)}</div>
+${details.contents ? `<div class="contents">${['Iceland', 'Vík', 'South Coast'].map((t, i) => btn('slide:' + i, '0' + (i + 1) + '　' + t, 'mi')).join('')}${btn('browser:drafts', ic('LockKeyhole', 13) + '草稿箱', 'mi')}</div>` : ''}
 <div class="hero scene${slide}">${img('field', 500)}<div class="herotext"><div>FIELD JOURNAL &nbsp; / &nbsp; 0${slide + 1}</div><h2>${['Iceland', 'Vík', 'South Coast'][slide]}</h2></div></div>
 <div class="caption fl"><span>ICELAND &nbsp; / &nbsp; 0${slide + 1}</span>${fill}SEP 2026</div><h3>${['South Coast', 'Red House', 'Green Valley'][slide]}</h3><div class="place">Vík, Iceland · 63°25′ N &nbsp; 19°00′ W</div>
 <div class="sitefoot fl">0${slide + 1} <span>/ &nbsp;03</span>${fill}${ib('prev', 'ArrowLeft', '上一张', 18)}${ib('next', 'ArrowRight', '下一张', 18)}</div></div></div></div>`
@@ -498,7 +511,7 @@ ${details.contents ? `<div class="contents">${['Iceland', 'Vík', 'South Coast']
     return `<div class="diffbody" data-scroll="diff"><div class="diffintro fl">工作树变更${fill}<small>2 个文件</small><span class="green">+${42 + added}</span><span class="red">−16</span></div>${sets.map(([file, start, ls], i) => `${btn('diff:' + i, ic(details['diff' + i] ? 'ChevronRight' : 'ChevronDown', 13) + ic(i ? 'Braces' : 'FileCode2', 14, i ? 'purple' : 'blue') + file + fill + `<small class="green">+${i ? 18 + added : 24}</small><small class="red">−${i ? 5 : 11}</small>`, 'diffheader')}${details['diff' + i] ? '' : `<div class="snippet">${ls.map((s, j) => `<div class="${s[0] == '+' ? 'ins' : s[0] == '-' ? 'del' : ''}"><span>${start + j}</span>${esc(s)}</div>`).join('')}</div>`}`).join('')}</div>`
   }
   function toolBody(k) {
-    if (host && ['preview', 'files', 'terminal', 'diff', 'canvas'].includes(k)) {
+    if (host && ['files', 'terminal', 'diff', 'canvas'].includes(k)) {
       const pc = host === 2
       const name = pc ? 'ArchiveFilters' : 'Workspace'
       const parts = ['src', name + '.tsx', name + '.css', 'package.json']
@@ -506,7 +519,7 @@ ${details.contents ? `<div class="contents">${['Iceland', 'Vík', 'South Coast']
         return `<div class="filesview">${workspace.folder()}${parts.map((f, i) => (i === 0 ? btn('file:0', ic(details.dir0 ? 'FolderClosed' : 'FolderOpen', 14) + f, 'mi') : details.dir0 && i < 3 ? '' : btn('attachfile:' + f, ic('File', 14) + (i < 3 ? '　' : '') + f + fill, 'mi'))).join('')}</div>`
       if (k === 'terminal')
         return `<div class="term"><div class="diffintro fl">${dot()}${pc ? 'PowerShell' : 'zsh'}${fill}<small>${hostNow()[0]} · ${hostNow()[5]}</small></div><pre>${pc ? 'PS D:/Projects/studio-index&gt;' : '~/Projects/nexus ❯'} pnpm test ${pc ? 'archive' : 'workspace'}\n\n<span class="blue"> RUN </span> ${hostNow()[4]}\n\n<span class="green"> ✓ </span> src/${name}.test.tsx (6 tests)\n\n Test Files  <span class="green">1 passed</span>\n      Tests  <span class="green">6 passed</span>\n   Duration  1.2 s\n\n<span class="caret"></span></pre></div>`
-      return `<div class="empty">${ic(tabs[k][0], 21)}<b>${hostNow()[4]}</b>${k === 'diff' ? '暂无文件变更' : k === 'canvas' ? '空白画布' : '尚未启动预览服务'}</div>`
+      return `<div class="empty">${ic(tabs[k][0], 21)}<b>${hostNow()[4]}</b>${k === 'diff' ? '暂无文件变更' : '空白画布'}</div>`
     }
     if (k == 'preview') return browser()
     if (k == 'diff') return diff()
@@ -555,7 +568,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       'tools-add': 'tools'
     }
     if (Object.hasOwn(picks, board)) {
-      account = picks[board]
+      account = data.origin && data.pick ? data.pick[0] : picks[board]
       model = data.pick?.[0] === account ? data.pick[1] : 0
       level = data.pick?.[0] === account ? data.pick[2] : account === 0 ? 2 : 1
       if (board !== 'model-applied') pop = 'model'
@@ -580,6 +593,13 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       level = 1
     }
     if (['merged-session', 'new-session', 'mobile-actions'].includes(board)) right = false
+    if (board.startsWith('browser-')) {
+      chooseHost(1)
+      session = 0
+      workspace.active().name = '检查摄影集草稿'
+      tabTo('preview')
+      if (board === 'browser-import' || board === 'browser-expired') pop = 'browser'
+    }
     if (board === 'local-mac') chooseHost(1)
     if (board === 'remote-studio') chooseHost(2)
     if (board === 'execution-trace') details.timeline = true
@@ -663,7 +683,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         st
       } = d)
     }
-    accounts.forEach((a, i) => (a[0] = esc(data.accounts?.aliases?.[i] || accountInfo.profiles[i])))
+    syncAccounts()
     if (!secondary) {
       if (!d || board !== 'workbench') screenshotPreset()
       workspace.preset()
@@ -683,6 +703,14 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         }
         delete data.resume
       }
+      if (board === 'workbench' && data.tryAccount != null) {
+        modelOpen = [account, model, level]
+        account = data.tryAccount
+        ;[model, level] = data.accounts.prefs[account]
+        pop = 'model'
+        wide = false
+        delete data.tryAccount
+      }
     }
   }
   function menuMount() {
@@ -696,7 +724,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     portal.append(dock)
     dock.hidden = false
     const info = {
-      accounts: '4 个',
+      accounts: accounts.length + ' 个',
       usage: smallSpark(0, 54, 15),
       devices: remote.paused() ? '离线' : `${dot()} ${hostNow()[2]}`,
       mcp: `${total('mcp', 4)} / 4`,
@@ -718,6 +746,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     main.classList.toggle('light', data.theme === 'light')
     main.classList.toggle('wide', wide)
     main.classList.toggle('noleft', !side)
+    workspace.rememberTab()
     const nav = side && !wide ? rail() : ''
     if (secondary) {
       main.innerHTML = nav
@@ -933,6 +962,12 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       case 'phone':
         phone = !phone
         break
+      case 'browser':
+        if (remote.paused() && ['import', 'retry'].includes(b))
+          return toast('执行设备离线，恢复连接后可继续')
+        if (b === 'drafts') details.contents = false
+        pop = browserSession.action(b, Number(c))
+        break
       case 'reload':
         msg = '预览已刷新'
         break
@@ -1123,6 +1158,28 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       save()
     })
   }
+  const browserSession = createBrowserSession({
+    ic,
+    img,
+    btn,
+    ib,
+    fill,
+    line,
+    esc,
+    nativeAvatar,
+    board,
+    toast,
+    get key() {
+      return key()
+    },
+    get host() {
+      return host
+    },
+    get device() {
+      return hostNow()[0]
+    },
+    open: () => tabTo('preview')
+  })
   const remote = createRemoteControl({
     main,
     root,

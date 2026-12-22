@@ -106,6 +106,7 @@ const ui = (() => {
     main.classList.toggle('reduce', getFlag('减少动态效果', false))
   }
   function paint() {
+    info.syncSources(state)
     main.dataset.theme = state.theme
     $(`nav [data-setting="${main.dataset.current}"]`)?.setAttribute('aria-current', 'page')
     txt('.person', state.name || 'Linlang')

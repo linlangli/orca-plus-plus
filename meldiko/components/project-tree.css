@@ -37,9 +37,6 @@
 #mock .ws-item:is(:hover, :focus-within, .is-open) > .r-row {
   padding-right: 54px;
 }
-#mock .ws-item:is(:hover, :focus-within, .is-open) > .in2 {
-  padding-right: 30px;
-}
 #mock .ws-item:hover > .r-row:not(.cur),
 #mock .ws-item.is-open > .r-row:not(.cur) {
   background: var(--shade);
@@ -72,6 +69,118 @@
   padding: 0 5px;
   background: var(--bg);
   box-shadow: 0 0 0 1px var(--blue);
+}
+#mock .conversationbar:has(.ws-tabs) {
+  justify-content: flex-start;
+}
+#mock .conversationbar:has([data-act='side']) .ws-tabs,
+#mock .conversationbar:has([data-ws='phoneBack']) .ws-tabs {
+  margin-left: 36px;
+}
+#mock .conversationbar:has([data-act='right']) .ws-tabs {
+  margin-right: 36px;
+}
+#mock .traffic:hover ~ .middle .conversationbar:has([data-act='side']) .ws-tabs {
+  margin-left: 111px;
+}
+#mock :is(.ws-tabs, .ws-tablist, .ws-tab) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+#mock .ws-tabs {
+  flex: 1;
+  transition: margin-left 0.17s;
+}
+#mock .ws-tablist {
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  position: relative;
+}
+#mock .ws-tab {
+  position: relative;
+  height: 31px;
+  min-width: 112px;
+  width: 148px;
+  font-size: 12px;
+  padding-right: 5px;
+  border-radius: 7px;
+  color: var(--mut);
+  -webkit-touch-callout: none;
+}
+#mock .ws-tab:is(.cur, .editing) {
+  background: var(--sel);
+  color: var(--fg);
+  font-weight: 545;
+}
+#mock .ws-tab.editing {
+  width: 176px;
+  padding-left: 5px;
+}
+#mock .ws-tab:not(.cur):hover {
+  background: var(--shade);
+  color: var(--sub);
+}
+#mock .ws-tab:not(.cur, .editing, :hover) + .ws-tab:not(.cur, .editing, :hover)::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  height: 14px;
+  width: 1px;
+  background: var(--hair);
+}
+#mock .ws-pick {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding-left: 10px;
+  justify-content: flex-start;
+  gap: 7px;
+}
+#mock .ws-pick:hover {
+  background: none;
+}
+#mock :is(.ws-close, .ws-add, [data-act='pop:history']) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--mut);
+}
+#mock .ws-close {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+#mock .ws-tab:not(:hover, :focus-within, .cur) .ws-close {
+  opacity: 0;
+}
+#mock :is(.ws-close, .ws-add, [data-act='pop:history']):hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+#mock .ws-tab.ws-before {
+  box-shadow: inset 2px 0 var(--blue);
+}
+#mock .ws-tab.ws-after {
+  box-shadow: inset -2px 0 var(--blue);
+}
+#mock .ws-all {
+  position: relative;
+  margin-left: auto;
+}
+#mock .ws-tabs .ws-all .treemenu {
+  inset: 34px 0 auto auto;
+  text-align: left;
+  width: min(252px, 78cqw);
+}
+#mock .ws-tabs .treemenu .caption-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 #mock .ws-menu {
   width: 204px;
@@ -666,6 +775,9 @@
 [data-page='mobile-actions'] #mock .composeactions :is(.mic, .approval span, .modelpick b + span),
 [data-page='mobile-actions'] #mock .conversationbar .ib[data-act='right'] {
   display: none;
+}
+[data-page='mobile-actions'] #mock .conversationbar .ws-tabs {
+  margin-right: 0;
 }
 [data-page='mobile-actions'] #mock .conversationbar [data-ws='phoneBack'] {
   position: absolute;

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>账户 · 中转站连接 · Nexus</title>
+    <title>账户 · API 供应商 · Nexus</title>
     <link rel="stylesheet" href="../../tokens/theme.css" />
     <link rel="stylesheet" href="../../components/settings.css" />
     <script defer src="../../components/activity.js"></script>
@@ -58,126 +58,78 @@
                   >
                     <path d="m12 19-7-7 7-7"></path>
                     <path d="M19 12H5"></path></svg
-                  >中转站
+                  ><span id="source-title">添加供应商</span>
                 </button>
               </h2>
             </div>
+            <div class="source-hint">
+              <span>中转站或自定义 API</span
+              ><button type="button" class="link" data-cmd="example">填入示例</button>
+            </div>
+            <div class="source-pair">
+              <label class="field"
+                >供应商名称<input
+                  id="relay-name"
+                  maxlength="18"
+                  placeholder="例如 研发网关"
+                  autocomplete="off"
+              /></label>
+              <label class="field"
+                >接口协议<select id="protocol">
+                  <option>OpenAI 兼容</option>
+                  <option>Anthropic 兼容</option>
+                  <option>Gemini 兼容</option>
+                </select></label
+              >
+            </div>
             <label class="field"
-              >账户名称<input
-                id="relay-name"
-                aria-label="账户名称"
-                maxlength="120"
-                type="text"
-                value="备用"
-                placeholder=""
-                autocomplete="off" /></label
-            ><label class="field"
-              >接口类型<select id="protocol">
-                <option>OpenAI 兼容</option>
-                <option>Anthropic 兼容</option>
-              </select></label
-            ><label class="field"
               >API 地址<input
                 id="url"
-                aria-label="API 地址"
-                maxlength="120"
-                type="text"
-                value="https://relay.example.com/v1"
-                placeholder=""
-                autocomplete="off" /></label
-            ><label class="field"
+                type="url"
+                maxlength="240"
+                placeholder="https://api.example.com/v1"
+                autocomplete="off"
+                spellcheck="false"
+            /></label>
+            <label class="field"
               >API 密钥<input
                 id="secret"
-                aria-label="API 密钥"
-                maxlength="120"
                 type="password"
-                value=""
-                placeholder="•••••••••••••••• 4b8d"
                 autocomplete="off"
+                maxlength="240"
+                placeholder="演示环境，请使用示例密钥"
             /></label>
-            <div class="line">
-              <h2>已检测模型</h2>
-              <button type="button" aria-label="重新检测" class="btn" data-cmd="test">
+            <div class="source-group">
+              <b>可用模型 <small id="model-count"></small></b
+              ><button type="button" class="btn" data-cmd="test">
                 <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
+                  width="14"
+                  height="14"
+                  class="ico"
+                  aria-hidden="true"
                   fill="none"
                   stroke="currentColor"
-                  stroke-width="1.65"
+                  stroke-width="1.75"
                   stroke-linecap="round"
                   stroke-linejoin="round"
-                  aria-hidden="true"
                 >
-                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
-                  <path d="M21 3v5h-5"></path>
-                  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
-                  <path d="M8 16H3v5"></path></svg
-                >重新检测
+                  <use href="#icRefreshCcw"></use></svg
+                ><span>检测模型</span>
               </button>
             </div>
-            <div class="item">
-              <span class="duo"
-                ><svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"
-                  ></path>
-                  <path d="m3.3 7 8.7 5 8.7-5"></path>
-                  <path d="M12 22V12"></path></svg
-                ><span class="stack"><b>GPT-6.2 Sol</b></span></span
-              ><span class="pill">Codex</span>
+            <div id="source-models"></div>
+            <div class="source-id">
+              <input
+                aria-label="模型 ID"
+                placeholder="手动输入模型 ID"
+                id="model-id"
+                maxlength="70"
+                autocomplete="off"
+                spellcheck="false"
+              /><button class="btn" type="button" data-cmd="manual">添加</button>
             </div>
-            <div class="item">
-              <span class="duo"
-                ><svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.65"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"
-                  ></path>
-                  <path d="m3.3 7 8.7 5 8.7-5"></path>
-                  <path d="M12 22V12"></path></svg
-                ><span class="stack"><b>Claude Sonnet</b></span></span
-              ><span class="pill">Claude Code</span>
-            </div>
-            <p class="note">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.65"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="10"></circle>
-                <path d="m9 12 2 2 4-4"></path></svg
-              ><span>连接成功，发现 2 个模型。</span>
-            </p>
+            <p id="source-status" role="status"></p>
+            <p class="source-error" role="alert" hidden></p>
             <div class="foot">
               <button
                 type="button"
@@ -192,7 +144,8 @@
               </button>
               <button
                 type="button"
-                aria-label="保存账户"
+                aria-label="保存供应商"
+                data-cmd="save-source"
                 class="btn main"
                 data-action="open-accounts-152"
                 data-go="26"
@@ -212,7 +165,7 @@
                   aria-hidden="true"
                 >
                   <path d="M20 6 9 17l-5-5"></path></svg
-                >保存账户
+                >保存供应商
               </button>
             </div>
           </aside>

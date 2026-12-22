@@ -1,0 +1,162 @@
+#mock .urlbar {
+  position: relative;
+}
+#mock .urlbar .bs-trigger.green {
+  color: var(--green);
+}
+#mock .bs-pop {
+  width: min(344px, calc(100% - 20px));
+  top: 39px;
+  right: 10px;
+  max-height: 76vh;
+  overflow-y: auto;
+  text-align: left;
+  font-size: 12px;
+  padding: 7px;
+}
+#mock .bs-top {
+  padding: 2px 1px 0 8px;
+  font-size: 13px;
+}
+#mock .bs-domain {
+  padding: 0 8px 6px 32px;
+  font-size: 12px;
+  color: var(--mut);
+}
+#mock .bs-origin {
+  padding: 1px 1px 5px 9px;
+  font-size: 11px;
+  color: var(--mut);
+  gap: 6px;
+}
+#mock .bs-source {
+  height: 37px;
+  font-size: 12px;
+  gap: 8px;
+}
+#mock .bs-source > span,
+#mock .bs-source small {
+  color: var(--mut);
+}
+#mock .bs-source > i {
+  width: 14px;
+}
+#mock .bs-pop button:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+#mock .bs-hint {
+  display: flex;
+  gap: 7px;
+  padding: 9px 10px 4px;
+  color: var(--mut);
+  font-size: 11px;
+  line-height: 1.6;
+}
+#mock .bs-hint.orange {
+  color: var(--orange);
+}
+#mock .bs-hint svg {
+  margin-top: 2px;
+}
+#mock .bs-actions {
+  padding: 3px 3px 2px;
+}
+#mock .bs-actions .quiet {
+  background: none;
+}
+#mock .bs-actions .quiet:hover {
+  background: var(--sel);
+}
+#mock .bs-account,
+#mock .bs-meta {
+  padding: 7px 10px;
+}
+#mock .bs-meta {
+  color: var(--mut);
+}
+#mock .bs-meta span {
+  color: var(--sub);
+}
+#mock .bs-remove {
+  color: var(--red);
+  padding: 6px 8px;
+}
+#mock .bs-needed {
+  background: var(--shade);
+  padding: 7px 14px 7px 18px;
+  color: var(--sub);
+  font-size: 12px;
+}
+#mock .bs-needed .quiet {
+  background: var(--sel);
+  color: var(--fg);
+}
+#mock .bs-needed .quiet:hover {
+  background: var(--pop);
+}
+#mock .bs-trace {
+  font-size: 12px;
+  color: var(--mut);
+  margin: 6px 0 14px;
+}
+#mock .bs-trace span.fl {
+  gap: 5px;
+  flex: none;
+}
+#mock .bs-continue {
+  margin-top: 6px;
+}
+#mock .site .bs-name {
+  letter-spacing: normal;
+  font-size: 12px;
+  font-weight: 545;
+}
+#mock .bs-locked {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 43px 0 51px;
+}
+#mock .bs-locked b {
+  margin-top: 4px;
+  font-size: 15px;
+}
+#mock :is(.bs-locked, .bs-library) span {
+  opacity: 0.62;
+  font-size: 12px;
+}
+#mock .bs-library {
+  padding: 19px 0 15px;
+}
+#mock .bs-library > .fl:first-child {
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+#mock .bs-entry {
+  padding: 10px 0;
+  gap: 12px;
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+#mock .bs-thumb {
+  width: 52px;
+  height: 35px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+#mock .bs-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#mock .bs-entry:nth-child(3) img {
+  transform: scale(2.9);
+  transform-origin: 78% 86%;
+}
+#mock .bs-entry:nth-child(4) img {
+  transform: scale(2);
+  transform-origin: 10% 35%;
+}
+#mock .bs-studio .hero {
+  min-height: 168px;
+}

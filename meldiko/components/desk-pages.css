@@ -482,3 +482,273 @@
 .dashboard .workspace .actions {
   margin-top: 28px;
 }
+
+.dashboard .source-tabs,
+.dashboard .source-tabs button,
+.dashboard .source-group,
+.dashboard .source-pair,
+.dashboard .source-hint,
+.dashboard .source-id,
+.dashboard #source-models label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dashboard .source-tabs {
+  gap: 3px;
+}
+.dashboard .source-tabs button {
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: var(--detail);
+  color: var(--mut);
+}
+.dashboard .source-tabs button:after {
+  content: attr(data-count);
+  font-size: 11px;
+  color: var(--mut);
+}
+.dashboard .source-tabs button:is(:hover, [aria-pressed='true']) {
+  background: var(--shade);
+  color: var(--fg);
+}
+.dashboard .source-tabs button[aria-pressed='true'] {
+  font-weight: 550;
+}
+.dashboard.landing .acct-table > .cols {
+  grid-template-columns: minmax(0, 1.15fr) 0.74fr minmax(0, 1fr) 1fr 0.8fr 26px;
+}
+.dashboard .account .source-kind {
+  color: var(--mut);
+  font-size: var(--small);
+}
+.dashboard .account[data-kind='api'] .source-kind {
+  color: var(--purple);
+}
+.dashboard .source-kind:before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  margin: 0 7px 2px 0;
+  background: currentColor;
+}
+.dashboard .account[data-kind='official'] .source-kind:before {
+  background: var(--green);
+}
+.dashboard .billing .acct-table :is(.acct-name, .duo, .stack, .acct-model, .stack b, .stack small),
+.dashboard .billing .identity :is(.duo, .stack) {
+  min-width: 0;
+  max-width: 100%;
+}
+.dashboard .account .stack b > span:first-child,
+.dashboard .account .stack small,
+.dashboard .account .acct-model b,
+.dashboard .identity :is(#alias, #plan) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.dashboard .identity :is(#alias, #plan),
+.dashboard .account .acct-model b {
+  display: block;
+}
+.dashboard .billing .acct-table .glyph,
+.dashboard .account .pill {
+  flex: none;
+}
+.dashboard .source-group {
+  justify-content: space-between;
+  margin: 22px 0 6px;
+  color: var(--sub);
+  font-size: var(--label);
+}
+.dashboard .source-group small {
+  font-size: var(--small);
+  font-weight: 400;
+  color: var(--mut);
+}
+.dashboard .provider.item {
+  padding: 12px 5px;
+  min-height: 64px;
+}
+.dashboard .provider.item:hover {
+  background: var(--shade);
+}
+.dashboard .provider.item .duo {
+  gap: 12px;
+}
+.dashboard .provider.item .glyph {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.dashboard .provider.item .stack {
+  gap: 3px;
+}
+.dashboard .provider.item small {
+  color: var(--mut);
+}
+.dashboard .source-hint {
+  justify-content: space-between;
+  color: var(--mut);
+  font-size: var(--small);
+  margin: 4px 0 19px;
+}
+.dashboard .source-hint button {
+  color: var(--blue);
+}
+.dashboard .source-pair {
+  align-items: start;
+  gap: 12px;
+}
+.dashboard .source-pair label {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+.dashboard[data-page='relay-setup'] .field {
+  gap: 5px;
+  font-size: var(--detail);
+}
+.dashboard[data-page='relay-setup'] .inspector > .field {
+  margin-top: 14px;
+}
+.dashboard #source-models {
+  max-height: 166px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.dashboard #source-models label {
+  min-height: 40px;
+  font-size: var(--detail);
+  cursor: pointer;
+  border-bottom: 1px solid var(--rule);
+}
+.dashboard #source-models input {
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  flex: none;
+  accent-color: var(--fg);
+  margin: 0 2px;
+}
+.dashboard #source-models label span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dashboard #source-models .pill {
+  margin-left: auto;
+  flex: none;
+  font-size: 11px;
+}
+.dashboard .source-id {
+  margin-top: 12px;
+}
+.dashboard .source-id input {
+  min-width: 0;
+  flex: 1;
+}
+.dashboard .source-id button {
+  height: 34px;
+  padding: 0 14px;
+}
+.dashboard #source-status,
+.dashboard .source-error {
+  font-size: var(--small);
+  color: var(--mut);
+  margin: 12px 0 0;
+}
+.dashboard .source-error {
+  color: var(--red);
+}
+.dashboard .inspector:has(.source-error:not([hidden])) #source-status {
+  display: none;
+}
+.dashboard .inspector .field:focus-within {
+  color: var(--fg);
+}
+.dashboard .inspector :is(.field, .source-id) input:focus {
+  outline: 1px solid var(--blue);
+  outline-offset: 0;
+}
+.dashboard .billing .identity .duo {
+  overflow: hidden;
+}
+.dashboard .billing .identity .stack {
+  overflow: hidden;
+}
+.dashboard .billing .identity .choice-brand {
+  flex: none;
+}
+.dashboard .billing .identity .stack > * {
+  width: 100%;
+}
+.dashboard[data-page='relay-setup'] .foot {
+  margin-top: 16px;
+}
+.dashboard[data-page='authorize'] .auth {
+  padding: 38px 0 20px;
+}
+.dashboard[data-page='authorize'] .auth .bridge {
+  margin-bottom: 18px;
+}
+.dashboard[data-page='authorize'] .inspector .note {
+  margin-top: 10px;
+}
+
+.dashboard.landing .acct-table .label span:nth-child(3) {
+  min-width: 0;
+  justify-self: start;
+  text-align: left;
+}
+.dashboard.landing .acct-table .label span:nth-child(4) {
+  width: 69px;
+  justify-self: start;
+  text-align: right;
+}
+.dashboard.landing .acct-table .label span:nth-child(5) {
+  text-align: right;
+}
+.dashboard .source-receipt {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-radius: var(--radius);
+  font-size: var(--detail);
+  margin: 15px 0 0;
+  background: color-mix(in srgb, var(--green) 8%, transparent);
+  padding: 6px 11px;
+  color: var(--sub);
+}
+.dashboard .source-receipt > svg,
+.dashboard .source-receipt button:first-of-type {
+  color: var(--green);
+}
+.dashboard .source-receipt span {
+  flex: 1;
+}
+.dashboard .source-receipt button {
+  font-size: var(--small);
+  padding: 5px 7px;
+  gap: 4px;
+  border-radius: var(--curve);
+}
+.dashboard .source-receipt button:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.dashboard .billing .inspector .quota > span:nth-child(2) {
+  white-space: nowrap;
+}
+.dashboard[data-page='account-detail'] .billing .inspector {
+  padding-block: 14px;
+}
+.dashboard[data-page='account-detail'] .billing .inspector .line {
+  margin-top: 11px;
+}
+.dashboard[data-page='account-detail'] .billing .inspector .item {
+  min-height: 39px;
+}

@@ -370,20 +370,6 @@ body {
   gap: 6px;
   font-size: 12px;
 }
-#mock :is(.r-row.in2) {
-  padding-left: 34px;
-  gap: 8px;
-  font-size: 12px;
-}
-#mock :is(.r-row.in2:before) {
-  content: '';
-  position: absolute;
-  left: 22px;
-  top: 0;
-  height: 100%;
-  width: 1px;
-  background: var(--hair);
-}
 #mock .r-row small,
 #mock .mi > small {
   font-size: 11px;
@@ -1770,4 +1756,33 @@ body {
 }
 #mock .usermenu .mi svg {
   opacity: 0.94;
+}
+
+#mock .pickgrid > div,
+#mock .ba-models > section {
+  min-width: 0;
+  max-height: 287px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#mock .pickgrid .mi .el {
+  min-width: 0;
+  text-align: left;
+}
+#mock .pickgrid .mi .badge-img {
+  flex: none;
+}
+#mock .quotamenu {
+  max-height: 540px;
+  overflow-y: auto;
+}
+#mock .modelpick span:first-child,
+#mock .modelpick b {
+  max-width: 150px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#mock .modelpick {
+  min-width: 0;
 }

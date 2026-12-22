@@ -860,12 +860,14 @@ function createBotCenter(api) {
   }
 
   function budget(n, acct, modelId, invited) {
-    const max = [
-      [128, 96, 128],
-      [200, 200, 128],
-      [256, 128],
-      [128, 200]
-    ][acct][modelId]
+    const family = info.family(acct, modelId)
+    const chosen = info.modelSet[acct][modelId]
+    const max =
+      [
+        [128, 96, 128],
+        [200, 200, 128],
+        [256, 128]
+      ][family][info.modelSet[family].indexOf(chosen)] ?? 128
     const compact = state().compacted?.[n]
     const messages = api.sent(n).length
     const conversation = state().threads[n]

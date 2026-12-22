@@ -69,6 +69,11 @@
           "pages": ["terminal", "files", "web-preview", "canvas", "side-chat-new", "side-chat"]
         },
         {
+          "id": "browser-sessions",
+          "name": "浏览器登录态",
+          "pages": ["browser-login", "browser-import", "browser-ready", "browser-expired"]
+        },
+        {
           "id": "layouts",
           "name": "全屏与双栏",
           "pages": ["tool-fullscreen", "split-view"]
@@ -419,7 +424,7 @@
     },
     {
       "id": "relay-setup",
-      "name": "账户 · 中转站连接",
+      "name": "账户 · API 供应商",
       "number": 29,
       "kind": "html",
       "src": "pages/providers/relay-setup.html"
@@ -948,6 +953,34 @@
       "number": 113,
       "kind": "html",
       "src": "pages/collaboration/mobile-relay.html"
+    },
+    {
+      "id": "browser-login",
+      "name": "浏览器 · 等待登录",
+      "number": 114,
+      "kind": "html",
+      "src": "pages/tools/browser-login.html"
+    },
+    {
+      "id": "browser-import",
+      "name": "浏览器 · 导入登录态",
+      "number": 115,
+      "kind": "html",
+      "src": "pages/tools/browser-import.html"
+    },
+    {
+      "id": "browser-ready",
+      "name": "浏览器 · 自动继续",
+      "number": 116,
+      "kind": "html",
+      "src": "pages/tools/browser-ready.html"
+    },
+    {
+      "id": "browser-expired",
+      "name": "浏览器 · 登录过期",
+      "number": 117,
+      "kind": "html",
+      "src": "pages/tools/browser-expired.html"
     }
   ],
   "flows": "flows.json",
