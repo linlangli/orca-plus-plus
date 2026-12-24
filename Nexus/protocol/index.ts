@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { fileQuery, type FileQuery, type FileResult } from './files'
 import { mergeInput, mergeSource, type MergeInput } from './merge'
+import { accountAction, type AccountAction, type AccountState } from './account'
+import { worktreeInput, worktreePlan, type WorktreeInput, type WorktreePlan } from './worktree'
+import { reviewTarget, type ReviewTarget, type EditReview, type ReviewResult } from './edits'
 
 export const version = 1
 const id = z.uuid()
@@ -8,6 +11,19 @@ const text = z.string().trim().min(1).max(24000)
 export const entity = z.enum(['project', 'workspace', 'session'])
 export type Entity = z.infer<typeof entity>
 const local = [
+  z.strictObject({ method: z.literal('account'), action: accountAction }),
+  z.strictObject({ method: z.literal('planWorktree'), input: worktreeInput }),
+  z.strictObject({
+    method: z.literal('createWorktree'),
+    input: worktreeInput,
+    expected: worktreePlan
+  }),
+  z.strictObject({ method: z.literal('review'), target: reviewTarget }),
+  z.strictObject({
+    method: z.literal('confirm'),
+    target: reviewTarget,
+    stamp: z.string().length(64)
+  }),
   z.strictObject({
     method: z.literal('open'),
     path: z.string().min(1).max(4096),
@@ -63,6 +79,8 @@ export const eventTypes = [
   'tool',
   'notice',
   'approval',
+  'edit',
+  'change',
   'decision',
   'error',
   'done'
@@ -99,6 +117,9 @@ export const snapshotSchema = z.object({
       ]),
       runId: id.nullable(),
       approvalId: id.nullable(),
+      editApproval: z.boolean(),
+      hasThread: z.boolean(),
+      canEdit: z.boolean(),
       approvalText: z.string().nullable()
     })
   ),
@@ -116,6 +137,12 @@ export type Snapshot = z.infer<typeof snapshotSchema>
 export type Session = Snapshot['sessions'][number]
 export type EventType = (typeof eventTypes)[number]
 export type NexusBridge = {
+  account(action: AccountAction): Promise<AccountState>
+  openLogin(): Promise<void>
+  planWorktree(input: WorktreeInput): Promise<WorktreePlan>
+  createWorktree(input: WorktreeInput, expected: WorktreePlan): Promise<string>
+  review(target: ReviewTarget): Promise<EditReview>
+  confirm(target: ReviewTarget, stamp: string): Promise<ReviewResult>
   hosts(): Promise<string[]>
   selectHost(name: string): void
   snapshot(after?: number, hostId?: string, known?: string): Promise<Snapshot | null>

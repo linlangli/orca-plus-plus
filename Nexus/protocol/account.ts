@@ -1,0 +1,21 @@
+import { z } from 'zod'
+
+export const deviceLoginUrl = 'https://auth.openai.com/codex/device'
+export const accountAction = z.enum(['status', 'login', 'cancel'])
+export type AccountAction = z.infer<typeof accountAction>
+
+const label = z.string().min(1).max(254)
+export const accountState = z.discriminatedUnion('status', [
+  z.strictObject({
+    status: z.literal('pending'),
+    label,
+    url: z.literal(deviceLoginUrl),
+    userCode: z.string().regex(/^[A-Z0-9]{3,6}-[A-Z0-9]{3,6}$/)
+  }),
+  z.strictObject({
+    status: z.enum(['signedOut', 'signedIn', 'unavailable', 'external']),
+    label,
+    detail: z.string().max(160).optional()
+  })
+])
+export type AccountState = z.infer<typeof accountState>

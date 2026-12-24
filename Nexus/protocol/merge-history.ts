@@ -9,6 +9,8 @@ export const roles = {
   tool: '工具记录',
   notice: '提示',
   approval: '历史审批请求',
+  edit: '历史修改请求',
+  change: '文件修改记录',
   decision: '历史审批结果',
   done: '结束',
   error: '错误'

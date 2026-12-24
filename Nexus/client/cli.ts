@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { commands, entity, type Command } from '../protocol'
 import { fileQuery } from '../protocol/files'
 import { mergeInput } from '../protocol/merge'
+import { worktreeInput, worktreePlan } from '../protocol/worktree'
 import { pairRemote, remoteIdentity } from '../remote/client'
 import { local } from './local'
 import { peerFile, connectPeer } from './peers'
@@ -34,6 +35,20 @@ function parse(): Command {
       return { method: 'rename', entity: entity.parse(args[0]), id: args[1], title: args[2] }
     case 'files':
       return { method: 'files', workspaceId: args[0], query: fileQuery.parse(JSON.parse(args[1])) }
+    case 'planWorktree':
+      return { method: action, input: worktreeInput.parse(JSON.parse(args[0])) }
+    case 'createWorktree':
+      return {
+        method: action,
+        input: worktreeInput.parse(JSON.parse(args[0])),
+        expected: worktreePlan.parse(JSON.parse(args[1]))
+      }
+    case 'review':
+      return { method: action, target: { runId: args[0], approvalId: args[1] } }
+    case 'confirm':
+      return { method: action, target: { runId: args[0], approvalId: args[2] }, stamp: args[1] }
+    case 'account':
+      return { method: action, action: 'status' }
     case 'send':
       return {
         method: 'send',
@@ -57,7 +72,7 @@ function parse(): Command {
       return { method: action }
   }
   throw new Error(
-    '用法见 Nexus/README.md。支持 open / chat / snapshot / new / rename / merge / files / send / stop / decide / offer / pair / devices / approve / revoke / shutdown'
+    '用法见 Nexus/README.md。支持 account / open / planWorktree / createWorktree / chat / snapshot / new / rename / merge / files / review / confirm / send / stop / decide / offer / pair / devices / approve / revoke / shutdown'
   )
 }
 

@@ -3,6 +3,13 @@ import type { NexusBridge } from '../../protocol'
 
 let alias = ''
 const bridge: NexusBridge = {
+  account: (action) => ipcRenderer.invoke('nexus:account', alias, action),
+  openLogin: () => ipcRenderer.invoke('nexus:openLogin', alias),
+  planWorktree: (input) => ipcRenderer.invoke('nexus:planWorktree', alias, input),
+  createWorktree: (input, expected) =>
+    ipcRenderer.invoke('nexus:createWorktree', alias, input, expected),
+  review: (target) => ipcRenderer.invoke('nexus:review', alias, target),
+  confirm: (target, stamp) => ipcRenderer.invoke('nexus:confirm', alias, target, stamp),
   hosts: () => ipcRenderer.invoke('nexus:hosts'),
   selectHost: (name) => {
     alias = name

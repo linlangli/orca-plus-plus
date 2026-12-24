@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict'
+import { readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+export async function verifyEdits({ local, peer, workspace, workspaceId, until, restart }) {
+  const path = join(workspace, 'example.md')
+  const contents = () => readFileSync(path, 'utf8')
+  writeFileSync(path, 'Original\nUser draft\n')
+  const a = await local('new', workspaceId)
+  const b = await local('new', workspaceId)
+  async function propose(session, text) {
+    const run = await local('send', session, `review-edit-${text}`)
+    const state = await until(session, (s) => s.status === 'approval' || s.status === 'idle')
+    const pending = state.sessions.find((s) => s.id === session)
+    assert.equal(pending.editApproval, true)
+    return [run, pending.approvalId]
+  }
+  const [one, two] = await Promise.all([propose(a, 'First'), propose(b, 'Second')])
+  await assert.rejects(peer('review', ...one), /本地/)
+  await assert.rejects(local('decide', one[1], 'allow'))
+  const selection = await local('review', ...one)
+  const other = await local('review', ...two)
+  assert.equal(selection.action, 'apply')
+  assert.equal(contents(), 'Original\nUser draft\n')
+  const confirm = ({ stamp }, [run, approval]) =>
+    local('confirm', run, stamp, ...(approval ? [approval] : []))
+  await assert.rejects(peer('confirm', one[0], selection.stamp, one[1]), /本地/)
+  await confirm(selection, one)
+  assert.equal(contents(), 'First\nUser draft\n')
+  await assert.rejects(confirm(other, two), /刷新预览/)
+  const collision = await local('review', ...two)
+  assert(collision.files[0].conflict)
+  assert.equal(collision.files[0].lastWriter, 'review-edit-First')
+  await assert.rejects(confirm(collision, two), /冲突/)
+  await local('decide', two[1], 'deny')
+  await Promise.all([a, b].map((id) => until(id, (s) => s.status === 'idle')))
+  await restart()
+  const id = one[0]
+  const undo = await local('review', id)
+  assert.equal(undo.action, 'undo')
+  writeFileSync(path, 'First\nNew personal edit\n')
+  await assert.rejects(confirm(undo, [id]), /刷新预览/)
+  await confirm(await local('review', id), [id])
+  assert.equal(contents(), 'Original\nNew personal edit\n')
+  const redo = await local('review', id)
+  assert.equal(redo.action, 'redo')
+  await confirm(redo, [id])
+  assert.equal(contents(), 'First\nNew personal edit\n')
+  await assert.rejects(confirm(redo, [id]))
+  writeFileSync(path, 'My own rewrite\nNew personal edit\n')
+  const overlap = await local('review', id)
+  assert(overlap.files[0].conflict)
+  await assert.rejects(confirm(overlap, [id]), /冲突/)
+  if (process.platform !== 'win32') {
+    symlinkSync(path, join(workspace, 'link.md'))
+    await local('send', a, 'review-edit-link')
+    const state = await until(a, (s) => s.status === 'idle' || s.status === 'approval')
+    assert.equal(state.sessions.find((s) => s.id === a).status, 'idle')
+  }
+  assert.equal(contents(), 'My own rewrite\nNew personal edit\n')
+  console.log(
+    'PASS  reviewed Codex tools, stale approval and conflict protection, durable undo/redo, preservation of unrelated edits'
+  )
+}

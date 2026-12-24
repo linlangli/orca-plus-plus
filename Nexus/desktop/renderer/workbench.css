@@ -1,6 +1,7 @@
 @import 'tailwindcss' source(none);
 @source "./";
 @source "../../../src/renderer/src/components/ui/button.tsx";
+@source "../../../src/renderer/src/components/ui/input.tsx";
 @source "../../../src/renderer/src/components/ui/textarea.tsx";
 @source "../../../src/renderer/src/components/ui/menu-surface.ts";
 @source "../../../src/renderer/src/components/ui/command-list-variants.ts";

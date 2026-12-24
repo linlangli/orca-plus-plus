@@ -3,15 +3,22 @@ import { realpathSync, statSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 import { runCodex } from '../adapters/orca/codex'
 import type { Journal } from '../storage/journal'
+import { EditReviewService } from './edit-review'
+import { projectTool } from './project-tools'
+import type { TextChange } from '../storage/change-log'
+import type { ReviewTarget } from '../../protocol/edits'
 
 type Approval = {
   id: string
+  edit?: TextChange
+  writing?: boolean
   resolve: (decision: boolean) => void
   timer: NodeJS.Timeout
 }
 type ActiveRun = {
   controller: AbortController
   sessionId: string
+  local: boolean
   approval?: Approval
   completion?: Promise<void>
 }
@@ -29,20 +36,23 @@ export function folder(path: string) {
 
 export class Runs {
   private readonly active = new Map<string, ActiveRun>()
+  private readonly edits: EditReviewService
   constructor(
     private readonly journal: Journal,
     private readonly home: string
-  ) {}
+  ) {
+    this.edits = new EditReviewService(journal)
+  }
   get busy() {
-    return this.active.size > 0
+    return this.active.size > 0 || this.edits.busy
   }
 
-  send(sessionId: string, runId: string, prompt: string) {
+  send(sessionId: string, runId: string, prompt: string, local: boolean) {
     const target = this.journal.begin(sessionId, runId, prompt)
     if (!target) {
       return runId
     }
-    const run: ActiveRun = { controller: new AbortController(), sessionId }
+    const run: ActiveRun = { controller: new AbortController(), sessionId, local }
     this.active.set(runId, run)
     run.completion = this.execute(runId, run, target, prompt)
     return runId
@@ -55,6 +65,7 @@ export class Runs {
     prompt: string
   ) {
     const { sessionId, controller } = run
+    const editable = run.local && target.canEdit
     const { signal } = controller
     try {
       if (folder(target.cwd) !== target.cwd) {
@@ -64,8 +75,19 @@ export class Runs {
         ...target,
         home: this.home,
         prompt: (target.context ?? '') + prompt,
+        tool: editable
+          ? projectTool(
+              target.cwd,
+              (text) => {
+                if (this.active.get(runId) === run && !signal.aborted) {
+                  this.journal.event(sessionId, runId, 'tool', text)
+                }
+              },
+              (edit) => this.ask(runId, run, `审阅文件修改 · ${edit.path}`, edit)
+            )
+          : undefined,
         signal,
-        onThread: (id) => this.journal.thread(sessionId, runId, id),
+        onThread: (id) => this.journal.thread(sessionId, runId, id, editable),
         onEvent: (type, text) => {
           if (signal.aborted || !text) {
             return
@@ -93,15 +115,28 @@ export class Runs {
     }
   }
 
-  private ask(runId: string, run: ActiveRun, summary: string) {
-    if (run.controller.signal.aborted || run.approval || !summary || summary.length > 4096) {
+  private ask(runId: string, run: ActiveRun, summary: string, edit?: TextChange) {
+    if (
+      this.active.get(runId) !== run ||
+      run.controller.signal.aborted ||
+      run.approval ||
+      !summary ||
+      summary.length > 4096
+    ) {
       return Promise.resolve(false)
     }
     const id = randomUUID()
-    this.journal.transition(run.sessionId, runId, 'approval', 'approval', summary, id)
+    this.journal.transition(
+      run.sessionId,
+      runId,
+      'approval',
+      edit ? 'edit' : 'approval',
+      summary,
+      id
+    )
     return new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => this.decide(id, false), 5 * 60 * 1000)
-      run.approval = { id, resolve, timer }
+      run.approval = { id, resolve, timer, edit }
     })
   }
 
@@ -120,6 +155,9 @@ export class Runs {
       if (run.approval?.id !== id) {
         continue
       }
+      if (run.approval.writing || (allow && run.approval.edit)) {
+        throw new Error('请在执行主机上核对文件变更预览')
+      }
       this.journal.transition(
         run.sessionId,
         runId,
@@ -133,6 +171,47 @@ export class Runs {
     throw new Error('审批已处理或已失效')
   }
 
+  private pending(target: ReviewTarget) {
+    const run = this.active.get(target.runId)
+    if (!target.approvalId) {
+      return
+    }
+    const approval = run?.approval
+    if (
+      !run ||
+      !approval?.edit ||
+      approval.id !== target.approvalId ||
+      run.controller.signal.aborted
+    ) {
+      throw new Error('文件审批已过期')
+    }
+    return { run, approval }
+  }
+  review(target: ReviewTarget) {
+    return this.edits.preview(target, this.pending(target)?.approval.edit)
+  }
+  async confirm(target: ReviewTarget, stamp: string) {
+    const pending = this.pending(target)
+    const result = await this.edits.confirm(target, stamp, pending?.approval.edit, () => {
+      if (pending) {
+        this.pending(target)
+        pending.approval.writing = true
+        clearTimeout(pending.approval.timer)
+      }
+    })
+    if (pending && pending.run.approval === pending.approval) {
+      this.journal.transition(
+        pending.run.sessionId,
+        target.runId,
+        'running',
+        'decision',
+        result.failed ? '保存结果待核对' : '已确认本次文件修改'
+      )
+      this.dismiss(pending.run, !result.failed)
+    }
+    return result
+  }
+
   stop(runId: string) {
     const run = this.active.get(runId)
     if (!run) {
@@ -141,12 +220,16 @@ export class Runs {
     if (run.controller.signal.aborted) {
       return
     }
+    if (run.approval?.writing) {
+      throw new Error('正在保存文件，请稍后停止')
+    }
     this.journal.transition(run.sessionId, runId, 'stopping', 'notice', '正在停止')
     run.controller.abort()
     this.dismiss(run, false)
   }
 
   async cancelAll() {
+    await this.edits.drain()
     const pending = [...this.active.entries()]
     for (const [id] of pending) {
       this.stop(id)

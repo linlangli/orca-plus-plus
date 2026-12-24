@@ -34,6 +34,20 @@ export const server = createServer(async (req, res) => {
     role: 'assistant',
     content: [{ type: 'output_text', text: `reply-${n}` }]
   }
+  const start = body.input.findLastIndex((m) => m.role === 'user')
+  const edit = body.input[start]?.content?.[0]?.text
+  const calls = body.input.slice(start).filter((m) => m.type === 'function_call_output').length
+  if (edit?.startsWith('review-edit-') && calls < 2) {
+    const path = edit === 'review-edit-link' ? 'link.md' : 'example.md'
+    const args = calls ? { path, old_text: 'Original', new_text: edit.slice(12) } : { path }
+    item = {
+      id: `fc_${n}`,
+      call_id: `call_${n}`,
+      type: 'function_call',
+      name: calls ? 'nexus_edit_file' : 'nexus_read_file',
+      arguments: JSON.stringify(args)
+    }
+  }
   if (body.input.at(-1)?.content?.[0]?.text === 'ask-before-exec') {
     const tools = body.tools.map((t) => t.name)
     const name = tools.includes('exec_command') ? 'exec_command' : 'shell_command'

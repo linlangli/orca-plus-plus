@@ -5,6 +5,7 @@ import {
   readString
 } from '../../../../src/main/codex/app-server/codex-item-field-readers'
 import { startCodexServer } from './codex-stdio'
+import { projectTools, type ProjectTool } from '../../domains/project-tools'
 
 type Frame = Record<string, unknown>
 type CodexInput = {
@@ -12,6 +13,7 @@ type CodexInput = {
   home: string
   prompt: string
   chat: boolean
+  tool?: ProjectTool
   threadId?: string
   signal: AbortSignal
   onThread: (id: string) => void
@@ -39,6 +41,10 @@ export async function runCodex(input: CodexInput): Promise<void> {
       cwd,
       sandbox: 'read-only',
       ...review,
+      ...(input.tool && {
+        developerInstructions:
+          'For any file edit use only nexus_read_file then nexus_edit_file when available. Never change files through shell or apply_patch. If these tools are unavailable, explain that a new project tab is needed. After a refusal do not retry the change or seek other permissions.'
+      }),
       ...(input.chat && {
         developerInstructions:
           '这是独立聊天。只根据当前对话回答，不要访问项目、调用工具或执行命令。',
@@ -60,7 +66,11 @@ export async function runCodex(input: CodexInput): Promise<void> {
         startTurn
       )
     } else {
-      rpc.request('thread/start', params, startTurn)
+      rpc.request(
+        'thread/start',
+        { ...params, ...(input.tool && { dynamicTools: projectTools }) },
+        startTurn
+      )
     }
   }
 
@@ -82,7 +92,7 @@ export async function runCodex(input: CodexInput): Promise<void> {
     input.onThread(id)
     input.onEvent(
       'notice',
-      `Codex · ${redactString(readString(result, 'model') ?? '默认模型')} · 只读`
+      `Codex · ${redactString(readString(result, 'model') ?? '默认模型')} · ${input.tool ? '编辑需确认' : '只读'}`
     )
     rpc.request(
       'turn/start',
@@ -121,6 +131,30 @@ export async function runCodex(input: CodexInput): Promise<void> {
     const command = readString(params, 'command')
     const scopeMatches =
       !!threadId && !!turnId && params.threadId === threadId && params.turnId === turnId
+    if (method === 'item/tool/call') {
+      const tool = readString(params, 'tool')
+      let reply = { success: false, text: 'Tool unavailable for this request.' }
+      if (
+        input.tool &&
+        tool &&
+        scopeMatches &&
+        !params.namespace &&
+        approvalId === undefined &&
+        !input.signal.aborted
+      ) {
+        approvalId = id
+        reply = await input.tool(tool, params.arguments)
+        if (approvalId !== id || input.signal.aborted) {
+          return
+        }
+        approvalId = undefined
+      }
+      rpc.send({
+        id,
+        result: { success: reply.success, contentItems: [{ type: 'inputText', text: reply.text }] }
+      })
+      return
+    }
     if (method === 'item/commandExecution/requestApproval') {
       let allow = false
       if (
@@ -239,7 +273,10 @@ export async function runCodex(input: CodexInput): Promise<void> {
   try {
     rpc.request(
       'initialize',
-      { clientInfo: { name: 'nexus_desktop', title: 'Nexus', version: '0.0.1' } },
+      {
+        clientInfo: { name: 'nexus_desktop', title: 'Nexus', version: '0.0.1' },
+        capabilities: { experimentalApi: true }
+      },
       (info) => {
         if (info.codexHome !== home) {
           throw new Error('Codex 未使用 Nexus 专用目录')

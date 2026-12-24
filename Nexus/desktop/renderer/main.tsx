@@ -15,6 +15,7 @@ import { Sidebar } from './sidebar'
 import { Inspector, useInspector } from './inspector'
 import { SessionTabs } from './session-tabs'
 import { useHost, useSessions } from './host-state'
+import { useLocalAccount } from './local-account'
 import { IconButton, RenameDialog, type RenameTarget } from './workbench-controls'
 import type { Session } from '../../protocol'
 import './workbench.css'
@@ -47,6 +48,7 @@ function Workbench({ alias, switchTo }: { alias: string; switchTo: (name: string
   const workspace = snapshot?.workspaces.find((w) => w.id === session?.workspaceId)
   const folder = workspace?.kind === 'folder'
   const online = !!snapshot && !failure
+  const account = useLocalAccount(alias ? undefined : snapshot?.hostId)
   const inspector = useInspector(snapshot?.hostId, workspace?.id)
   const right = folder && !alias && inspector.panel.open
   const compact = right && !inspector.panel.full
@@ -114,6 +116,8 @@ function Workbench({ alias, switchTo }: { alias: string; switchTo: (name: string
             rename
           }}
           onSearch={() => setSearch(true)}
+          account={account}
+          created={created}
         />
       )}
       <section className="flex min-w-0 flex-1 flex-col">
@@ -185,6 +189,8 @@ function Workbench({ alias, switchTo }: { alias: string; switchTo: (name: string
           </div>
         ) : session && snapshot ? (
           <Conversation
+            local={!alias}
+            ready={account.ready}
             key={session.id}
             {...{ snapshot, session, online, refresh, jump, choose }}
           />
@@ -213,6 +219,7 @@ function Workbench({ alias, switchTo }: { alias: string; switchTo: (name: string
           </div>
         )}
       </section>
+      {account.dialog}
       {right && <Inspector key={workspace.id} workspaceId={workspace.id} inspector={inspector} />}
       <Suspense fallback={null}>
         {snapshot && search && (

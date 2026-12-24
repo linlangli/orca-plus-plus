@@ -29,7 +29,7 @@ function Notice({ children }: { children: ReactNode }) {
   )
 }
 
-function DocumentText({
+export function DocumentText({
   content,
   diff,
   target

@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import {
   ChevronDown,
   ChevronRight,
-  Command,
+  UserRound,
   Folder,
   FolderOpen,
   FolderPlus,
@@ -18,6 +18,9 @@ import { Button } from '@/components/ui/button'
 import type { Session, Snapshot } from '../../protocol'
 import { busy } from './session-state'
 import { Actions, IconButton, renameAction, type Rename } from './workbench-controls'
+const WorktreeDialog = lazy(async () => ({
+  default: (await import('./worktree-dialog')).WorktreeDialog
+}))
 
 type Props = {
   snapshot?: Snapshot
@@ -34,6 +37,8 @@ type Props = {
   addSession: (workspaceId: string) => void
   onSearch: () => void
   rename: Rename
+  created: (id: string) => void
+  account: { label: string; show: () => void }
 }
 
 export function Activity({ items }: { items: Session[] }) {
@@ -64,8 +69,11 @@ export function Sidebar({
   addChat,
   addSession,
   onSearch,
+  account,
+  created,
   rename
 }: Props) {
+  const [creating, setCreating] = useState<Snapshot['projects'][number]>()
   const [folded, setFolded] = useState<string[]>([])
   const online = !!snapshot && !failure
   const local = online && !alias
@@ -148,7 +156,7 @@ export function Sidebar({
           const dirs = workspaces.get(project.id) ?? []
           const add = () => {
             setFolded((v) => v.filter((id) => id !== project.id))
-            addProject(project.id)
+            setCreating(project)
           }
           const FolderIcon = closed ? Folder : FolderOpen
           return (
@@ -156,7 +164,16 @@ export function Sidebar({
               <div className="group flex items-center">
                 <Actions
                   actions={[
-                    ...(local ? [{ label: '关联已有目录', icon: <FolderPlus />, run: add }] : []),
+                    ...(local
+                      ? [
+                          { label: '新建工作树', icon: <Layers />, run: add },
+                          {
+                            label: '关联已有目录',
+                            icon: <FolderPlus />,
+                            run: () => addProject(project.id)
+                          }
+                        ]
+                      : []),
                     renameAction(rename, 'project', project.id, project.name)
                   ]}
                 >
@@ -182,7 +199,7 @@ export function Sidebar({
                 </Actions>
                 {local && (
                   <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-                    <IconButton label="关联已有目录" onClick={add}>
+                    <IconButton label={`新建工作树 · ${project.name}`} onClick={add}>
                       <Plus />
                     </IconButton>
                   </div>
@@ -228,10 +245,24 @@ export function Sidebar({
         })}
       </nav>
       <div className="flex items-center gap-2 px-2 pt-2 text-xs font-semibold">
-        <span className="grid size-6 place-items-center rounded-lg bg-foreground text-background">
-          <Command className="size-3.5" />
-        </span>
-        Nexus
+        {alias ? (
+          <span className="truncate text-muted-foreground">Nexus · 远程</span>
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!online}
+            aria-label="账户管理"
+            title={account.label}
+            className="min-w-0 gap-2 px-0.5 text-xs"
+            onClick={account.show}
+          >
+            <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-foreground text-background">
+              <UserRound className="size-3.5" />
+            </span>
+            <span className="truncate">{account.label}</span>
+          </Button>
+        )}
         <div className="ml-auto">
           {snapshot && (
             <IconButton label="快捷搜索" onClick={onSearch}>
@@ -240,6 +271,18 @@ export function Sidebar({
           )}
         </div>
       </div>
+      {creating && (
+        <Suspense fallback={null}>
+          <WorktreeDialog
+            project={creating}
+            onCreated={(id) => {
+              setCreating(undefined)
+              created(id)
+            }}
+            onClose={() => setCreating(undefined)}
+          />
+        </Suspense>
+      )}
     </aside>
   )
 }

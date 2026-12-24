@@ -1,4 +1,7 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { accountState, accountAction, deviceLoginUrl } from '../../protocol/account'
+import { worktreeInput, worktreePlan } from '../../protocol/worktree'
+import { reviewTarget, editReview, reviewResult } from '../../protocol/edits'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -128,6 +131,52 @@ async function open() {
     })
   }
   handle('hosts', async () => peers())
+  function localOnly(name: unknown) {
+    if (name !== '') {
+      throw new Error('此操作仅允许在执行主机本地完成')
+    }
+    return name
+  }
+  handle('account', async (name, action) =>
+    accountState.parse(
+      await request(localOnly(name), { method: 'account', action: accountAction.parse(action) })
+    )
+  )
+  handle('openLogin', async (name) => {
+    const data = accountState.parse(
+      await request(localOnly(name), { method: 'account', action: 'status' })
+    )
+    if (data.status !== 'pending' || data.url !== deviceLoginUrl) {
+      throw new Error('登录请求已失效，请重新登录')
+    }
+    await shell.openExternal(deviceLoginUrl)
+  })
+  handle('planWorktree', async (name, input) =>
+    worktreePlan.parse(
+      await request(localOnly(name), { method: 'planWorktree', input: worktreeInput.parse(input) })
+    )
+  )
+  handle('createWorktree', async (name, input, expected) =>
+    request(localOnly(name), {
+      method: 'createWorktree',
+      input: worktreeInput.parse(input),
+      expected: worktreePlan.parse(expected)
+    })
+  )
+  handle('review', async (name, target) =>
+    editReview.parse(
+      await request(localOnly(name), { method: 'review', target: reviewTarget.parse(target) })
+    )
+  )
+  handle('confirm', async (name, target, stamp) =>
+    reviewResult.parse(
+      await request(localOnly(name), {
+        method: 'confirm',
+        target: reviewTarget.parse(target),
+        stamp: String(stamp)
+      })
+    )
+  )
   handle('snapshot', async (name, after, expected, known) => {
     const { hostId } = await connection(name)
     const result = await request(name, {

@@ -10,45 +10,22 @@ import {
   type Snapshot
 } from '../../protocol'
 import type { MergeInput } from '../../protocol/merge'
-import { createMerge, mergeContext, mergeSchema, allMergeSources } from './merge'
-
-const schema = `
- CREATE TABLE identity(hostId TEXT PRIMARY KEY);
- CREATE TABLE workspaces(id TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE, name TEXT NOT NULL);
- CREATE TABLE sessions(id TEXT PRIMARY KEY, workspaceId TEXT NOT NULL REFERENCES workspaces(id),
-   title TEXT NOT NULL, status TEXT NOT NULL, runId TEXT, approvalId TEXT UNIQUE, threadId TEXT UNIQUE);
- CREATE TABLE runs(id TEXT PRIMARY KEY, sessionId TEXT NOT NULL REFERENCES sessions(id), prompt TEXT NOT NULL);
- CREATE TABLE events(sequence INTEGER PRIMARY KEY, sessionId TEXT NOT NULL REFERENCES sessions(id),
-   runId TEXT NOT NULL REFERENCES runs(id), type TEXT NOT NULL, text TEXT NOT NULL);
- PRAGMA user_version=1;
-`
-const workspaceSchema = `
- CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT NOT NULL);
- ALTER TABLE workspaces ADD COLUMN kind TEXT NOT NULL DEFAULT 'folder' CHECK(kind IN ('chat','folder'));
- ALTER TABLE workspaces ADD COLUMN projectId TEXT REFERENCES projects(id);
- INSERT INTO projects SELECT id,name FROM workspaces ORDER BY rowid;
- UPDATE workspaces SET projectId=id;
- ALTER TABLE sessions ADD COLUMN customTitle INTEGER NOT NULL DEFAULT 0;
- CREATE INDEX session_events ON events(sessionId,sequence);
- CREATE INDEX run_events ON events(runId,type,sequence);
- ${mergeSchema}
- PRAGMA user_version=2;
-`
-const publicColumns = `id,workspaceId,title,status,runId,approvalId,
- CASE WHEN approvalId IS NOT NULL THEN
- (SELECT text FROM events WHERE events.runId=sessions.runId AND type='approval'
- ORDER BY sequence DESC LIMIT 1) END AS approvalText`
+import { createMerge, mergeContext, allMergeSources } from './merge'
+import { publicColumns, schema, workspaceSchema } from './session-schema'
+import { ChangeLog, changeSchema } from './change-log'
 
 export class Journal {
   readonly hostId: string
+  readonly changes: ChangeLog
   private readonly boot = randomUUID()
   private readonly db: Database
   constructor(path: string) {
     const db = new Database(path)
     this.db = db
+    this.changes = new ChangeLog(db)
     try {
       const version = db.pragma('user_version', { simple: true })
-      if (version !== 0 && version !== 1 && version !== 2) {
+      if (version !== 0 && version !== 1 && version !== 2 && version !== 3) {
         throw new Error('数据库版本不兼容，请升级 Nexus')
       }
       db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL')
@@ -60,6 +37,10 @@ export class Journal {
         if (version < 2) {
           db.exec(workspaceSchema)
         }
+        if (version < 3) {
+          db.exec(changeSchema)
+        }
+        this.changes.recover()
         const hostId = db.prepare('SELECT hostId FROM identity').get()?.hostId
         if (typeof hostId !== 'string') {
           throw new Error('缺少主机身份')
@@ -113,6 +94,9 @@ export class Journal {
       .all()
       .map((session) => ({
         ...session,
+        editApproval: session.approvalKind === 'edit',
+        hasThread: !!session.hasThread,
+        canEdit: !!session.canEdit,
         sources: sources.get(String(session.id)) ?? []
       }))
     const events = this.db
@@ -157,6 +141,16 @@ export class Journal {
         .run(workspaceId, path, name, projectId ?? workspaceId)
       return this.create(workspaceId, randomUUID())
     })
+  }
+
+  projectRoot(id: string, target?: string) {
+    if (!this.db.prepare('SELECT 1 FROM projects WHERE id=?').get(id)) {
+      throw new Error('项目不存在')
+    }
+    if (target && this.db.prepare('SELECT 1 FROM workspaces WHERE path=?').get(target)) {
+      throw new Error('路径已关联，请更换名称')
+    }
+    return this.fileRoot(id)
   }
 
   fileRoot(workspaceId: string) {
@@ -234,7 +228,7 @@ export class Journal {
       }
       const row = this.db
         .prepare(
-          `SELECT s.status,s.threadId,w.path,w.kind FROM sessions s JOIN workspaces w ON s.workspaceId=w.id WHERE s.id=?`
+          `SELECT s.status,s.threadId,s.editTools,w.path,w.kind FROM sessions s JOIN workspaces w ON s.workspaceId=w.id WHERE s.id=?`
         )
         .get(sessionId)
       if (!row) {
@@ -253,18 +247,20 @@ export class Journal {
       return {
         cwd: String(row.path),
         chat: row.kind === 'chat',
+        canEdit: row.kind === 'folder' && (!row.threadId || !!row.editTools),
         context: row.threadId ? undefined : mergeContext(this.db, sessionId),
         threadId: typeof row.threadId === 'string' ? row.threadId : undefined
       }
     })
   }
 
-  thread(sessionId: string, runId: string, id: string) {
+  thread(sessionId: string, runId: string, id: string, editTools: boolean) {
     const changed = this.db
       .prepare(
-        'UPDATE sessions SET threadId=? WHERE id=? AND runId=? AND (threadId IS NULL OR threadId=?)'
+        `UPDATE sessions SET editTools=CASE WHEN threadId IS NULL THEN ? ELSE editTools END,
+        threadId=? WHERE id=? AND runId=? AND (threadId IS NULL OR threadId=?)`
       )
-      .run(id, sessionId, runId, id)
+      .run(Number(editTools), id, sessionId, runId, id)
     if (!changed.changes) {
       throw new Error('Codex 线程与当前会话不匹配')
     }

@@ -6,14 +6,15 @@ import { maxFileBytes } from '../../protocol/files'
 
 export class GitPreviewError extends Error {}
 
-async function git(
+export async function git(
   root: string,
   args: string[],
   allowMissing = false,
-  maxOutputBytes = 1024 * 1024
+  maxOutputBytes = 1024 * 1024,
+  timeoutMs = 5000
 ) {
   const result = await runProcess({
-    timeoutMs: 5000,
+    timeoutMs,
     killOnOutputLimit: true,
     program: 'git',
     cwd: dirname(process.execPath),
@@ -34,6 +35,10 @@ async function git(
       'core.untrackedCache=false',
       '-c',
       'gc.auto=0',
+      '-c',
+      'maintenance.auto=false',
+      '-c',
+      'submodule.recurse=false',
       ...args
     ],
     env: {
@@ -63,7 +68,7 @@ async function git(
   return result.stdoutBytes
 }
 
-async function repository(root: string) {
+export async function repository(root: string) {
   const marker = join(root, '.git')
   const info = await lstat(marker).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') {

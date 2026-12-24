@@ -18,6 +18,8 @@ import { acquireOrcadInstanceLock, UnixSocketTransport } from '../adapters/orca/
 import { Journal } from '../storage/journal'
 import { Runs, folder } from '../domains/runs'
 import { inspectFiles } from '../domains/files'
+import { Account } from '../domains/account'
+import { planWorktree, createWorktree } from '../domains/worktree'
 import type { startRemote } from '../../remote'
 
 function privateDirectory(path: string) {
@@ -43,6 +45,9 @@ async function serve() {
   }
   const journal = new Journal(dbFile)
   const runs = new Runs(journal, home)
+  const account = new Account(home)
+  const creating = new Set<Promise<string>>()
+  const busy = () => runs.busy || creating.size > 0 || account.pending
   const token = randomBytes(32).toString('hex')
   const windows = process.platform === 'win32'
   const socketRoot = windows ? null : mkdtempSync('/tmp/nexus-')
@@ -62,7 +67,13 @@ async function serve() {
     }
     closing = true
     rmSync(metadata, { force: true })
-    await Promise.all([runs.cancelAll(), transport.stop(), remote?.close()])
+    await Promise.all([
+      runs.cancelAll(),
+      account.close(),
+      Promise.allSettled(creating),
+      transport.stop(),
+      remote?.close()
+    ])
     if (socketRoot) {
       rmdirSync(socketRoot)
     }
@@ -94,6 +105,29 @@ async function serve() {
       throw new Error('请在执行主机本地进行此操作')
     }
     switch (c.method) {
+      case 'account':
+        if (c.action === 'login' && runs.busy) {
+          throw new Error('请等待本机任务结束后再登录')
+        }
+        return account.run(c.action)
+      case 'planWorktree':
+        return planWorktree(journal.projectRoot(c.input.projectId), c.input)
+      case 'createWorktree': {
+        const project = journal.projectRoot(c.input.projectId, c.expected.path)
+        const work = createWorktree(project, c.input, c.expected).then((path) =>
+          journal.open(folder(path), c.input.projectId)
+        )
+        creating.add(work)
+        try {
+          return await work
+        } finally {
+          creating.delete(work)
+        }
+      }
+      case 'review':
+        return runs.review(c.target)
+      case 'confirm':
+        return runs.confirm(c.target, c.stamp)
       case 'snapshot':
         return journal.snapshot(c.after, c.known)
       case 'new':
@@ -116,7 +150,10 @@ async function serve() {
         return inspectFiles(path, c.query)
       }
       case 'send':
-        return runs.send(c.sessionId, c.operationId, c.prompt)
+        if (account.pending) {
+          throw new Error('待本机登录结束后再发送')
+        }
+        return runs.send(c.sessionId, c.operationId, c.prompt, device === undefined)
       case 'stop':
         runs.stop(c.runId)
         return null
@@ -136,8 +173,8 @@ async function serve() {
         await networking().approve(c.deviceId)
         return null
       case 'shutdown':
-        if (runs.busy) {
-          throw new Error('仍有任务在执行，请停止任务后再关闭')
+        if (busy()) {
+          throw new Error('仍有任务或授权在执行，请处理后再关闭')
         }
         requested = true
         setImmediate(() => void shutdown())
@@ -167,7 +204,7 @@ async function serve() {
     const bind = process.env.NEXUS_BIND
     if (!bind && process.env.NEXUS_AUTO_STARTED === '1') {
       setInterval(() => {
-        if (runs.busy) {
+        if (busy()) {
           lastCall = Date.now()
         } else if (Date.now() - lastCall > 300_000) {
           void shutdown()

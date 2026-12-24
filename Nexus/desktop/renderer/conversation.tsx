@@ -1,4 +1,13 @@
-import { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useState,
+  useMemo,
+  useEffect,
+  useRef,
+  useLayoutEffect
+} from 'react'
 import {
   ArrowUp,
   Combine,
@@ -12,14 +21,19 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import type { Snapshot, Session } from '../../protocol'
 import { busy, explain } from './session-state'
+import { Approval, Recovery } from './run-actions'
+import type { ReviewTarget } from '../../protocol/edits'
 import { Timeline } from './timeline'
 
 const api = window.nexus
+const EditDialog = lazy(async () => ({ default: (await import('./edit-dialog')).EditDialog }))
 
 export function Conversation({
   snapshot,
   session,
   online,
+  local,
+  ready,
   jump,
   choose,
   refresh
@@ -27,12 +41,17 @@ export function Conversation({
   snapshot: Snapshot
   session: Session
   online: boolean
+  local: boolean
+  ready: () => boolean
   jump?: { id: string; sequence: number }
   choose: (id: string, sequence?: number) => void
   refresh: () => void
 }) {
   const key = `draft.${snapshot.hostId}.${session.id}`
   const [draft, setDraft] = useState(() => localStorage.getItem(key) ?? '')
+  const [target, setTarget] = useState<ReviewTarget>()
+  const review = useCallback((t: ReviewTarget) => setTarget(t), [])
+  const input = useRef<HTMLTextAreaElement>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const scroll = useRef<HTMLDivElement>(null)
@@ -95,7 +114,7 @@ export function Conversation({
     }
   }
   function submit() {
-    if (active || !draft.trim()) {
+    if (active || !draft.trim() || !ready()) {
       return
     }
     void perform(async () => {
@@ -144,7 +163,16 @@ export function Conversation({
           )}
           {events.length ? (
             <div>
-              <Timeline events={events} />
+              <Timeline events={events} review={local ? review : undefined} />
+              <Recovery
+                session={session}
+                events={events}
+                disabled={!!draft || pending || snapshot.hasMore}
+                restore={(text) => {
+                  change(text)
+                  input.current?.focus()
+                }}
+              />
             </div>
           ) : (
             <div className="m-auto flex flex-col items-center gap-2 text-center">
@@ -171,32 +199,27 @@ export function Conversation({
             {error}
           </p>
         )}
-        {session.approvalId && session.approvalText && (
-          <section className="mb-3 rounded-xl bg-muted p-4 text-sm">
-            <strong className="flex items-center gap-2">
-              <ShieldCheck className="size-4" />
-              等待你的确认 · {snapshot.hostName}
-            </strong>
-            <pre className="my-3 max-h-40 overflow-auto font-mono text-xs leading-5 whitespace-pre-wrap break-all">
-              {session.approvalText}
-            </pre>
-            <div className="flex justify-end gap-2">
-              {[false, true].map((allow) => (
-                <Button
-                  key={String(allow)}
-                  size="sm"
-                  variant={allow ? 'default' : 'outline'}
-                  disabled={!online || pending}
-                  onClick={() => void perform(() => api.decide(String(session.approvalId), allow))}
-                >
-                  {allow ? '允许一次' : '拒绝'}
-                </Button>
-              ))}
-            </div>
-          </section>
+        <Approval
+          session={session}
+          hostName={snapshot.hostName}
+          local={local}
+          disabled={!online || pending}
+          review={review}
+          decide={(id, allow) => void perform(() => api.decide(id, allow))}
+        />
+        {target && (
+          <Suspense fallback={null}>
+            <EditDialog
+              target={target}
+              title={session.title}
+              refresh={refresh}
+              onClose={() => setTarget(undefined)}
+            />
+          </Suspense>
         )}
         <section className="composer rounded-2xl border border-border bg-background p-3 shadow-sm">
           <Textarea
+            ref={input}
             aria-label="消息"
             value={draft}
             maxLength={24000}
@@ -218,7 +241,15 @@ export function Conversation({
           />
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <ShieldCheck className="ml-1 size-3.5" />
-            <span>{chat ? '独立聊天' : '只读 · 按需审批'}</span>
+            <span
+              title={
+                local && !chat && !session.canEdit
+                  ? '此线程未启用受控编辑，请新建项目页签'
+                  : undefined
+              }
+            >
+              {chat ? '独立聊天' : local && session.canEdit ? '编辑需确认' : '只读 · 按需审批'}
+            </span>
             {active && (
               <span className="flex items-center gap-1">
                 <LoaderCircle className="size-3 animate-spin" />

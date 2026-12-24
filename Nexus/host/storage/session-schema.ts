@@ -1,0 +1,35 @@
+import { mergeSchema } from './merge'
+
+export const schema = `
+ CREATE TABLE identity(hostId TEXT PRIMARY KEY);
+ CREATE TABLE workspaces(id TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE, name TEXT NOT NULL);
+ CREATE TABLE sessions(id TEXT PRIMARY KEY, workspaceId TEXT NOT NULL REFERENCES workspaces(id),
+   title TEXT NOT NULL, status TEXT NOT NULL, runId TEXT, approvalId TEXT UNIQUE, threadId TEXT UNIQUE);
+ CREATE TABLE runs(id TEXT PRIMARY KEY, sessionId TEXT NOT NULL REFERENCES sessions(id), prompt TEXT NOT NULL);
+ CREATE TABLE events(sequence INTEGER PRIMARY KEY, sessionId TEXT NOT NULL REFERENCES sessions(id),
+   runId TEXT NOT NULL REFERENCES runs(id), type TEXT NOT NULL, text TEXT NOT NULL);
+ PRAGMA user_version=1;
+`
+export const workspaceSchema = `
+ CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT NOT NULL);
+ ALTER TABLE workspaces ADD COLUMN kind TEXT NOT NULL DEFAULT 'folder' CHECK(kind IN ('chat','folder'));
+ ALTER TABLE workspaces ADD COLUMN projectId TEXT REFERENCES projects(id);
+ INSERT INTO projects SELECT id,name FROM workspaces ORDER BY rowid;
+ UPDATE workspaces SET projectId=id;
+ ALTER TABLE sessions ADD COLUMN customTitle INTEGER NOT NULL DEFAULT 0;
+ CREATE INDEX session_events ON events(sessionId,sequence);
+ CREATE INDEX run_events ON events(runId,type,sequence);
+ ${mergeSchema}
+ PRAGMA user_version=2;
+`
+
+export const publicColumns = `id,workspaceId,title,status,runId,approvalId,
+ threadId IS NOT NULL AS hasThread,
+ (threadId IS NULL OR editTools=1) AND EXISTS
+ (SELECT 1 FROM workspaces w WHERE w.id=sessions.workspaceId AND w.kind='folder') AS canEdit,
+ CASE WHEN approvalId IS NOT NULL THEN
+ (SELECT type FROM events WHERE events.runId=sessions.runId AND type IN ('edit','approval')
+ ORDER BY sequence DESC LIMIT 1) END AS approvalKind,
+ CASE WHEN approvalId IS NOT NULL THEN
+ (SELECT text FROM events WHERE events.runId=sessions.runId AND type IN ('edit','approval')
+ ORDER BY sequence DESC LIMIT 1) END AS approvalText`

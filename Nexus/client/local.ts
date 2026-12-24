@@ -31,7 +31,10 @@ export async function local(command: Command, target = localEndpoint()): Promise
     const socket = connect(target.socket)
     let buffer = ''
     socket.setEncoding('utf8')
-    socket.setTimeout(10000, () => socket.destroy(new Error('主机响应超时，请核对操作结果')))
+    socket.setTimeout(
+      command.method === 'createWorktree' ? 90000 : command.method === 'account' ? 35000 : 10000,
+      () => socket.destroy(new Error('主机响应超时，请核对操作结果'))
+    )
     socket.once('connect', () => {
       const { token, hostId } = target
       socket.write(`${JSON.stringify({ token, hostId, command, version })}\n`)

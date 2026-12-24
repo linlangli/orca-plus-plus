@@ -1,0 +1,231 @@
+import { realpathSync } from 'node:fs'
+import { z } from 'zod'
+import {
+  HOST_ACCOUNT_SIGN_IN_OWNER_SILENCE_MS,
+  isHostAccountSignInPage
+} from '../../../src/shared/agent-accounts/host-account-sign-in-types'
+import { readRecord, readString } from '../../../src/main/codex/app-server/codex-item-field-readers'
+import { accountState, type AccountAction, type AccountState } from '../../protocol/account'
+import { startCodexServer } from '../adapters/orca/codex-stdio'
+
+type Frame = Record<string, unknown>
+const unavailable = (detail: string): AccountState => ({
+  status: 'unavailable',
+  label: '无法确认账户',
+  detail
+})
+const signedOut: AccountState = { status: 'signedOut', label: '未登录' }
+const readFailure = unavailable('请确认已安装 Codex CLI，检查网络后再刷新。')
+const plans = new Map([
+  ['free', 'Free'],
+  ['go', 'Go'],
+  ['plus', 'Plus'],
+  ['pro', 'Pro'],
+  ['business', 'Business'],
+  ['team', 'Team'],
+  ['enterprise', 'Enterprise'],
+  ['edu', 'Edu']
+])
+
+function identity(result: Frame): AccountState {
+  const account = readRecord(result.account)
+  if (account.type === 'chatgpt') {
+    const email = z.email().max(254).safeParse(account.email)
+    const plan = plans.get(String(account.planType))
+    return {
+      status: 'signedIn',
+      label: email.success ? email.data : 'ChatGPT',
+      detail: plan ? `ChatGPT ${plan}` : 'ChatGPT'
+    }
+  }
+  if (
+    result.requiresOpenaiAuth === false ||
+    ['apiKey', 'gcp', 'amazonBedrock'].includes(String(account.type))
+  ) {
+    return {
+      status: 'external',
+      label: '外部配置',
+      detail: 'Codex 正在使用已有配置，Nexus 会保留当前连接。'
+    }
+  }
+  return result.account === null && result.requiresOpenaiAuth === true ? signedOut : readFailure
+}
+
+function attempt(directory: string, login: boolean) {
+  const home = realpathSync.native(directory)
+  const prompt = Promise.withResolvers<AccountState>()
+  const rpc = startCodexServer(home, receive)
+  let loginId: string | undefined
+  let result = readFailure
+  let phase: 'starting' | 'waiting' | 'verifying' | 'finished' = 'starting'
+  let timer = setTimeout(() => finish(unavailable('Codex 响应超时，请刷新重试。')), 7000)
+  const done = rpc.done
+    .catch(() => {
+      result = readFailure
+    })
+    .then(async () => {
+      phase = 'finished'
+      clearTimeout(timer)
+      try {
+        await rpc.close()
+      } catch {
+        return unavailable('无法确认 Codex 已退出，请检查主机状态。')
+      }
+      return result
+    })
+
+  function finish(state: AccountState) {
+    phase = 'finished'
+    clearTimeout(timer)
+    result = state
+    rpc.settle()
+  }
+
+  function begin(frame: Frame) {
+    const page = readString(frame, 'verificationUrl')
+    const state = accountState.safeParse({
+      status: 'pending',
+      label: '等待授权',
+      url: page,
+      userCode: frame.userCode
+    })
+    const id = readString(frame, 'loginId')
+    if (
+      frame.type !== 'chatgptDeviceCode' ||
+      !id ||
+      !page ||
+      !isHostAccountSignInPage('codex', page) ||
+      !state.success
+    ) {
+      finish(unavailable('Codex 未返回有效的官方设备授权页面，请检查 CLI 版本。'))
+      return
+    }
+    loginId = id
+    phase = 'waiting'
+    clearTimeout(timer)
+    timer = setTimeout(() => cancel(true), HOST_ACCOUNT_SIGN_IN_OWNER_SILENCE_MS)
+    prompt.resolve(state.data)
+  }
+
+  function verify(fallback: AccountState) {
+    rpc.request('account/read', { refreshToken: false }, (reply) => {
+      const account = identity(reply)
+      finish(account.status === 'signedOut' ? fallback : account)
+    })
+  }
+
+  function nextStage() {
+    phase = 'verifying'
+    clearTimeout(timer)
+    timer = setTimeout(() => finish(readFailure), 6500)
+  }
+
+  function cancel(expired = false) {
+    if (phase === 'waiting') {
+      nextStage()
+      rpc.request('account/login/cancel', { loginId }, () =>
+        verify(expired ? unavailable('授权已超时，请刷新后重试。') : signedOut)
+      )
+    } else if (phase === 'starting') {
+      finish(unavailable('已停止授权，请刷新确认当前状态。'))
+    }
+    return done
+  }
+
+  function receive(frame: Frame) {
+    if (phase !== 'waiting' || frame.method !== 'account/login/completed') {
+      return
+    }
+    const params = readRecord(frame.params)
+    if (params.loginId !== loginId) {
+      return
+    }
+    nextStage()
+    verify(
+      unavailable(
+        params.success === true
+          ? '尚未读到已授权的 ChatGPT 账户，请刷新确认。'
+          : '授权未完成。请检查 ChatGPT 的设备代码登录设置后重试。'
+      )
+    )
+  }
+
+  rpc.request(
+    'initialize',
+    {
+      clientInfo: { name: 'nexus_desktop', title: 'Nexus', version: '0.0.1' }
+    },
+    (info) => {
+      if (info.codexHome !== home) {
+        finish(unavailable('Codex 未使用 Nexus 的专用目录，已中止。'))
+        return
+      }
+      rpc.send({ method: 'initialized' })
+      rpc.request('account/read', { refreshToken: false }, (reply) => {
+        const account = identity(reply)
+        if (login && account.status === 'signedOut') {
+          rpc.request('account/login/start', { type: 'chatgptDeviceCode' }, begin)
+        } else {
+          finish(account)
+        }
+      })
+    }
+  )
+  const initial = Promise.race([prompt.promise, done])
+  return {
+    login,
+    done,
+    cancel,
+    status: () => (phase === 'starting' || phase === 'waiting' ? initial : done),
+    prompted: () => !!loginId
+  }
+}
+
+export class Account {
+  private active?: ReturnType<typeof attempt>
+  private lastFailure?: AccountState
+  private closed = false
+  constructor(private readonly home: string) {}
+
+  get pending() {
+    return this.active?.login === true
+  }
+
+  async run(action: AccountAction): Promise<AccountState> {
+    if (this.closed) {
+      return unavailable('主机正在关闭。')
+    }
+    if (this.active) {
+      if (action === 'cancel' && this.active.login) {
+        return this.active.cancel()
+      }
+      if (action === 'login' && !this.active.login) {
+        return unavailable('正在检查当前连接，请刷新后继续。')
+      }
+      return this.active.status()
+    }
+    const previous = this.lastFailure
+    this.lastFailure = undefined
+    if (previous && action === 'status') {
+      return previous
+    }
+    try {
+      const request = attempt(this.home, action === 'login')
+      this.active = request
+      void request.done.then((state) => {
+        if (request.prompted() && state.status === 'unavailable') {
+          this.lastFailure = state
+        }
+        this.active = undefined
+      })
+      return await request.status()
+    } catch {
+      return readFailure
+    }
+  }
+
+  async close() {
+    this.closed = true
+    await this.active?.cancel()
+  }
+}

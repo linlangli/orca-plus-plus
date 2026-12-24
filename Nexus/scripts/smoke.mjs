@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { verifyEdits } from './edit-smoke.mjs'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import {
@@ -113,7 +114,8 @@ try {
   mkdirSync(workspace)
   mkdirSync(second)
   symlinkSync(workspace, alias, process.platform === 'win32' ? 'junction' : 'dir')
-  const { hostId } = await start()
+  const { hostId, port } = await start()
+  env.NEXUS_PORT = String(port)
   const race = await runProcess({
     program,
     cwd: out,
@@ -145,6 +147,13 @@ try {
   await local('approve', device.deviceId)
   assert.equal((await peer('snapshot')).hostId, hostId)
   await assert.rejects(peer('open', dir))
+  assert.equal((await local('account')).status, 'external')
+  await assert.rejects(peer('account'), /本地/)
+  const folderInput = JSON.stringify({ projectId: project, name: 'scratch', kind: 'folder' })
+  const folderPlan = JSON.stringify(await local('planWorktree', folderInput))
+  await assert.rejects(peer('createWorktree', folderInput, folderPlan), /本地/)
+  await local('createWorktree', folderInput, folderPlan)
+  await assert.rejects(local('createWorktree', folderInput, folderPlan))
   writeFileSync(join(workspace, 'example.md'), 'local content')
   const searchFile = [
     'files',
@@ -191,6 +200,18 @@ try {
   await assert.rejects(
     local('merge', JSON.stringify({ ...input, workspaceId: state.workspaces[1].id }))
   )
+  await verifyEdits({
+    local,
+    peer,
+    workspace,
+    workspaceId: state.workspaces[0].id,
+    until,
+    restart: async () => {
+      await shutdown()
+      await start()
+    }
+  })
+  assert.equal((await peer('snapshot')).hostId, hostId)
   await local('revoke', device.deviceId)
   await assert.rejects(peer('snapshot'))
   console.log('PASS  real command approval, dual-client race, revocation')
@@ -211,7 +232,11 @@ try {
   assert.equal(merged.sessions.find((s) => s.id === mergeId).title, 'combined')
   assert(inputs.at(-1).includes('alpha-only') && inputs.at(-1).includes('beta-only'))
   assert(!inputs.at(-1).includes('resume-here'))
-  assert.equal(merged.events.filter((e) => e.type === 'decision').length, 1)
+  assert.deepEqual(
+    merged.events.filter((e) => e.type === 'decision' && e.sessionId === mergeId),
+    []
+  )
+  assert.equal(merged.events.filter((e) => e.type === 'decision' && e.sessionId === b).length, 1)
   const chat = await local('chat')
   await local('rename', 'session', chat, 'standalone')
   await local('send', chat, 'hello-chat')

@@ -1,10 +1,19 @@
 import { memo } from 'react'
-import { Check, CircleAlert, Command, ShieldCheck, Terminal } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Check, CircleAlert, Command, ShieldCheck, Terminal, FileDiff } from 'lucide-react'
+import type { ReviewTarget } from '../../protocol/edits'
 import type { Snapshot } from '../../protocol'
 import { mergeSessionDeltas } from './search-snapshot'
 
-export const Timeline = memo(function Timeline({ events }: { events: Snapshot['events'] }) {
-  return mergeSessionDeltas(events).map(({ type, text, sequence }) => {
+export const Timeline = memo(function Timeline({
+  events,
+  review
+}: {
+  events: Snapshot['events']
+  review?: (target: ReviewTarget) => void
+}) {
+  const changes = new Set(events.filter((e) => e.type === 'change').map((e) => e.runId))
+  return mergeSessionDeltas(events).map(({ type, text, sequence, runId }) => {
     if (type === 'user') {
       return (
         <div
@@ -28,15 +37,17 @@ export const Timeline = memo(function Timeline({ events }: { events: Snapshot['e
       )
     }
     const Icon =
-      type === 'tool'
-        ? Terminal
-        : type === 'done'
-          ? Check
-          : type === 'error'
-            ? CircleAlert
-            : type === 'notice'
-              ? Command
-              : ShieldCheck
+      type === 'change'
+        ? FileDiff
+        : type === 'tool'
+          ? Terminal
+          : type === 'done'
+            ? Check
+            : type === 'error'
+              ? CircleAlert
+              : type === 'notice'
+                ? Command
+                : ShieldCheck
     return (
       <div
         data-sequence={sequence}
@@ -51,6 +62,17 @@ export const Timeline = memo(function Timeline({ events }: { events: Snapshot['e
           </details>
         ) : (
           <span>{text}</span>
+        )}
+        {review && changes.has(runId) && (type === 'done' || type === 'error') && (
+          <Button
+            className="h-5 gap-1 rounded-md px-2 text-xs"
+            size="sm"
+            variant="secondary"
+            onClick={() => review({ runId })}
+          >
+            <FileDiff className="size-3" />
+            本轮变更
+          </Button>
         )}
       </div>
     )
