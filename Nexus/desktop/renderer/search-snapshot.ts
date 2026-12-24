@@ -119,7 +119,7 @@ export function searchSnapshot(
     }
     for (let index = messages.length - 1; index >= 0 && history.length < 16; index--) {
       const message = messages[index]
-      if (message.type !== 'user' && message.type !== 'delta') {
+      if (message.type !== 'user' && message.type !== 'delta' && message.type !== 'steer') {
         continue
       }
       const session = bySession.get(message.sessionId)

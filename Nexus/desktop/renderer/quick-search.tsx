@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Command } from 'cmdk'
 import * as Dialog from 'radix-ui/dialog'
 import {
@@ -12,11 +12,8 @@ import {
   type LucideIcon
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  COMMAND_ITEM_BASE_CLASS,
-  commandGroupVariants
-} from '@/components/ui/command-list-variants'
-import { cn } from '@/lib/class-names'
+import { commandGroupVariants } from '@/components/ui/command-list-variants'
+import { itemClass, Match, useFileSearch } from './file-search'
 import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
 import type { Session, Snapshot } from '../../protocol'
 import {
@@ -34,62 +31,6 @@ type QuickSearchProps = {
   onSession: (sessionId: string, sequence?: number) => void
   onFile: (workspaceId: string, target: { path: string; line?: number; column?: number }) => void
 }
-
-type Paths = { key: string; paths: string[]; status: string }
-
-function useFileSearch(hostId: string, workspaceId?: string, path?: string) {
-  const [result, setResult] = useState<Paths>()
-  const key = `${hostId}:${workspaceId}:${path}`
-  useEffect(() => {
-    if (!workspaceId || !path) {
-      return
-    }
-    let cancelled = false
-    const timer = window.setTimeout(async () => {
-      try {
-        const response = await window.nexus.files(workspaceId, { kind: 'search', query: path })
-        if (!cancelled && response.kind === 'search') {
-          setResult({
-            key,
-            paths: response.paths,
-            status: response.truncated ? '仅显示部分文件' : ''
-          })
-        }
-      } catch {
-        if (!cancelled) {
-          setResult({ key, paths: [], status: '暂时无法搜索文件' })
-        }
-      }
-    }, 150)
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-    }
-  }, [key, path, workspaceId])
-  return result?.key === key ? result : undefined
-}
-
-function Match({ text, query }: { text: string; query: string }) {
-  const start = text.toLowerCase().indexOf(query.toLowerCase())
-  if (!query || start === -1) {
-    return text
-  }
-  const end = start + query.length
-  return (
-    <>
-      {text.slice(0, start)}
-      <mark className="rounded-sm bg-theme-accent/15 font-medium text-foreground">
-        {text.slice(start, end)}
-      </mark>
-      {text.slice(end)}
-    </>
-  )
-}
-
-const itemClass = cn(
-  COMMAND_ITEM_BASE_CLASS,
-  'group cursor-pointer rounded-md py-2 text-settings-detail data-[selected=true]:bg-foreground/13 data-[selected=true]:text-foreground data-[selected=true]:ring-1 data-[selected=true]:ring-foreground/19 data-[selected=true]:ring-inset dark:data-[selected=true]:bg-accent dark:data-[selected=true]:ring-foreground/16'
-)
 
 export function QuickSearch({
   snapshot,

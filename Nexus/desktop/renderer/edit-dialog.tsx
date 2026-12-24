@@ -5,9 +5,16 @@ import type { ReviewTarget, EditReview, ReviewResult } from '../../protocol/edit
 import { DocumentText } from './file-panel'
 import { explain } from './session-state'
 
-const labels = { apply: '确认修改', undo: '撤销本轮', redo: '重新应用' }
-type Props = { target: ReviewTarget; title: string; onClose: () => void; refresh: () => void }
-export function EditDialog({ target, title, onClose, refresh }: Props) {
+const labels = { create: '新增', modify: '修改', delete: '删除' }
+type Props = {
+  target: ReviewTarget
+  title: string
+  remote?: string
+  resolvedBy?: string
+  onClose: () => void
+  refresh: () => void
+}
+export function EditDialog({ target, title, remote, resolvedBy, onClose, refresh }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [review, setReview] = useState<EditReview>()
   const [busy, setBusy] = useState(false)
@@ -45,7 +52,7 @@ export function EditDialog({ target, title, onClose, refresh }: Props) {
     reload((n) => n + 1)
   }
   async function save() {
-    if (!review || busy) {
+    if (!review || busy || resolvedBy) {
       return
     }
     setBusy(true)
@@ -80,7 +87,17 @@ export function EditDialog({ target, title, onClose, refresh }: Props) {
       setBusy(false)
     }
   }
-  const verb = replaceRevision ? '确认替换该行' : review ? labels[review.action] : '核对修改'
+  const removing = review?.files.some((f) => f.operation === 'delete')
+  const verb = replaceRevision
+    ? '确认替换该行'
+    : !review
+      ? '核对修改'
+      : review.action === 'apply'
+        ? `确认${labels[review.files[0].operation]}`
+        : review.action === 'undo'
+          ? '撤销本轮'
+          : '重新应用'
+  const resolved = !!resolvedBy && !busy && !result
   return (
     <dialog
       ref={ref}
@@ -95,12 +112,17 @@ export function EditDialog({ target, title, onClose, refresh }: Props) {
     >
       <header className="flex items-center gap-2 px-5 pt-4 pb-3">
         <FileDiff className="size-4 shrink-0" />
-        <h2 className="text-sm font-semibold">{blocked ? '写入冲突' : verb}</h2>
-        <span className="min-w-0 flex-1 truncate text-muted-foreground">{title}</span>
+        <h2 className="text-sm font-semibold">
+          {resolved ? '审批结束' : blocked ? '写入冲突' : verb}
+        </h2>
+        <span className="min-w-0 flex-1 truncate text-muted-foreground">
+          {remote && `远程 · ${remote} / `}
+          {title}
+        </span>
         <Button
           variant="ghost"
           size="icon-sm"
-          disabled={busy || !!result}
+          disabled={busy || !!result || resolved}
           aria-label="刷新预览"
           onClick={refreshPlan}
         >
@@ -111,10 +133,23 @@ export function EditDialog({ target, title, onClose, refresh }: Props) {
         </Button>
       </header>
       <div className="max-h-[58vh] overflow-auto px-5 select-text">
-        {!review && !error && <p className="py-4 text-muted-foreground">正在核对最新磁盘版本…</p>}
+        {!review && !error && !resolved && (
+          <p className="py-4 text-muted-foreground">正在核对最新磁盘版本…</p>
+        )}
         {review?.files.map((file) => (
           <section key={file.path} className="mb-3">
-            <h3 className="mb-2 font-mono font-medium break-all">{file.path}</h3>
+            <h3 className="mb-2 flex items-start gap-2 font-medium">
+              <span
+                className={
+                  file.operation === 'delete'
+                    ? 'shrink-0 text-destructive'
+                    : 'shrink-0 text-muted-foreground'
+                }
+              >
+                {labels[file.operation]}
+              </span>
+              <span className="font-mono break-all">{file.path}</span>
+            </h3>
             {file.conflict && (
               <div role="alert" className="my-2 flex items-center gap-2 text-destructive">
                 <TriangleAlert className="size-4" />
@@ -130,17 +165,16 @@ export function EditDialog({ target, title, onClose, refresh }: Props) {
                 <DocumentText diff content={file.concurrent} />
               </details>
             )}
+            {!file.patch && !file.conflict && <p className="text-muted-foreground">空文件</p>}
             {file.patch && (
               <>
-                <span className="text-muted-foreground">
-                  {file.conflict ? '原计划' : '本次修改'}
-                </span>
+                {file.conflict && <span className="text-muted-foreground">原计划</span>}
                 <DocumentText diff content={file.patch} />
               </>
             )}
           </section>
         ))}
-        {error && (
+        {error && !resolved && (
           <p role="alert" className="py-2 text-destructive">
             {error}
           </p>
@@ -153,47 +187,63 @@ export function EditDialog({ target, title, onClose, refresh }: Props) {
           </div>
         )}
       </div>
-      <footer className="flex items-center gap-2 px-5 py-4">
-        <span className="mr-auto text-muted-foreground">
-          {result
-            ? '请先核对文件内容'
-            : blocked
-              ? '本次不会写入任何文件'
-              : review
-                ? `${review.files.length} 个文件 · 保存前再次检查版本`
-                : ''}
-        </span>
-        <Button variant="ghost" size="sm" disabled={busy} onClick={onClose}>
-          {target.approvalId ? '稍后处理' : '关闭'}
-        </Button>
-        {blocked && target.approvalId && (
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void keep()}>
-            保留磁盘版本
+      {resolved ? (
+        <footer className="flex items-center justify-between px-5 py-4">
+          <span role="status">{resolvedBy}</span>
+          <Button size="sm" onClick={onClose}>
+            知道了
           </Button>
-        )}
-        {error && !result ? (
-          <Button size="sm" disabled={busy} onClick={refreshPlan}>
-            重新核对
+        </footer>
+      ) : (
+        <footer className="flex items-center gap-2 px-5 py-4">
+          <span className="mr-auto text-muted-foreground">
+            {result
+              ? '请先核对文件内容'
+              : blocked
+                ? '本次不会写入任何文件'
+                : review
+                  ? removing
+                    ? '将从磁盘删除文件'
+                    : `${review.files.length} 个文件 · 保存前再次检查版本`
+                  : ''}
+          </span>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={onClose}>
+            {target.approvalId ? '稍后处理' : '关闭'}
           </Button>
-        ) : blocked && review?.files[0]?.replaceRevision ? (
-          <Button
-            size="sm"
-            disabled={busy}
-            onClick={() => {
-              setReview(undefined)
-              replace(review.files[0].replaceRevision)
-            }}
-          >
-            预览采用本会话
-          </Button>
-        ) : (
-          !result && (
-            <Button size="sm" onClick={() => void save()} disabled={!review || busy || blocked}>
-              {busy ? '保存中…' : verb}
+          {blocked && target.approvalId && (
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => void keep()}>
+              保留磁盘版本
             </Button>
-          )
-        )}
-      </footer>
+          )}
+          {error && !result ? (
+            <Button size="sm" disabled={busy} onClick={refreshPlan}>
+              重新核对
+            </Button>
+          ) : blocked && review?.files[0]?.replaceRevision ? (
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                setReview(undefined)
+                replace(review.files[0].replaceRevision)
+              }}
+            >
+              预览采用本会话
+            </Button>
+          ) : (
+            !result && (
+              <Button
+                size="sm"
+                variant={removing ? 'destructive' : 'default'}
+                onClick={() => void save()}
+                disabled={!review || busy || blocked}
+              >
+                {busy ? '保存中…' : verb}
+              </Button>
+            )
+          )}
+        </footer>
+      )}
     </dialog>
   )
 }

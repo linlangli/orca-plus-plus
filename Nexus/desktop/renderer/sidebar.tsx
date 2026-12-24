@@ -9,7 +9,6 @@ import {
   Layers,
   LoaderCircle,
   MessageSquare,
-  Monitor,
   Plus,
   Search,
   ShieldCheck
@@ -17,6 +16,8 @@ import {
 import { Button } from '@/components/ui/button'
 import type { Session, Snapshot } from '../../protocol'
 import { busy } from './session-state'
+import { useWorkspaceArchive } from './workspace-archive'
+import { HostPicker, type SwitchHost } from './host-picker'
 import { Actions, IconButton, renameAction, type Rename } from './workbench-controls'
 const WorktreeDialog = lazy(async () => ({
   default: (await import('./worktree-dialog')).WorktreeDialog
@@ -28,7 +29,8 @@ type Props = {
   alias: string
   hosts: string[]
   reloadHosts: () => void
-  switchTo: (alias: string) => void
+  refresh: () => void
+  switchTo: SwitchHost
   failure: string
   choose: (id: string) => void
   openWorkspace: (id: string) => void
@@ -61,6 +63,7 @@ export function Sidebar({
   alias,
   hosts,
   reloadHosts,
+  refresh,
   switchTo,
   failure,
   choose,
@@ -77,38 +80,26 @@ export function Sidebar({
   const [folded, setFolded] = useState<string[]>([])
   const online = !!snapshot && !failure
   const local = online && !alias
-  const hostName = alias || snapshot?.hostName || '本机'
+  const expand = (id: string) => setFolded((v) => v.filter((item) => item !== id))
+  const archive = useWorkspaceArchive(local ? snapshot : undefined, refresh, created, expand)
   const workspaces = Map.groupBy(snapshot?.workspaces ?? [], (w) => w.projectId)
   const sessions = Map.groupBy(snapshot?.sessions ?? [], (s) => s.workspaceId)
   const chatIds = new Set(snapshot?.workspaces.filter((w) => w.kind === 'chat').map((w) => w.id))
   const chats = snapshot?.sessions.filter((s) => chatIds.has(s.workspaceId)).toReversed() ?? []
   return (
     <aside className="flex w-56 shrink-0 flex-col bg-sidebar px-3 py-3 text-sidebar-foreground xl:w-60">
-      <label className="relative flex h-9 items-center gap-2 rounded-lg px-2 font-medium hover:bg-accent focus-within:ring-2 focus-within:ring-ring">
-        <Monitor className="size-4 shrink-0" />
-        <span className="truncate" title={hostName}>
-          {hostName}
-        </span>
-        <span className="ml-auto flex shrink-0 items-center gap-1.5 text-2xs font-normal text-muted-foreground">
-          <span
-            className={`size-1.5 rounded-full ${online ? 'bg-status-success' : 'bg-muted-foreground'}`}
-          />
-          {online ? (alias ? '远程' : '本机') : failure ? '离线' : '连接中'}
-        </span>
-        <ChevronDown className="size-3.5 text-muted-foreground" />
-        <select
-          className="absolute inset-0 w-full opacity-0"
-          value={alias}
-          onFocus={reloadHosts}
-          onChange={(e) => switchTo(e.target.value)}
-          aria-label="切换主机"
-        >
-          <option value="">本机</option>
-          {[...new Set([...hosts, ...(alias ? [alias] : [])])].map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-      </label>
+      <HostPicker
+        {...{ alias, hosts, snapshot, failure, reloadHosts }}
+        switchTo={(name, target) => {
+          if (name !== alias) {
+            switchTo(name, target)
+          } else if (target && target.hostId === snapshot?.hostId) {
+            choose(target.sessionId)
+          } else {
+            refresh()
+          }
+        }}
+      />
       <nav className="min-h-0 flex-1 overflow-auto">
         <div className={heading}>
           Chats{' '}
@@ -146,16 +137,19 @@ export function Sidebar({
         <div className={heading}>
           项目{' '}
           {local && (
-            <IconButton label="打开目录" onClick={() => addProject()}>
-              <FolderPlus />
-            </IconButton>
+            <div className="flex">
+              {archive.button}
+              <IconButton label="打开目录" onClick={() => addProject()}>
+                <FolderPlus />
+              </IconButton>
+            </div>
           )}
         </div>
         {snapshot?.projects.map((project) => {
           const closed = folded.includes(project.id)
           const dirs = workspaces.get(project.id) ?? []
           const add = () => {
-            setFolded((v) => v.filter((id) => id !== project.id))
+            expand(project.id)
             setCreating(project)
           }
           const FolderIcon = closed ? Folder : FolderOpen
@@ -174,7 +168,8 @@ export function Sidebar({
                           }
                         ]
                       : []),
-                    renameAction(rename, 'project', project.id, project.name)
+                    renameAction(rename, 'project', project.id, project.name),
+                    ...archive.projectActions(project.id)
                   ]}
                 >
                   <Button
@@ -218,7 +213,8 @@ export function Sidebar({
                           run: () => addSession(w.id),
                           disabled: !online
                         },
-                        renameAction(rename, 'workspace', w.id, w.name)
+                        renameAction(rename, 'workspace', w.id, w.name),
+                        ...archive.workspaceActions(w.id)
                       ]}
                     >
                       <Button
@@ -271,6 +267,7 @@ export function Sidebar({
           )}
         </div>
       </div>
+      {archive.dialog}
       {creating && (
         <Suspense fallback={null}>
           <WorktreeDialog

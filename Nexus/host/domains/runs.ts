@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { realpathSync, statSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
+import type { Steer } from '../adapters/orca/codex-steer'
 import { runCodex } from '../adapters/orca/codex'
 import type { Journal } from '../storage/journal'
 import { EditReviewService } from './edit-review'
 import { projectTool } from './project-tools'
-import type { TextChange } from '../storage/change-log'
+import { operation, type TextChange } from '../storage/change-log'
 import type { ReviewTarget } from '../../protocol/edits'
 
 type Approval = {
@@ -18,9 +19,13 @@ type Approval = {
 type ActiveRun = {
   controller: AbortController
   sessionId: string
-  local: boolean
   approval?: Approval
   completion?: Promise<void>
+  steer?: Steer
+}
+
+function reviewer(device?: string) {
+  return device ? `配对设备 ${device.slice(0, 8)}` : '执行主机'
 }
 
 export function folder(path: string) {
@@ -35,6 +40,7 @@ export function folder(path: string) {
 }
 
 export class Runs {
+  settled?: (sessionId: string, completed: boolean) => void
   private readonly active = new Map<string, ActiveRun>()
   private readonly edits: EditReviewService
   constructor(
@@ -47,14 +53,29 @@ export class Runs {
     return this.active.size > 0 || this.edits.busy
   }
 
-  send(sessionId: string, runId: string, prompt: string, local: boolean) {
-    const target = this.journal.begin(sessionId, runId, prompt)
+  get writing() {
+    return this.edits.busy
+  }
+  supplement(sessionId: string, runId: string, id: string, text: string, accepted: () => void) {
+    const run = this.active.get(runId)
+    if (
+      !run?.steer ||
+      run.sessionId !== sessionId ||
+      run.approval ||
+      run.controller.signal.aborted
+    ) {
+      throw new Error('当前轮次还未就绪或已经结束，请先排队')
+    }
+    return run.steer(id, text, accepted)
+  }
+  send(sessionId: string, runId: string, prompt: string, input = prompt, queueVersion?: number) {
+    const target = this.journal.begin(sessionId, runId, prompt, queueVersion)
     if (!target) {
       return runId
     }
-    const run: ActiveRun = { controller: new AbortController(), sessionId, local }
+    const run: ActiveRun = { controller: new AbortController(), sessionId }
     this.active.set(runId, run)
-    run.completion = this.execute(runId, run, target, prompt)
+    run.completion = this.execute(runId, run, target, input)
     return runId
   }
 
@@ -65,8 +86,9 @@ export class Runs {
     prompt: string
   ) {
     const { sessionId, controller } = run
-    const editable = run.local && target.canEdit
+    const editable = target.canEdit
     const { signal } = controller
+    let completed = false
     try {
       if (folder(target.cwd) !== target.cwd) {
         throw new Error('工作目录已改变，请核对后重新打开')
@@ -83,10 +105,16 @@ export class Runs {
                   this.journal.event(sessionId, runId, 'tool', text)
                 }
               },
-              (edit) => this.ask(runId, run, `审阅文件修改 · ${edit.path}`, edit)
+              (edit) => {
+                const verb = { create: '新增', delete: '删除', modify: '修改' }[operation(edit)]
+                return this.ask(runId, run, `${verb}文件 · ${edit.path}`, edit)
+              }
             )
           : undefined,
         signal,
+        onReady: (steer) => {
+          run.steer = steer
+        },
         onThread: (id) => this.journal.thread(sessionId, runId, id, editable),
         onEvent: (type, text) => {
           if (signal.aborted || !text) {
@@ -102,6 +130,7 @@ export class Runs {
         throw signal.reason
       }
       this.journal.transition(sessionId, runId, 'idle', 'done', '已完成')
+      completed = true
     } catch (error) {
       const message = error instanceof Error ? error.message : '执行失败'
       if (signal.aborted) {
@@ -112,6 +141,7 @@ export class Runs {
     } finally {
       this.dismiss(run, false)
       this.active.delete(runId)
+      this.settled?.(sessionId, completed)
     }
   }
 
@@ -135,7 +165,7 @@ export class Runs {
       id
     )
     return new Promise<boolean>((resolve) => {
-      const timer = setTimeout(() => this.decide(id, false), 5 * 60 * 1000)
+      const timer = setTimeout(() => this.decide(id, false, undefined, true), 5 * 60 * 1000)
       run.approval = { id, resolve, timer, edit }
     })
   }
@@ -150,20 +180,20 @@ export class Runs {
     pending.resolve(allow)
   }
 
-  decide(id: string, allow: boolean) {
+  decide(id: string, allow: boolean, device?: string, expired = false) {
     for (const [runId, run] of this.active) {
       if (run.approval?.id !== id) {
         continue
       }
       if (run.approval.writing || (allow && run.approval.edit)) {
-        throw new Error('请在执行主机上核对文件变更预览')
+        throw new Error('请先核对文件变更预览')
       }
       this.journal.transition(
         run.sessionId,
         runId,
         'running',
         'decision',
-        allow ? '已允许一次' : '已拒绝'
+        expired ? '审批超时，已自动拒绝' : `${reviewer(device)}${allow ? '已允许一次' : '已拒绝'}`
       )
       this.dismiss(run, allow)
       return
@@ -187,25 +217,37 @@ export class Runs {
     }
     return { run, approval }
   }
-  review(target: ReviewTarget) {
-    return this.edits.preview(target, this.pending(target)?.approval.edit)
+  review(target: ReviewTarget, device?: string) {
+    return this.edits.preview(target, this.pending(target)?.approval.edit, device)
   }
-  async confirm(target: ReviewTarget, stamp: string) {
+  async confirm(
+    target: ReviewTarget,
+    stamp: string,
+    device: string | undefined,
+    authorize: () => void
+  ) {
     const pending = this.pending(target)
-    const result = await this.edits.confirm(target, stamp, pending?.approval.edit, () => {
-      if (pending) {
-        this.pending(target)
-        pending.approval.writing = true
-        clearTimeout(pending.approval.timer)
-      }
-    })
+    const result = await this.edits.confirm(
+      target,
+      stamp,
+      pending?.approval.edit,
+      () => {
+        authorize()
+        if (pending) {
+          this.pending(target)
+          pending.approval.writing = true
+          clearTimeout(pending.approval.timer)
+        }
+      },
+      device
+    )
     if (pending && pending.run.approval === pending.approval) {
       this.journal.transition(
         pending.run.sessionId,
         target.runId,
         'running',
         'decision',
-        result.failed ? '保存结果待核对' : '已确认本次文件修改'
+        result.failed ? '保存结果待核对' : `${reviewer(device)}已确认文件变更`
       )
       this.dismiss(pending.run, !result.failed)
     }

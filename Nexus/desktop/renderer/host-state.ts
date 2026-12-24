@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Snapshot } from '../../protocol'
+import type { Destination } from './host-picker'
 import { busy, explain } from './session-state'
 
 export function useHost(alias: string) {
@@ -32,6 +33,9 @@ export function useHost(alias: string) {
         setFailure('')
         const state = previous.current
         next = state?.hasMore ? 0 : state?.sessions.some(busy) ? 300 : 1200
+        if (next === 300 && data?.events.some((event) => event.type === 'delta')) {
+          next = alias ? 200 : 90
+        }
       } catch (error) {
         if (live) {
           if (alias) {
@@ -54,21 +58,34 @@ export function useHost(alias: string) {
   const reloadHosts = () =>
     void window.nexus
       .hosts()
-      .then(setHosts)
+      .then((names) =>
+        setHosts((last) =>
+          names.length === last.length && names.every((name, index) => name === last[index])
+            ? last
+            : names
+        )
+      )
       .catch(() => setHosts([]))
   useEffect(reloadHosts, [])
   return { hosts, snapshot, failure, reloadHosts, refresh: () => setSync((n) => n + 1) }
 }
 
-export function useSessions(snapshot?: Snapshot) {
+export function useSessions(snapshot?: Snapshot, target?: Destination) {
   const [chosen, setChosen] = useState<{ id: string; closed: boolean }>()
   const [jump, setJump] = useState<{ id: string; sequence: number }>()
   const selectedKey = `selected.${snapshot?.hostId}`
   const sessions = snapshot?.sessions ?? []
-  const selectedId = chosen?.id ?? localStorage.getItem(selectedKey)
-  const session = sessions.find((s) => s.id === selectedId) ?? sessions[0]
+  const requested = !chosen && target
+  const selectedId = chosen?.id ?? target?.sessionId ?? localStorage.getItem(selectedKey)
+  const match = sessions.find((s) => s.id === selectedId)
+  const session = requested
+    ? requested.hostId === snapshot?.hostId
+      ? match
+      : undefined
+    : (match ?? sessions[0])
   const empty =
     !!session &&
+    !requested &&
     session.id === selectedId &&
     (chosen?.closed ?? localStorage.getItem(`${selectedKey}.closed`) === session.id)
   function closeLast(id: string) {

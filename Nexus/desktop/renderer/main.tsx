@@ -10,8 +10,10 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Conversation } from './conversation'
+import { CitationProvider } from './citations'
 import { explain } from './session-state'
 import { Sidebar } from './sidebar'
+import type { Destination, SwitchHost } from './host-picker'
 import { Inspector, useInspector } from './inspector'
 import { SessionTabs } from './session-tabs'
 import { useHost, useSessions } from './host-state'
@@ -31,9 +33,10 @@ function appearance() {
 appearance()
 theme.addEventListener('change', appearance)
 
-function Workbench({ alias, switchTo }: { alias: string; switchTo: (name: string) => void }) {
+type Route = { alias: string; target?: Destination }
+function Workbench({ alias, target, switchTo }: Route & { switchTo: SwitchHost }) {
   const { snapshot, hosts, failure, refresh, reloadHosts } = useHost(alias)
-  const { choose, session, jump, openWorkspace, empty, closeLast } = useSessions(snapshot)
+  const { choose, session, jump, openWorkspace, empty, closeLast } = useSessions(snapshot, target)
   const [error, setError] = useState('')
   const [show, setShow] = useState(true)
   const [small, setSmall] = useState(narrow.matches)
@@ -97,181 +100,194 @@ function Workbench({ alias, switchTo }: { alias: string; switchTo: (name: string
   const sidebar = show && !(compact && small)
 
   return (
-    <main className="relative flex h-dvh select-none text-sm">
-      {sidebar && (
-        <Sidebar
-          {...{
-            snapshot,
-            session,
-            alias,
-            hosts,
-            reloadHosts,
-            switchTo,
-            failure,
-            choose,
-            openWorkspace,
-            addProject,
-            addChat,
-            addSession,
-            rename
-          }}
-          onSearch={() => setSearch(true)}
-          account={account}
-          created={created}
-        />
-      )}
-      <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-1 px-3">
-          <IconButton
-            label={sidebar ? '收起侧栏' : '展开侧栏'}
-            onClick={() => {
-              if (!sidebar && compact && small) {
-                inspector.update({ open: false })
-              }
-              setShow(!sidebar)
+    <CitationProvider
+      hostId={snapshot?.hostId}
+      workspaceId={folder && !alias ? workspace.id : undefined}
+      sessionId={folder && !alias && !empty ? session?.id : undefined}
+    >
+      <main className="relative flex h-dvh select-none text-sm">
+        {sidebar && (
+          <Sidebar
+            {...{
+              snapshot,
+              session,
+              alias,
+              hosts,
+              reloadHosts,
+              refresh,
+              switchTo,
+              failure,
+              choose,
+              openWorkspace,
+              addProject,
+              addChat,
+              addSession,
+              rename
             }}
-          >
-            <PanelLeft />
-          </IconButton>
-          {session &&
-            snapshot &&
-            (folder ? (
-              <SessionTabs
-                key={session.workspaceId}
-                {...{ snapshot, online, choose, merge: setMerge, rename, empty, closeLast }}
-                current={session}
-                add={() => addSession(session.workspaceId)}
-              />
-            ) : (
-              <h1 className="mr-8 flex-1 truncate text-center text-settings-detail font-medium">
-                {session.title}
-              </h1>
-            ))}
-          {folder && !alias && !right && (
-            <div className="ml-auto">
-              <IconButton label="展开右栏" onClick={() => inspector.update({ open: true })}>
-                <PanelRight />
-              </IconButton>
-            </div>
-          )}
-        </header>
-        {(failure || error) && (
-          <div
-            role="alert"
-            className="mx-5 flex items-center gap-3 rounded-lg bg-muted px-3 py-2 text-xs"
-          >
-            <CircleAlert className="size-4" />
-            {failure || error}
-            <Button
-              className="ml-auto"
-              size="sm"
-              variant="ghost"
+            onSearch={() => setSearch(true)}
+            account={account}
+            created={created}
+          />
+        )}
+        <section className="flex min-w-0 flex-1 flex-col">
+          <header className="flex h-12 shrink-0 items-center gap-1 px-3">
+            <IconButton
+              label={sidebar ? '收起侧栏' : '展开侧栏'}
               onClick={() => {
-                setError('')
-                refresh()
+                if (!sidebar && compact && small) {
+                  inspector.update({ open: false })
+                }
+                setShow(!sidebar)
               }}
             >
-              {failure ? '重试' : '关闭'}
-            </Button>
-          </div>
-        )}
-        {session && folder && empty ? (
-          <div className="m-auto flex flex-col items-center gap-2 pb-12">
-            <h2 className="text-sm font-medium">{workspace.name}</h2>
-            <Button
-              size="sm"
-              variant="secondary"
-              className="max-w-60"
-              onClick={() => choose(session.id)}
-            >
-              <span className="truncate">重新打开 · {session.title}</span>
-            </Button>
-          </div>
-        ) : session && snapshot ? (
-          <Conversation
-            local={!alias}
-            ready={account.ready}
-            key={session.id}
-            {...{ snapshot, session, online, refresh, jump, choose }}
-          />
-        ) : (
-          <div className="m-auto flex flex-col items-center gap-3 pb-16 text-center">
-            <div className="mb-1 grid size-12 place-items-center rounded-2xl bg-muted">
-              <FolderOpen className="size-6" />
-            </div>
-            <h1 className="text-lg font-semibold tracking-tight">
-              {online ? '开始新的工作' : failure ? '主机不可用' : '正在连接主机'}
-            </h1>
-            {online && (
-              <div className="mt-2 flex items-center gap-2">
-                {!alias && (
-                  <Button size="sm" onClick={() => addProject()}>
-                    <FolderPlus />
-                    选择工作目录
-                  </Button>
-                )}
-                <Button size="sm" variant="secondary" onClick={addChat}>
-                  <MessageSquare />
-                  新建聊天
-                </Button>
+              <PanelLeft />
+            </IconButton>
+            {session &&
+              snapshot &&
+              (folder ? (
+                <SessionTabs
+                  key={session.workspaceId}
+                  {...{ snapshot, online, choose, merge: setMerge, rename, empty, closeLast }}
+                  current={session}
+                  add={() => addSession(session.workspaceId)}
+                />
+              ) : (
+                <h1 className="mr-8 flex-1 truncate text-center text-settings-detail font-medium">
+                  {session.title}
+                </h1>
+              ))}
+            {folder && !alias && !right && (
+              <div className="ml-auto">
+                <IconButton label="展开右栏" onClick={() => inspector.update({ open: true })}>
+                  <PanelRight />
+                </IconButton>
               </div>
             )}
-          </div>
+          </header>
+          {(failure || error) && (
+            <div
+              role="alert"
+              className="mx-5 flex items-center gap-3 rounded-lg bg-muted px-3 py-2 text-xs"
+            >
+              <CircleAlert className="size-4" />
+              {failure || error}
+              <Button
+                className="ml-auto"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setError('')
+                  refresh()
+                }}
+              >
+                {failure ? '重试' : '关闭'}
+              </Button>
+            </div>
+          )}
+          {session && folder && empty ? (
+            <div className="m-auto flex flex-col items-center gap-2 pb-12">
+              <h2 className="text-sm font-medium">{workspace.name}</h2>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="max-w-60"
+                onClick={() => choose(session.id)}
+              >
+                <span className="truncate">重新打开 · {session.title}</span>
+              </Button>
+            </div>
+          ) : session && snapshot ? (
+            <Conversation
+              local={!alias}
+              ready={account.ready}
+              key={session.id}
+              {...{ snapshot, session, online, refresh, jump, choose }}
+            />
+          ) : (
+            <div className="m-auto flex flex-col items-center gap-3 pb-16 text-center">
+              <div className="mb-1 grid size-12 place-items-center rounded-2xl bg-muted">
+                <FolderOpen className="size-6" />
+              </div>
+              <h1 className="text-lg font-semibold tracking-tight">
+                {online
+                  ? target
+                    ? '此任务的会话已不可用'
+                    : '开始新的工作'
+                  : failure
+                    ? '主机不可用'
+                    : '正在连接主机'}
+              </h1>
+              {online && (
+                <div className="mt-2 flex items-center gap-2">
+                  {!alias && (
+                    <Button size="sm" onClick={() => addProject()}>
+                      <FolderPlus />
+                      选择工作目录
+                    </Button>
+                  )}
+                  <Button size="sm" variant="secondary" onClick={addChat}>
+                    <MessageSquare />
+                    新建聊天
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+        {account.dialog}
+        {right && <Inspector key={workspace.id} workspaceId={workspace.id} inspector={inspector} />}
+        <Suspense fallback={null}>
+          {snapshot && search && (
+            <QuickSearch
+              snapshot={snapshot}
+              current={session}
+              local={!alias}
+              onClose={() => setSearch(false)}
+              onSession={(id, sequence) => {
+                if (inspector.panel.full) {
+                  inspector.update({ full: false })
+                }
+                choose(id, sequence)
+              }}
+              onFile={(id, target) => {
+                if (!alias && workspace?.id === id) {
+                  inspector.open('files', target)
+                }
+              }}
+            />
+          )}
+          {snapshot && merge && (
+            <MergeDialog
+              snapshot={snapshot}
+              current={merge}
+              onClose={() => setMerge(undefined)}
+              onMerged={(id) => {
+                setMerge(undefined)
+                created(id)
+              }}
+            />
+          )}
+        </Suspense>
+        {snapshot && edit && (
+          <RenameDialog target={edit} onClose={() => rename(undefined)} refresh={refresh} />
         )}
-      </section>
-      {account.dialog}
-      {right && <Inspector key={workspace.id} workspaceId={workspace.id} inspector={inspector} />}
-      <Suspense fallback={null}>
-        {snapshot && search && (
-          <QuickSearch
-            snapshot={snapshot}
-            current={session}
-            local={!alias}
-            onClose={() => setSearch(false)}
-            onSession={(id, sequence) => {
-              if (inspector.panel.full) {
-                inspector.update({ full: false })
-              }
-              choose(id, sequence)
-            }}
-            onFile={(id, target) => {
-              if (!alias && workspace?.id === id) {
-                inspector.open('files', target)
-              }
-            }}
-          />
-        )}
-        {snapshot && merge && (
-          <MergeDialog
-            snapshot={snapshot}
-            current={merge}
-            onClose={() => setMerge(undefined)}
-            onMerged={(id) => {
-              setMerge(undefined)
-              created(id)
-            }}
-          />
-        )}
-      </Suspense>
-      {snapshot && edit && (
-        <RenameDialog target={edit} onClose={() => rename(undefined)} refresh={refresh} />
-      )}
-    </main>
+      </main>
+    </CitationProvider>
   )
 }
 
 const initial = localStorage.getItem('activeHost') ?? ''
 api.selectHost(initial)
 function App() {
-  const [alias, setAlias] = useState(initial)
+  const [route, navigate] = useState<Route>({ alias: initial })
   return (
     <Workbench
-      key={alias}
-      alias={alias}
-      switchTo={(name) => {
+      key={route.alias}
+      {...route}
+      switchTo={(name, target) => {
         api.selectHost(name)
         localStorage.setItem('activeHost', name)
-        setAlias(name)
+        navigate({ alias: name, target })
       }}
     />
   )

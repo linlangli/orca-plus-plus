@@ -12,7 +12,8 @@
     "host": "node out/host.mjs",
     "cli": "node out/cli.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "smoke:live": "node scripts/live-smoke.mjs"
   },
   "dependencies": {
     "@orca/process-host": "workspace:*",
@@ -20,6 +21,7 @@
     "cmdk": "^1.1.1",
     "diff": "8.0.4",
     "lucide-react": "^0.577.0",
+    "marked": "^17.0.1",
     "radix-ui": "^1.6.7",
     "react": "~19.2.9",
     "react-dom": "~19.2.9",

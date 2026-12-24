@@ -14,16 +14,18 @@ import { basename, dirname, join } from 'node:path'
 import { getDiskBaselineSignature } from '../../../src/shared/file-write/disk-baseline-signature'
 import { compareDiskWritePrecondition } from '../../../src/shared/file-write/file-write-disk-precondition'
 import { maxFileBytes } from '../../protocol/files'
+import type { FileImage } from '../storage/change-log'
 import {
-  checkRoot,
-  checkedPath,
   decodeText,
+  editTarget,
+  missingLeaf,
   PreviewError,
   readSnapshot,
   sameVersion
 } from './guarded-file'
 
 export { reconcileText } from './guarded-merge'
+export const newFileMode = process.platform === 'win32' ? 0o666 : 0o600
 
 function checkedContent({ content, redacted }: { content: string; redacted: boolean }) {
   if (redacted) {
@@ -42,32 +44,50 @@ export function validateText(text: string) {
   checkedContent(decodeText(Buffer.from(text, 'utf8')))
 }
 
-async function inspect(root: string, path: string) {
-  await checkRoot(root)
-  const file = await checkedPath(root, path)
-  const snapshot = await readSnapshot(file)
-  return { file, content: checkedContent(snapshot), stat: snapshot.stat }
+function revision(stat: BigIntStats) {
+  return [stat.dev, stat.ino, stat.ctimeNs, stat.mtimeNs, stat.size].join('.')
 }
 
-export async function readGuarded(root: string, path: string): Promise<string> {
+async function inspect(file: string) {
+  if (await missingLeaf(file)) {
+    return null
+  }
+  const snapshot = await readSnapshot(file)
+  const { stat } = snapshot
+  return {
+    stat,
+    image: {
+      text: checkedContent(snapshot),
+      mode: Number(stat.mode & 0o7777n),
+      revision: revision(stat)
+    }
+  }
+}
+type Source = Awaited<ReturnType<typeof inspect>>
+
+export async function readState(root: string, path: string) {
   try {
-    return (await inspect(root, path)).content
+    const source = await inspect(await editTarget(root, path))
+    return source?.image ?? null
   } catch (error) {
     if (error instanceof PreviewError) {
       throw error
     }
-    throw new Error('无法读取，请确认文件存在、路径及访问权限正确')
+    throw new Error('无法读取，请确认父目录存在、路径及访问权限正确')
   }
 }
 
-async function prepare(file: string, source: BigIntStats, next: string) {
+async function prepare(file: string, source: Source, next: NonNullable<FileImage>) {
   const handle = await open(file, 'wx', 0o600)
   try {
-    await handle.writeFile(next, 'utf8')
-    await handle.chmod(Number(source.mode & 0o777n))
+    await handle.writeFile(next.text, 'utf8')
+    await handle.chmod(next.mode)
     await handle.sync()
     const temp = await handle.stat({ bigint: true })
-    if (temp.uid !== source.uid || temp.gid !== source.gid || temp.mode !== source.mode) {
+    if (
+      Number(temp.mode & 0o7777n) !== next.mode ||
+      (source && (temp.uid !== source.stat.uid || temp.gid !== source.stat.gid))
+    ) {
       throw new PreviewError('无法保留原文件的所有者和权限，已取消写入')
     }
     return temp
@@ -80,12 +100,39 @@ function stale() {
   return new PreviewError('文件版本已变化，未覆盖新内容，请重新预览')
 }
 
-// Publish with an exclusive link. A normal rename would silently replace a concurrent editor's save.
-async function replace(file: string, expected: string, next: string, source: BigIntStats) {
-  if ((source.mode & 0o7000n) !== 0n || (source.mode & 0o222n) === 0n) {
-    throw new PreviewError('只读或带有特殊权限的文件无法编辑')
+async function displace(file: string, backup: string, source: NonNullable<Source>) {
+  const current = await readSnapshot(file)
+  if (
+    !sameVersion(source.stat, current.stat) ||
+    current.stat.ctimeNs !== source.stat.ctimeNs ||
+    current.content !== source.image.text
+  ) {
+    throw stale()
   }
-  await access(file, constants.W_OK)
+  await rename(file, backup)
+}
+
+async function verify(file: string, expected: string, stat: BigIntStats) {
+  const { stat: actual, content } = await readSnapshot(file)
+  if (!sameVersion(stat, actual) || content !== expected) {
+    throw stale()
+  }
+  return actual
+}
+
+export function editableMode(mode?: number) {
+  if (!mode || !Number.isInteger(mode) || mode < 0 || mode > 0o777 || (mode & 0o600) !== 0o600) {
+    throw new PreviewError('仅可编辑所有者可读写且不带特殊权限的文件')
+  }
+  return mode
+}
+
+// Exclusive links keep a concurrent save intact during both publication and recovery.
+async function publish(file: string, source: Source, next: FileImage) {
+  const mode = editableMode(next?.mode ?? source?.image.mode)
+  if (source) {
+    await access(file, constants.W_OK)
+  }
   const stage = await mkdtemp(join(dirname(file), '.nexus-edit-'))
   const candidate = join(stage, '.nexus-next')
   const backup = join(stage, basename(file))
@@ -95,40 +142,35 @@ async function replace(file: string, expected: string, next: string, source: Big
     if ((await realpath(stage)) !== stage) {
       throw stale()
     }
-    const future = await prepare(candidate, source, next)
-    // Probe hard link support before moving any original bytes.
-    const probe = join(stage, '.nexus-probe')
-    await link(candidate, probe)
-    await unlink(probe)
-    const current = await readSnapshot(file)
-    if (
-      !sameVersion(source, current.stat) ||
-      current.stat.ctimeNs !== source.ctimeNs ||
-      current.content !== expected
-    ) {
+    const future = await prepare(candidate, source, next ?? { text: '', mode })
+    let original: BigIntStats | undefined
+    let installed: string | undefined
+    if (source) {
+      // A failed delete must be able to restore the original without replacing another file.
+      const probe = join(stage, '.nexus-probe')
+      await link(candidate, probe)
+      await unlink(probe)
+      await displace(file, backup, source)
+      moved = true
+      original = await verify(backup, source.image.text, source.stat)
+    }
+    if (next) {
+      await link(candidate, file)
+      published = true
+      await unlink(candidate)
+      installed = revision(await verify(file, next.text, future))
+    } else if (!(await missingLeaf(file))) {
       throw stale()
     }
-    await rename(file, backup)
-    moved = true
-    const displaced = await readSnapshot(backup)
-    if (!sameVersion(source, displaced.stat) || displaced.content !== expected) {
-      throw stale()
+    if (original) {
+      const last = await lstat(backup, { bigint: true })
+      if (!sameVersion(original, last) || last.ctimeNs !== original.ctimeNs) {
+        throw stale()
+      }
+      await unlink(backup)
+      moved = false
     }
-    await link(candidate, file)
-    published = true
-    await unlink(candidate)
-    const installed = await readSnapshot(file)
-    const last = await lstat(backup, { bigint: true })
-    if (
-      !sameVersion(future, installed.stat) ||
-      installed.content !== next ||
-      !sameVersion(displaced.stat, last) ||
-      last.ctimeNs !== displaced.stat.ctimeNs
-    ) {
-      throw stale()
-    }
-    await unlink(backup)
-    moved = false
+    return installed
   } catch (error) {
     if (moved && !published) {
       try {
@@ -151,26 +193,45 @@ async function replace(file: string, expected: string, next: string, source: Big
   }
 }
 
-export async function writeGuarded(
-  root: string,
-  path: string,
-  expected: string,
-  next: string
-): Promise<void> {
-  validateText(next)
-  try {
-    const { file, content, stat } = await inspect(root, path)
-    const precondition = {
-      expectedSignature: getDiskBaselineSignature(expected),
-      requireLosslessUtf8: true
-    }
-    const outcome = compareDiskWritePrecondition(precondition, content, next)
-    if (content !== expected || (outcome !== null && outcome !== 'identical')) {
+function shouldWrite(current: FileImage, expected: FileImage, next: FileImage) {
+  if (!expected || !current) {
+    if (expected || current || !next) {
       throw stale()
     }
-    if (outcome !== 'identical') {
-      await replace(file, expected, next, stat)
+    return true
+  }
+  if (
+    expected.mode !== current.mode ||
+    expected.text !== current.text ||
+    (expected.revision !== undefined && expected.revision !== current.revision)
+  ) {
+    throw stale()
+  }
+  if (!next) {
+    return true
+  }
+  const precondition = {
+    expectedSignature: getDiskBaselineSignature(expected.text),
+    requireLosslessUtf8: true
+  }
+  const outcome = compareDiskWritePrecondition(precondition, current.text, next.text)
+  if (current.mode !== next.mode || (outcome !== null && outcome !== 'identical')) {
+    throw stale()
+  }
+  return outcome !== 'identical'
+}
+
+export async function writeState(root: string, path: string, expected: FileImage, next: FileImage) {
+  if (next) {
+    validateText(next.text)
+  }
+  try {
+    const file = await editTarget(root, path)
+    const source = await inspect(file)
+    if (shouldWrite(source?.image ?? null, expected, next)) {
+      return await publish(file, source, next)
     }
+    return source?.image.revision
   } catch (error) {
     if (error instanceof PreviewError) {
       throw error

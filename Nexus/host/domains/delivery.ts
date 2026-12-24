@@ -1,0 +1,195 @@
+import { statSync } from 'node:fs'
+import { join } from 'node:path'
+import { citationLabel, type Citation } from '../../protocol/citations'
+import type { Delivery } from '../../protocol/delivery'
+import type { Journal } from '../storage/journal'
+import type { MessageQueue } from '../storage/message-queue'
+import { resolveCitations } from './citations'
+import { folder, type Runs } from './runs'
+
+type SessionState = ReturnType<MessageQueue['session']>
+
+function userText(prompt: string, items: Citation[]) {
+  return items.length ? `${prompt}\n\n引用 · ${items.map(citationLabel).join('、')}` : prompt
+}
+
+function inProgress(status: string) {
+  return ['running', 'approval', 'stopping'].includes(status)
+}
+
+export class DeliveryService {
+  private readonly queue: MessageQueue
+  private readonly steering = new Set<string>()
+  private readonly work = new Set<Promise<unknown>>()
+  constructor(
+    private readonly journal: Journal,
+    private readonly runs: Runs,
+    private readonly home: string,
+    private readonly allowed: (device?: string) => boolean
+  ) {
+    this.queue = journal.queue
+    runs.settled = (sessionId, completed) => {
+      if (!completed) {
+        this.queue.pause(sessionId, '上一轮未完成，请核对后继续')
+      } else if (!this.steering.has(sessionId)) {
+        this.advance(sessionId)
+      }
+    }
+  }
+  get busy() {
+    return !!this.work.size
+  }
+  async drain() {
+    await Promise.allSettled(this.work)
+  }
+  private async track<T>(work: Promise<T>) {
+    this.work.add(work)
+    try {
+      return await work
+    } finally {
+      this.work.delete(work)
+    }
+  }
+  private identity() {
+    return ['auth.json', 'config.toml']
+      .map((name) => {
+        const s = statSync(join(this.home, name), { bigint: true, throwIfNoEntry: false })
+        return s ? [s.dev, s.ino, s.ctimeNs, s.size].join('.') : '-'
+      })
+      .join('/')
+  }
+  private async resolve(q: SessionState, items: Citation[], device?: string) {
+    if (!items.length) {
+      return ''
+    }
+    if (q.chat || device !== undefined) {
+      throw new Error('文件引用仅限执行主机上的项目会话')
+    }
+    if (folder(q.root) !== q.root) {
+      throw new Error('工作目录已改变，请核对后重新打开')
+    }
+    return resolveCitations(q.root, this.journal.hostId, q.workspaceId, items)
+  }
+  private authorize(device?: string) {
+    if (!this.allowed(device)) {
+      throw new Error('设备授权或账户状态已变化，请重新核对')
+    }
+  }
+
+  send(sessionId: string, id: string, prompt: string, items: Citation[] = [], device?: string) {
+    if (!items.length) {
+      return this.runs.send(sessionId, id, prompt)
+    }
+    const state = this.queue.session(sessionId)
+    return this.track(
+      this.resolve(state, items, device).then((prefix) => {
+        this.authorize(device)
+        return this.runs.send(sessionId, id, userText(prompt, items), prefix + prompt)
+      })
+    )
+  }
+
+  deliver(sessionId: string, action: Delivery, device?: string) {
+    if (this.steering.has(sessionId)) {
+      throw new Error('正在确认本轮补充')
+    }
+    if (action.kind === 'steer' || action.kind === 'promote') {
+      return this.track(this.steer(sessionId, action, device))
+    }
+    if (action.kind === 'enqueue' && action.citations.length) {
+      return this.track(
+        this.resolve(this.queue.session(sessionId), action.citations, device).then(() => {
+          this.authorize(device)
+          if (this.steering.has(sessionId)) {
+            throw new Error('正在确认本轮补充')
+          }
+          return this.queue.mutate(sessionId, action, this.identity(), device)
+        })
+      )
+    }
+    const version = this.queue.mutate(sessionId, action, this.identity(), device)
+    if (action.kind !== 'pause' && action.kind !== 'enqueue') {
+      this.advance(sessionId)
+    }
+    return version
+  }
+
+  private async steer(
+    sessionId: string,
+    action: Extract<Delivery, { kind: 'steer' | 'promote' }>,
+    device?: string
+  ) {
+    const { id, runId } = action
+    const q = this.queue.session(sessionId)
+    const source = action.kind === 'steer' ? action : q.items.find((item) => item.id === id)
+    if (!source || (action.kind === 'promote' && (q.version !== action.version || q.paused))) {
+      throw new Error('请先核对队列状态')
+    }
+    if (device && action.kind === 'promote' && q.items.some((item) => item.citations.length)) {
+      throw new Error('含文件引用的队列请在执行主机处理')
+    }
+    const body = userText(source.prompt, source.citations)
+    if (action.kind === 'steer' && this.queue.checkSteer(id, runId, body)) {
+      return q.version
+    }
+    if (runId !== q.runId || q.status !== 'running') {
+      throw new Error('当前轮次不可补充，消息已保留')
+    }
+    this.steering.add(sessionId)
+    let accepted = false
+    try {
+      const prefix = await this.resolve(q, source.citations, device)
+      this.authorize(device)
+      if ('account' in source) {
+        this.authorize(source.device)
+        if (this.identity() !== source.account) {
+          throw new Error('账户配置有变化，请重新核对')
+        }
+      }
+      await this.runs.supplement(sessionId, runId, id, prefix + source.prompt, () => {
+        this.queue.delivered(sessionId, runId, id, body, action.kind === 'promote')
+        accepted = true
+      })
+      return q.version + Number(action.kind === 'promote')
+    } finally {
+      this.steering.delete(sessionId)
+      if (!accepted && action.kind === 'promote') {
+        this.queue.pause(sessionId, '未确认补充结果，请核对后继续')
+      }
+      if (this.queue.session(sessionId).status === 'idle') {
+        this.advance(sessionId)
+      }
+    }
+  }
+
+  private advance(sessionId: string) {
+    const q = this.queue.session(sessionId)
+    const item = q.items[0]
+    if (q.paused || !item || inProgress(q.status)) {
+      return
+    }
+    const next = this.resolve(q, item.citations, item.device)
+      .then((prefix) => {
+        if (!this.queue.atVersion(sessionId, q.version)) {
+          return
+        }
+        this.authorize(item.device)
+        if (this.identity() !== item.account) {
+          throw new Error('账户配置已变化，请核对后继续')
+        }
+        this.runs.send(
+          sessionId,
+          item.id,
+          userText(item.prompt, item.citations),
+          prefix + item.prompt,
+          q.version
+        )
+      })
+      .catch((reason) => {
+        if (this.queue.atVersion(sessionId, q.version)) {
+          this.queue.pause(sessionId, reason instanceof Error ? reason.message : '发送前核对失败')
+        }
+      })
+    void this.track(next)
+  }
+}

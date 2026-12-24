@@ -18,7 +18,7 @@ export const server = createServer(async (req, res) => {
   inputs.push(input)
   toolsets.push(body.tools.map((tool) => tool.name))
   const n = inputs.length
-  if (input.includes('interrupt-this-turn')) {
+  if (body.input.findLast((m) => m.role === 'user')?.content?.[0]?.text === 'interrupt-this-turn') {
     return
   }
   const response = {
@@ -37,14 +37,27 @@ export const server = createServer(async (req, res) => {
   const start = body.input.findLastIndex((m) => m.role === 'user')
   const edit = body.input[start]?.content?.[0]?.text
   const calls = body.input.slice(start).filter((m) => m.type === 'function_call_output').length
-  if (edit?.startsWith('review-edit-') && calls < 2) {
-    const path = edit === 'review-edit-link' ? 'link.md' : 'example.md'
-    const args = calls ? { path, old_text: 'Original', new_text: edit.slice(12) } : { path }
+  const creating = edit === 'add-note' || edit === 'add-empty'
+  const deleting = edit === 'delete-note'
+  if ((edit?.startsWith('review-edit-') || deleting || creating) && calls < (creating ? 1 : 2)) {
+    const path =
+      creating || deleting ? 'note.md' : edit === 'review-edit-link' ? 'link.md' : 'example.md'
+    const args = creating
+      ? { path, content: edit === 'add-empty' ? '' : 'New note\n' }
+      : calls && !deleting
+        ? { path, old_text: 'Original', new_text: edit.slice(12) }
+        : { path }
     item = {
       id: `fc_${n}`,
       call_id: `call_${n}`,
       type: 'function_call',
-      name: calls ? 'nexus_edit_file' : 'nexus_read_file',
+      name: creating
+        ? 'nexus_create_file'
+        : !calls
+          ? 'nexus_read_file'
+          : deleting
+            ? 'nexus_delete_file'
+            : 'nexus_edit_file',
       arguments: JSON.stringify(args)
     }
   }

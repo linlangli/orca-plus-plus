@@ -9,16 +9,19 @@ export type ReviewTarget = z.infer<typeof reviewTarget>
 export const editReview = z.strictObject({
   action: z.enum(['apply', 'undo', 'redo']),
   stamp: z.string(),
-  files: z.array(
-    z.strictObject({
-      path: z.string(),
-      patch: z.string(),
-      concurrent: z.string().optional(),
-      lastWriter: z.string().optional(),
-      replaceRevision: z.number().int().positive().optional(),
-      conflict: z.string().optional()
-    })
-  )
+  files: z
+    .array(
+      z.strictObject({
+        path: z.string(),
+        operation: z.enum(['create', 'modify', 'delete']),
+        patch: z.string(),
+        concurrent: z.string().optional(),
+        lastWriter: z.string().optional(),
+        replaceRevision: z.number().int().positive().optional(),
+        conflict: z.string().optional()
+      })
+    )
+    .min(1)
 })
 export type EditReview = z.infer<typeof editReview>
 export type EditAction = EditReview['action']

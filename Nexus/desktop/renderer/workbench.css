@@ -41,6 +41,14 @@ select option {
 .composer:focus-within {
   border-color: color-mix(in srgb, var(--foreground) 25%, var(--border));
 }
+@media (hover: hover) and (pointer: fine) {
+  .queue-row:not(:hover):not(:focus-within) .queue-actions {
+    position: absolute;
+    right: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
 .located {
   animation: locate 2s ease-out;
 }

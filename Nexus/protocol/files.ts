@@ -35,6 +35,7 @@ export const fileResult = z.discriminatedUnion('kind', [
   }),
   z.strictObject({
     kind: z.literal('read'),
+    digest: z.string().length(64),
     content: z.string().max(maxFileBytes),
     redacted: z.boolean()
   }),
@@ -46,6 +47,7 @@ export const fileResult = z.discriminatedUnion('kind', [
   }),
   z.strictObject({
     kind: z.literal('diff'),
+    digest: z.string().length(64),
     content: z.string().max(3 * maxFileBytes),
     redacted: z.boolean()
   })

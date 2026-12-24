@@ -1,4 +1,8 @@
+import { randomUUID } from 'node:crypto'
+import type { Database } from '../adapters/orca/runtime'
 import { mergeSchema } from './merge'
+import { changeSchema, fileStateSchema } from './change-log'
+import { queueSchema } from './message-queue'
 
 export const schema = `
  CREATE TABLE identity(hostId TEXT PRIMARY KEY);
@@ -22,6 +26,36 @@ export const workspaceSchema = `
  ${mergeSchema}
  PRAGMA user_version=2;
 `
+
+export function databaseVersion(db: Database) {
+  const version = db.pragma('user_version', { simple: true })
+  if (typeof version !== 'number' || version < 0 || version > 5) {
+    throw new Error('数据库版本不兼容，请升级 Nexus')
+  }
+  return version
+}
+
+export function migrate(db: Database, version: number) {
+  if (version === 0) {
+    db.exec(schema)
+    db.prepare('INSERT INTO identity VALUES (?)').run(randomUUID())
+  }
+  if (version < 2) {
+    db.exec(workspaceSchema)
+  }
+  if (version < 3) {
+    db.exec(changeSchema)
+  }
+  if (version < 4) {
+    db.exec(fileStateSchema)
+    db.exec(`ALTER TABLE workspaces ADD COLUMN archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1));
+      CREATE INDEX sessions_by_workspace ON sessions(workspaceId);
+      PRAGMA user_version=4;`)
+  }
+  if (version < 5) {
+    db.exec(queueSchema)
+  }
+}
 
 export const publicColumns = `id,workspaceId,title,status,runId,approvalId,
  threadId IS NOT NULL AS hasThread,

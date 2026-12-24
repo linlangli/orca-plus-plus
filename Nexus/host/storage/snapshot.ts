@@ -1,0 +1,61 @@
+import { hostname } from 'node:os'
+import type { Database } from '../adapters/orca/runtime'
+import { snapshotSchema, type Snapshot } from '../../protocol'
+import { allMergeSources } from './merge'
+import { archivedWorktrees } from './workspace-archive'
+import { publicColumns } from './session-schema'
+import { emptyQueue, type MessageQueue } from './message-queue'
+export function readSnapshot(
+  db: Database,
+  hostId: string,
+  boot: string,
+  queue: MessageQueue,
+  after: number,
+  known?: string
+): Snapshot | null {
+  const info = db
+    .prepare('SELECT total_changes() AS changes, COALESCE(MAX(sequence),0) AS cursor FROM events')
+    .get()
+  const revision = `${boot}.${Number(info?.changes)}`
+  if (known === revision && info?.cursor === after) {
+    return null
+  }
+  const queues = queue.views()
+  const sources = allMergeSources(db)
+  const projects = db.prepare('SELECT id,name FROM projects ORDER BY rowid').all()
+  const workspaces = db
+    .prepare(
+      `SELECT id,kind,projectId,name,CASE WHEN kind='folder' THEN path ELSE '' END AS path FROM workspaces WHERE archived=0 ORDER BY rowid`
+    )
+    .all()
+  const sessions = db
+    .prepare(
+      `SELECT ${publicColumns} FROM sessions WHERE workspaceId IN (SELECT id FROM workspaces WHERE archived=0) ORDER BY rowid`
+    )
+    .all()
+    .map((session) => ({
+      ...session,
+      queue: queues.get(String(session.id)) ?? emptyQueue,
+      editApproval: session.approvalKind === 'edit',
+      hasThread: !!session.hasThread,
+      canEdit: !!session.canEdit,
+      sources: sources.get(String(session.id)) ?? []
+    }))
+  const events = db
+    .prepare(
+      'SELECT sequence,sessionId,runId,type,text FROM events WHERE sequence>? ORDER BY sequence LIMIT 65'
+    )
+    .all(after)
+  return snapshotSchema.parse({
+    revision,
+    eventCursor: info?.cursor,
+    hostId: hostId,
+    hostName: hostname(),
+    projects,
+    workspaces,
+    archived: archivedWorktrees(db),
+    sessions,
+    hasMore: events.length > 64,
+    events: events.slice(0, 64)
+  })
+}

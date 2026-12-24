@@ -6,9 +6,10 @@ import type { AccountAction, AccountState } from '../../protocol/account'
 type Props = {
   onClose: () => void
   onChange: (state: AccountState) => void
+  fromComposer: boolean
 }
 
-export function AccountDialog({ onClose, onChange }: Props) {
+export function AccountDialog({ onClose, onChange, fromComposer }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const sequence = useRef(0)
   const [state, setState] = useState<AccountState>()
@@ -25,7 +26,12 @@ export function AccountDialog({ onClose, onChange }: Props) {
     try {
       const result = await window.nexus.account(next)
       if (ticket === sequence.current) {
-        if (!silent || result.status !== 'pending') {
+        if (
+          !silent ||
+          result.status !== 'pending' ||
+          !waiting ||
+          result.userCode !== state.userCode
+        ) {
           setState(result)
           onChange(result)
           setError('')
@@ -163,9 +169,11 @@ export function AccountDialog({ onClose, onChange }: Props) {
         </>
       ) : (
         <p className="text-muted-foreground">
-          {state?.status === 'external' || state?.status === 'unavailable'
-            ? state.detail
-            : '此主机的 Chats 和项目会话共用一个 Nexus 专用 Codex 身份。'}
+          {connected && fromComposer
+            ? '草稿已保留，返回会话后再发送。'
+            : state?.status === 'external' || state?.status === 'unavailable'
+              ? state.detail
+              : '此主机的 Chats 和项目会话共用一个 Nexus 专用 Codex 身份。'}
         </p>
       )}
       {error && (
@@ -174,6 +182,14 @@ export function AccountDialog({ onClose, onChange }: Props) {
         </p>
       )}
       <footer className="mt-5 flex justify-end gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={!!action}
+          onClick={() => void request('status')}
+        >
+          刷新
+        </Button>
         {waiting ? (
           <>
             <Button
@@ -191,14 +207,11 @@ export function AccountDialog({ onClose, onChange }: Props) {
           </>
         ) : (
           <>
-            <Button
-              variant={state?.status === 'signedOut' ? 'ghost' : 'secondary'}
-              size="sm"
-              disabled={!!action}
-              onClick={() => void request('status')}
-            >
-              刷新
-            </Button>
+            {connected && (
+              <Button size="sm" disabled={!!action} onClick={close}>
+                {fromComposer ? '返回会话' : '完成'}
+              </Button>
+            )}
             {state?.status === 'signedOut' && (
               <Button size="sm" disabled={!!action} onClick={() => void request('login')}>
                 使用 ChatGPT 登录

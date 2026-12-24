@@ -5,45 +5,57 @@ const AccountDialog = lazy(async () => ({
 }))
 
 export function useLocalAccount(hostId?: string) {
-  const [state, setState] = useState<AccountState>()
-  const [open, setOpen] = useState(false)
+  const [account, setAccount] = useState<{ hostId: string; state: AccountState }>()
+  const [source, setSource] = useState<'sidebar' | 'composer'>()
+  const state = account?.hostId === hostId ? account?.state : undefined
   useEffect(() => {
-    if (!hostId) {
+    if (!hostId || source) {
       return
     }
     let live = true
-    void window.nexus
-      .account('status')
-      .then((s) => {
-        if (live) {
-          setState(s)
+    let lastCheck = -Infinity
+    const refresh = () => {
+      const now = performance.now()
+      if (now - lastCheck < 30_000) {
+        return
+      }
+      lastCheck = now
+      const update = (state: AccountState) => {
+        if (live && now === lastCheck) {
+          setAccount({ hostId, state })
         }
-      })
-      .catch(() => {
-        if (live) {
-          setState({ status: 'unavailable', label: '账户不可用' })
-        }
-      })
+      }
+      void window.nexus
+        .account('status')
+        .then(update, () => update({ status: 'unavailable', label: '账户不可用' }))
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
     return () => {
       live = false
+      window.removeEventListener('focus', refresh)
     }
-  }, [hostId])
-  const show = () => setOpen(true)
+  }, [hostId, source])
   function ready() {
     if (!hostId || state?.status === 'external' || state?.status === 'signedIn') {
       return true
     }
-    show()
+    setSource('composer')
     return false
   }
   return {
     label: state?.label ?? 'Codex',
-    show,
+    show: () => setSource('sidebar'),
     ready,
     dialog:
-      hostId && open ? (
+      hostId && source ? (
         <Suspense fallback={null}>
-          <AccountDialog onClose={() => setOpen(false)} onChange={setState} />
+          <AccountDialog
+            key={hostId}
+            fromComposer={source === 'composer'}
+            onClose={() => setSource(undefined)}
+            onChange={(state) => setAccount({ hostId, state })}
+          />
         </Suspense>
       ) : null
   }

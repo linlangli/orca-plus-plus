@@ -27,9 +27,9 @@ export function Approval({
     <section className="mb-3 rounded-xl bg-muted p-4 text-sm">
       <strong className="flex items-center gap-2">
         <ShieldCheck className="size-4" />
-        {editApproval && !local ? '请在执行主机上审阅' : '等待你的确认'} · {hostName}
+        {local ? '等待你的确认' : '远程审批'} · {hostName}
       </strong>
-      <pre className="my-3 max-h-40 overflow-auto font-mono text-xs leading-5 whitespace-pre-wrap break-all">
+      <pre className="my-3 max-h-[min(18vh,10rem)] overflow-auto font-mono text-xs leading-5 whitespace-pre-wrap break-all">
         {approvalText}
       </pre>
       <div className="flex justify-end gap-2">
@@ -42,12 +42,10 @@ export function Approval({
           拒绝
         </Button>
         {editApproval ? (
-          local && (
-            <Button size="sm" disabled={disabled} onClick={() => review({ runId, approvalId })}>
-              <FileDiff />
-              审阅修改
-            </Button>
-          )
+          <Button size="sm" disabled={disabled} onClick={() => review({ runId, approvalId })}>
+            <FileDiff />
+            审阅修改
+          </Button>
         ) : (
           <Button size="sm" disabled={disabled} onClick={() => decide(approvalId, true)}>
             允许一次

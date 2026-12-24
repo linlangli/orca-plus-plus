@@ -5,6 +5,7 @@ export const contextLimit = 24000
 
 export const roles = {
   user: '用户',
+  steer: '用户补充',
   delta: '助手',
   tool: '工具记录',
   notice: '提示',
@@ -40,7 +41,7 @@ function readHistory(source: MergeSource, events: Iterable<Entry>) {
   const entries: Entry[] = []
   for (const { sequence, type, text } of events) {
     const continuation = type === 'delta' && previous === 'delta'
-    if (type === 'user') {
+    if (type === 'user' || type === 'steer') {
       messages++
       last = { sequence, type, text: excerpt(text, 160) }
       first ??= last

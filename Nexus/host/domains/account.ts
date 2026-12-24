@@ -21,6 +21,8 @@ const plans = new Map([
   ['go', 'Go'],
   ['plus', 'Plus'],
   ['pro', 'Pro'],
+  ['prolite', 'Pro Lite'],
+  ['promax', 'Pro Max'],
   ['business', 'Business'],
   ['team', 'Team'],
   ['enterprise', 'Enterprise'],
@@ -29,7 +31,7 @@ const plans = new Map([
 
 function identity(result: Frame): AccountState {
   const account = readRecord(result.account)
-  if (account.type === 'chatgpt') {
+  if (account.type === 'chatgpt' && result.requiresOpenaiAuth === true) {
     const email = z.email().max(254).safeParse(account.email)
     const plan = plans.get(String(account.planType))
     return {
@@ -58,7 +60,10 @@ function attempt(directory: string, login: boolean) {
   let loginId: string | undefined
   let result = readFailure
   let phase: 'starting' | 'waiting' | 'verifying' | 'finished' = 'starting'
-  let timer = setTimeout(() => finish(unavailable('Codex 响应超时，请刷新重试。')), 7000)
+  let timer = setTimeout(
+    () => finish(unavailable('Codex 响应超时，请刷新重试。')),
+    login ? 30_000 : 7000
+  )
   const done = rpc.done
     .catch(() => {
       result = readFailure

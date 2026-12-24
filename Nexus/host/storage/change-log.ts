@@ -1,7 +1,14 @@
 import type { Database } from '../adapters/orca/runtime'
 import type { EditAction } from '../../protocol/edits'
 
-export type TextChange = { path: string; before: string; after: string }
+export type FileImage = { text: string; mode: number; revision?: string } | null
+export type TextChange = { path: string; before: FileImage; after: FileImage }
+export function sameFile(a: FileImage, b: FileImage) {
+  return a?.text === b?.text && a?.mode === b?.mode
+}
+export function operation({ before, after }: TextChange) {
+  return !before ? 'create' : !after ? 'delete' : 'modify'
+}
 export const changeSchema = `
 ALTER TABLE sessions ADD COLUMN editTools INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE file_edits(
@@ -23,6 +30,33 @@ END;
 PRAGMA user_version=3;
 `
 
+export const fileStateSchema = `
+ALTER TABLE file_edits ADD COLUMN beforeMode INTEGER;
+ALTER TABLE file_edits ADD COLUMN afterMode INTEGER;
+ALTER TABLE file_edits ADD COLUMN afterRevision TEXT;
+DROP TRIGGER publish_edit;
+CREATE TRIGGER publish_edit AFTER UPDATE OF recorded ON file_edits WHEN NEW.recorded=1 AND OLD.recorded=0
+BEGIN
+  INSERT INTO events(sessionId,runId,type,text)
+    SELECT sessionId,id,'change',
+    (CASE NEW.action WHEN 'undo' THEN '已撤销' WHEN 'redo' THEN '已重新应用'
+      ELSE CASE WHEN NEW.beforeMode=-1 THEN '已新增' WHEN NEW.afterMode=-1 THEN '已删除' ELSE '已修改' END END)
+    || ' · ' || NEW.path FROM runs WHERE id=NEW.runId;
+END;
+`
+
+// Missing mode denotes a v3 text edit. Only -1 means the path did not exist.
+function image(text: unknown, mode: unknown, revision?: unknown): FileImage {
+  if (mode === -1) {
+    return null
+  }
+  return {
+    text: String(text),
+    mode: Number(mode ?? 0),
+    revision: typeof revision === 'string' ? revision : undefined
+  }
+}
+
 export class ChangeLog {
   constructor(private readonly db: Database) {}
   recover() {
@@ -34,7 +68,7 @@ export class ChangeLog {
   run(runId: string) {
     const row = this.db
       .prepare(
-        `SELECT w.path,w.id,s.id AS sessionId,s.runId AS latest,s.status FROM runs r JOIN sessions s ON r.sessionId=s.id JOIN workspaces w ON w.id=s.workspaceId WHERE r.id=? AND w.kind='folder'`
+        `SELECT w.path,w.id,s.id AS sessionId,s.runId AS latest,s.status FROM runs r JOIN sessions s ON r.sessionId=s.id JOIN workspaces w ON w.id=s.workspaceId WHERE r.id=? AND w.kind='folder' AND w.archived=0`
       )
       .get(runId)
     if (!row) {
@@ -55,13 +89,13 @@ export class ChangeLog {
         `SELECT s.id AS sessionId,s.title,f.* FROM file_edits f JOIN runs r ON f.runId=r.id JOIN sessions s ON r.sessionId=s.id WHERE f.path=? AND s.workspaceId=? ORDER BY f.id DESC LIMIT 1`
       )
       .get(path, workspaceId)
-    return row && row.recorded === 1
+    return row && row.recorded === 1 && row.action === 'apply'
       ? {
           revision: Number(row.id),
           sessionId: String(row.sessionId),
           title: String(row.title),
-          text: String(row.afterText),
-          before: String(row.beforeText)
+          after: image(row.afterText, row.afterMode, row.afterRevision),
+          before: image(row.beforeText, row.beforeMode)
         }
       : undefined
   }
@@ -84,8 +118,24 @@ export class ChangeLog {
       }
       actions.set(path, String(row.action))
       const list = files.get(path) ?? []
-      list.push({ path, before: String(row.afterText), after: String(row.beforeText) })
+      list.push({
+        path,
+        before: image(row.afterText, row.afterMode, row.afterRevision),
+        after: image(row.beforeText, row.beforeMode)
+      })
       files.set(path, list)
+    }
+    for (const [path, list] of files) {
+      const oldest = list.at(-1)
+      if (
+        list.length > 1 &&
+        oldest &&
+        sameFile(list[0].before, oldest.after) &&
+        list.every((step, i) => i === 0 || sameFile(list[i - 1].after, step.before))
+      ) {
+        files.delete(path)
+        actions.delete(path)
+      }
     }
     const action = Array.from(actions.values()).every((a) => a === 'undo') ? 'redo' : 'undo'
     for (const [path, step] of actions) {
@@ -97,11 +147,23 @@ export class ChangeLog {
   }
   prepare(runId: string, action: EditAction, change: TextChange) {
     const result = this.db
-      .prepare(`INSERT INTO file_edits(runId,path,beforeText,afterText,action) VALUES(?,?,?,?,?)`)
-      .run(runId, change.path, change.before, change.after, action)
+      .prepare(
+        `INSERT INTO file_edits(runId,path,beforeText,afterText,action,beforeMode,afterMode) VALUES(?,?,?,?,?,?,?)`
+      )
+      .run(
+        runId,
+        change.path,
+        change.before?.text ?? '',
+        change.after?.text ?? '',
+        action,
+        change.before?.mode ?? -1,
+        change.after?.mode ?? -1
+      )
     return Number(result.lastInsertRowid)
   }
-  finish(id: number) {
-    this.db.prepare('UPDATE file_edits SET recorded=1 WHERE id=?').run(id)
+  finish(id: number, revision?: string) {
+    this.db
+      .prepare('UPDATE file_edits SET recorded=1,afterRevision=? WHERE id=?')
+      .run(revision ?? null, id)
   }
 }

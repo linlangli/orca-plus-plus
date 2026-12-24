@@ -1,0 +1,270 @@
+import type { Database } from '../adapters/orca/runtime'
+import {
+  maxQueue,
+  queuedMessage,
+  editHold,
+  revokedHold,
+  type Delivery,
+  type QueueView
+} from '../../protocol/delivery'
+import { transaction } from './transaction'
+
+export const queueSchema = `
+ CREATE TABLE queue_state(sessionId TEXT PRIMARY KEY REFERENCES sessions(id),version INTEGER NOT NULL,paused TEXT);
+ CREATE TABLE message_queue(id TEXT PRIMARY KEY,sessionId TEXT NOT NULL REFERENCES queue_state(sessionId),
+   prompt TEXT NOT NULL,refs TEXT NOT NULL,device TEXT,account TEXT NOT NULL);
+ CREATE INDEX messages_by_session ON message_queue(sessionId);
+ CREATE TABLE supplements(id TEXT PRIMARY KEY,runId TEXT NOT NULL REFERENCES runs(id),body TEXT NOT NULL);
+ PRAGMA user_version=5;
+`
+
+export const emptyQueue: QueueView = { version: 0, paused: null, items: [] }
+
+function changed(): never {
+  throw new Error('队列已更新，请核对最新内容')
+}
+function state(row: Record<string, unknown>): QueueView {
+  return {
+    version: Number(row.version),
+    paused: typeof row.paused === 'string' ? row.paused : null,
+    items: []
+  }
+}
+function item(row: Record<string, unknown>) {
+  return queuedMessage.parse({
+    id: row.id,
+    prompt: row.prompt,
+    citations: JSON.parse(String(row.refs))
+  })
+}
+
+export class MessageQueue {
+  constructor(private readonly db: Database) {}
+  recover() {
+    this.db
+      .prepare(`UPDATE queue_state SET version=version+1, paused='主机已重启，请核对后继续'
+      WHERE paused IS NOT ? AND sessionId IN (SELECT sessionId FROM message_queue)`)
+      .run(revokedHold)
+  }
+  views() {
+    const map = new Map<string, QueueView>()
+    for (const row of this.db
+      .prepare('SELECT sessionId,version,paused FROM queue_state')
+      .iterate()) {
+      map.set(String(row.sessionId), state(row))
+    }
+    for (const row of this.db
+      .prepare('SELECT id,sessionId,prompt,refs FROM message_queue ORDER BY rowid')
+      .iterate()) {
+      map.get(String(row.sessionId))?.items.push(item(row))
+    }
+    return map
+  }
+
+  session(sessionId: string) {
+    const row = this.db
+      .prepare(`SELECT s.runId,s.status,w.path,w.kind,w.id,coalesce(q.version,0) AS version,q.paused
+      FROM sessions s JOIN workspaces w ON w.id=s.workspaceId LEFT JOIN queue_state q ON s.id=q.sessionId
+      WHERE s.id=? AND w.archived=0`)
+      .get(sessionId)
+    if (!row) {
+      throw new Error('会话不存在或已归档')
+    }
+    const items = this.db
+      .prepare('SELECT * FROM message_queue WHERE sessionId=? ORDER BY rowid')
+      .all(sessionId)
+      .map((r) => ({
+        ...item(r),
+        device: typeof r.device === 'string' ? r.device : undefined,
+        account: String(r.account)
+      }))
+    return {
+      ...state(row),
+      items,
+      runId: String(row.runId),
+      status: String(row.status),
+      workspaceId: String(row.id),
+      root: String(row.path),
+      chat: row.kind === 'chat'
+    }
+  }
+
+  private bump(sessionId: string, paused: string | null) {
+    this.db
+      .prepare(`INSERT INTO queue_state VALUES(?,1,?) ON CONFLICT(sessionId)
+      DO UPDATE SET paused=excluded.paused,version=version+1`)
+      .run(sessionId, paused)
+  }
+  atVersion(sessionId: string, version: number) {
+    return !!this.db
+      .prepare('SELECT 1 FROM queue_state WHERE sessionId=? AND version=?')
+      .get(sessionId, version)
+  }
+  pause(sessionId: string, reason: string) {
+    this.db
+      .prepare(`UPDATE queue_state SET version=version+1, paused=? WHERE sessionId=? AND paused IS NOT ?
+      AND EXISTS(SELECT 1 FROM message_queue WHERE sessionId=?)`)
+      .run(reason, sessionId, revokedHold, sessionId)
+  }
+  revoked(device: string) {
+    this.db
+      .prepare(`UPDATE queue_state SET paused=?,version=version+1
+      WHERE sessionId IN (SELECT sessionId FROM message_queue WHERE device=?)`)
+      .run(revokedHold, device)
+  }
+  private available(id: string) {
+    if (
+      this.db
+        .prepare(
+          `SELECT id FROM runs WHERE id=? UNION ALL SELECT id FROM supplements WHERE id=? UNION ALL SELECT id FROM message_queue WHERE id=?`
+        )
+        .get(id, id, id)
+    ) {
+      throw new Error('消息已受理，请核对会话记录')
+    }
+  }
+  mutate(
+    sessionId: string,
+    action: Exclude<Delivery, { kind: 'steer' | 'promote' }>,
+    account: string,
+    device?: string
+  ) {
+    return transaction(this.db, () => {
+      const q = this.session(sessionId)
+      if (q.version !== action.version) {
+        changed()
+      }
+      const id = 'id' in action ? action.id : ''
+      const target = q.items.find((i) => i.id === id)
+      const edit = this.db.prepare(
+        'UPDATE message_queue SET prompt=?,refs=?,account=?,device=? WHERE sessionId=? AND id=?'
+      )
+      if (action.kind === 'enqueue') {
+        if (
+          q.runId !== action.runId ||
+          (!['running', 'approval'].includes(q.status) && !q.paused)
+        ) {
+          changed()
+        }
+        if (q.items.length >= maxQueue) {
+          throw new Error(`最多排队 ${maxQueue} 条消息`)
+        }
+        this.available(id)
+        this.bump(sessionId, q.paused)
+        this.db
+          .prepare('INSERT INTO message_queue VALUES(?,?,?,?,?,?)')
+          .run(
+            id,
+            sessionId,
+            action.prompt,
+            JSON.stringify(action.citations),
+            device ?? null,
+            account
+          )
+      } else {
+        if (!q.items.length || (id && !target)) {
+          changed()
+        }
+        if (device && q.items.some((i) => i.citations.length)) {
+          throw new Error('含文件引用的队列请在执行主机处理')
+        }
+        if (device && q.paused === revokedHold) {
+          throw new Error('设备授权已撤销，请在执行主机核对')
+        }
+        if (action.kind === 'remove') {
+          this.remove(sessionId, id)
+        } else if (action.kind === 'pause') {
+          if (q.paused) {
+            changed()
+          }
+          this.bump(sessionId, editHold)
+        } else {
+          if (!q.paused) {
+            changed()
+          }
+          if (action.kind === 'update' && target) {
+            edit.run(
+              action.prompt,
+              JSON.stringify(action.detach ? [] : target.citations),
+              account,
+              device ?? null,
+              sessionId,
+              id
+            )
+          }
+          const resume = action.kind === 'resume' || action.resume
+          if (resume && q.paused !== editHold) {
+            if (action.kind !== 'resume') {
+              changed()
+            }
+            this.db
+              .prepare('UPDATE message_queue SET account=?,device=? WHERE sessionId=?')
+              .run(account, device ?? null, sessionId)
+          }
+          this.bump(sessionId, resume ? null : q.paused)
+        }
+      }
+      const size = this.db
+        .prepare(
+          'SELECT sum(length(CAST(prompt AS BLOB))+length(CAST(refs AS BLOB))) AS bytes FROM message_queue'
+        )
+        .get()
+      if (Number(size?.bytes) > 1024 * 1024) {
+        throw new Error('主机等待发送的消息过多，请先整理队列')
+      }
+      return q.version + 1
+    })
+  }
+
+  private remove(sessionId: string, id: string) {
+    if (
+      !this.db.prepare('DELETE FROM message_queue WHERE id=? AND sessionId=?').run(id, sessionId)
+        .changes
+    ) {
+      changed()
+    }
+    this.db
+      .prepare(`UPDATE queue_state SET version=version+1,
+      paused=CASE WHEN EXISTS(SELECT 1 FROM message_queue WHERE sessionId=?) THEN paused END WHERE sessionId=?`)
+      .run(sessionId, sessionId)
+  }
+  admit(sessionId: string, id: string, version?: number) {
+    const head = this.db
+      .prepare(`SELECT m.id,q.version,q.paused FROM queue_state q JOIN message_queue m ON m.sessionId=q.sessionId
+      WHERE q.sessionId=? ORDER BY m.rowid LIMIT 1`)
+      .get(sessionId)
+    if (version !== undefined) {
+      if (head?.id !== id || head.version !== version || head.paused) {
+        changed()
+      }
+      this.remove(sessionId, id)
+    } else if (head) {
+      throw new Error('会话还有排队消息，请先核对队列')
+    } else {
+      this.available(id)
+    }
+  }
+
+  checkSteer(id: string, runId: string, body: string) {
+    const previous = this.db.prepare('SELECT runId,body FROM supplements WHERE id=?').get(id)
+    if (!previous) {
+      this.available(id)
+      return false
+    }
+    if (previous.runId !== runId || previous.body !== body) {
+      changed()
+    }
+    return true
+  }
+  delivered(sessionId: string, runId: string, id: string, body: string, promoted: boolean) {
+    transaction(this.db, () => {
+      if (promoted) {
+        this.remove(sessionId, id)
+      }
+      this.db.prepare('INSERT INTO supplements VALUES(?,?,?)').run(id, runId, body)
+      this.db
+        .prepare("INSERT INTO events(sessionId,runId,type,text) VALUES(?,?,'steer',?)")
+        .run(sessionId, runId, body)
+    })
+  }
+}

@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { z } from 'zod'
+import { delivery } from '../protocol/delivery'
+import { citations } from '../protocol/citations'
 import { commands, entity, type Command } from '../protocol'
 import { fileQuery } from '../protocol/files'
 import { mergeInput } from '../protocol/merge'
@@ -21,6 +23,10 @@ function parse(): Command {
       break
     case 'snapshot':
       return { method: 'snapshot', after: Number(args[0] || 0) }
+    case 'attention':
+      return { method: action }
+    case 'deliver':
+      return { method: action, sessionId: args[0], action: delivery.parse(JSON.parse(args[1])) }
     case 'new':
       return { method: 'new', workspaceId: args[0], operationId: args[1] ?? randomUUID() }
     case 'chat':
@@ -37,6 +43,9 @@ function parse(): Command {
       return { method: 'files', workspaceId: args[0], query: fileQuery.parse(JSON.parse(args[1])) }
     case 'planWorktree':
       return { method: action, input: worktreeInput.parse(JSON.parse(args[0])) }
+    case 'archive':
+    case 'restore':
+      return { method: 'archive', workspaceId: args[0], archived: action === 'archive' }
     case 'createWorktree':
       return {
         method: action,
@@ -54,6 +63,7 @@ function parse(): Command {
         method: 'send',
         sessionId: args[0],
         prompt: args[1],
+        citations: args[3] ? citations.parse(JSON.parse(args[3])) : undefined,
         operationId: args[2] ?? randomUUID()
       }
     case 'decide':
@@ -72,7 +82,7 @@ function parse(): Command {
       return { method: action }
   }
   throw new Error(
-    '用法见 Nexus/README.md。支持 account / open / planWorktree / createWorktree / chat / snapshot / new / rename / merge / files / review / confirm / send / stop / decide / offer / pair / devices / approve / revoke / shutdown'
+    '用法见 Nexus/README.md。支持 account / open / planWorktree / createWorktree / archive / restore / chat / snapshot / attention / new / rename / merge / files / review / confirm / send / deliver / stop / decide / offer / pair / devices / approve / revoke / shutdown'
   )
 }
 

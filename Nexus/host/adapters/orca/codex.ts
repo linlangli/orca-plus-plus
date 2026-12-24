@@ -5,6 +5,8 @@ import {
   readString
 } from '../../../../src/main/codex/app-server/codex-item-field-readers'
 import { startCodexServer } from './codex-stdio'
+import { createSteer, type Steer } from './codex-steer'
+import { toolTrace } from './codex-tool-trace'
 import { projectTools, type ProjectTool } from '../../domains/project-tools'
 
 type Frame = Record<string, unknown>
@@ -17,6 +19,7 @@ type CodexInput = {
   threadId?: string
   signal: AbortSignal
   onThread: (id: string) => void
+  onReady: (steer: Steer) => void
   onEvent: (type: 'delta' | 'tool' | 'notice', text: string) => void
   approve: (summary: string) => Promise<boolean>
 }
@@ -43,7 +46,7 @@ export async function runCodex(input: CodexInput): Promise<void> {
       ...review,
       ...(input.tool && {
         developerInstructions:
-          'For any file edit use only nexus_read_file then nexus_edit_file when available. Never change files through shell or apply_patch. If these tools are unavailable, explain that a new project tab is needed. After a refusal do not retry the change or seek other permissions.'
+          'Use only nexus_create_file for new files. Before modifying or deleting an existing file always call nexus_read_file then nexus_edit_file or nexus_delete_file. Never change files through shell or apply_patch. If these tools are unavailable, explain that a new project tab is needed. After a refusal do not retry the change or seek other permissions.'
       }),
       ...(input.chat && {
         developerInstructions:
@@ -112,6 +115,15 @@ export async function runCodex(input: CodexInput): Promise<void> {
         turnId = id
         if (turn.status !== 'inProgress') {
           finish(turn)
+        } else {
+          input.onReady(
+            createSteer(
+              rpc,
+              threadId,
+              id,
+              () => !input.signal.aborted && approvalId === undefined && id === turnId
+            )
+          )
         }
       }
     )
@@ -237,26 +249,11 @@ export async function runCodex(input: CodexInput): Promise<void> {
         !streamed.has(String(item.id))
       ) {
         input.onEvent('delta', item.text)
-      } else if (item.type === 'commandExecution') {
-        input.onEvent(
-          'tool',
-          completed
-            ? `命令 · ${readString(item, 'status') ?? '结束'}${typeof item.exitCode === 'number' ? ` · ${item.exitCode}` : ''}`
-            : redactString(readString(item, 'command') ?? '执行命令')
-        )
-        const output = readString(item, 'aggregatedOutput')
-        if (completed && output) {
-          input.onEvent('tool', redactString(output))
+      } else {
+        const trace = toolTrace(item, completed)
+        if (trace) {
+          input.onEvent('tool', trace)
         }
-      } else if (
-        item.type === 'mcpToolCall' ||
-        item.type === 'fileChange' ||
-        item.type === 'webSearch'
-      ) {
-        input.onEvent(
-          'tool',
-          `${redactString(readString(item, 'tool') ?? item.type)} · ${completed ? '结束' : '开始'}`
-        )
       }
     } else if (method === 'error' && params.willRetry) {
       input.onEvent('notice', 'Codex 正在重试连接')

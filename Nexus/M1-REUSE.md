@@ -30,3 +30,18 @@
 - [工作树创建](host/domains/worktree.ts) 复用 Orca 的 `isSafeGitRefName`、进程封装及 Nexus 已有 Git 查询。创建前固定仓库身份与 HEAD，确认后独占创建目录并核对 Git 结果。禁用钩子，跳过终端初始化与自动清理分支，保留异常现场。
 - Codex CLI 0.177.4 的原生文件审批请求没有可靠的完整写入前后文本。Git 差异又可能混入其他会话及用户操作。[项目工具](host/domains/project-tools.ts) 只在本机新建项目线程时注册，保留原生只读沙箱。[文件写入](host/domains/guarded-text.ts) 复用 Orca 的磁盘签名与 `compareDiskWritePrecondition`，并校验路径、实际内容和文件身份。
 - [变更记录](host/storage/change-log.ts) 按执行 ID 保存写前和写后文本，确认写入后才发布事件。撤销与重新应用都经过[同一预览和确认流程](host/domains/edit-review.ts)，不重置工作目录。使用临时仓库、真实 Codex CLI 与本机模拟响应验证并发提议、陈旧预览、跨重启撤销和手工修改保留。
+
+## 文件生命周期与跨设备审批
+
+- [工作树归档](host/storage/workspace-archive.ts) 复用原工作树 ID、会话与主机事件。以归档标记控制可见性和可执行性，保留本地草稿、磁盘文件及 Git 分支。归档不调用 Orca 的目录清理逻辑。
+- [写入保护](host/domains/guarded-text.ts) 沿用 Orca 路径、二进制、敏感内容与磁盘前置检查。v4 变更记录区分空文件、路径不存在和旧版纯文本修改。只允许在已有目录独占新增。删除前核对读取时的版本，恢复时不覆盖同名文件。
+- [远端审批](host/domains/runs.ts) 沿用现有配对、端到端加密传输和主机上的审批队列。相同文件提议可以在两端审阅，确认时重新核对执行 ID、审批 ID、发起预览的设备、授权和磁盘版本。执行主机串行保存。历史回退只在本机开放。
+- [真实账户验证](scripts/live-smoke.mjs) 通过现有本机 CLI 使用独立 Chat，取当前事件序号作为起点，检查新建和续接两轮回复。与离线验证分开，需主动确认额度消耗。
+
+## 把日常操作留在会话里
+
+- [消息流](host/adapters/orca/codex-stdio.ts) 沿用 Orca 的 `createCodexRecordReader` 合并同批增量。活跃输出期间加快增量同步，静默时回落。沿用仓库已有的 `marked` 分词器，以 React 节点展示常用 Markdown。原始 HTML 和内嵌媒体以文本显示，超过 128 × 1024 个 UTF-16 单元或解析失败时直接显示纯文本。[工具详情](desktop/renderer/timeline.tsx) 保留原始事件顺序，复用 Orca 字段读取器和脱敏规则。
+- [即时补充](host/adapters/orca/codex-steer.ts) 采用 Orca 结构化轮次补充的核对方式，绑定 `expectedTurnId`，核对 Codex 回执。独立处理补充超时和迟到回执，不中断整个会话。没有移植完整的终端调度和多供应商回退逻辑。
+- [发送队列](host/storage/message-queue.ts) 与会话共用执行主机 SQLite。每次写入核对队列版本，取出队首和创建下一轮在同一事务完成。补充回执、移除对应排队消息和追加记录在同一事务完成。发送前重新核对来源设备与专用账户文件的元数据。所有会话待发文本与引用描述合计最多 1 MiB。程序异常退出后需要用户核对，不能把跨进程回执和磁盘事务当作一次原子操作。
+- [引用](host/domains/citations.ts) 复用已有文件和差异读取边界。草稿与队列只存路径、版本、范围和归属。发送、补充、排队出队时，从原工作树读取并匹配摘要，失效时保留消息。
+- [主机待办](host/storage/attention.ts) 复用已有配对连接和主机选择器。非当前主机只取摘要，离线时清空该主机待办并降低重试频率。只有进入具体会话后才可审批。

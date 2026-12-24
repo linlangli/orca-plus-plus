@@ -1,6 +1,7 @@
 import { runProcess } from '@orca/process-host'
 import { createTwoFilesPatch, OMIT_HEADERS } from 'diff'
 import { opendir } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { basename, dirname, join } from 'node:path'
 import { isMobileBinaryPath } from '../../../src/main/runtime/files/mobile-file-kind'
 import { sortDirEntries } from '../../../src/shared/file-listing/file-name-sort'
@@ -167,7 +168,10 @@ async function diff(root: string, path: string) {
   if (patch === undefined) {
     throw new PreviewError('差异计算超时，请在本地 Git 中查看')
   }
-  return { content: patch, redacted: previous.redacted || current.redacted }
+  const digest = createHash('sha256')
+    .update(JSON.stringify([previous.content, current.content, patch]))
+    .digest('hex')
+  return { content: patch, redacted: previous.redacted || current.redacted, digest }
 }
 
 async function inspect(root: string, query: FileQuery): Promise<FileResult> {
@@ -175,8 +179,14 @@ async function inspect(root: string, query: FileQuery): Promise<FileResult> {
   switch (query.kind) {
     case 'list':
       return list(root, query.path)
-    case 'read':
-      return { kind: 'read', ...(await read(root, query.path)) }
+    case 'read': {
+      const file = await read(root, query.path)
+      return {
+        kind: 'read',
+        ...file,
+        digest: createHash('sha256').update(file.content).digest('hex')
+      }
+    }
     case 'diff':
       return { kind: 'diff', ...(await diff(root, query.path)) }
     case 'changes':

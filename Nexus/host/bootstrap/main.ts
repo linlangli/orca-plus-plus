@@ -17,6 +17,7 @@ import { remoteCommands, request, version } from '../../protocol'
 import { acquireOrcadInstanceLock, UnixSocketTransport } from '../adapters/orca/runtime'
 import { Journal } from '../storage/journal'
 import { Runs, folder } from '../domains/runs'
+import { DeliveryService } from '../domains/delivery'
 import { inspectFiles } from '../domains/files'
 import { Account } from '../domains/account'
 import { planWorktree, createWorktree } from '../domains/worktree'
@@ -47,7 +48,7 @@ async function serve() {
   const runs = new Runs(journal, home)
   const account = new Account(home)
   const creating = new Set<Promise<string>>()
-  const busy = () => runs.busy || creating.size > 0 || account.pending
+  const busy = () => runs.busy || delivery.busy || creating.size > 0 || account.pending
   const token = randomBytes(32).toString('hex')
   const windows = process.platform === 'win32'
   const socketRoot = windows ? null : mkdtempSync('/tmp/nexus-')
@@ -59,6 +60,15 @@ async function serve() {
   let remote: Awaited<ReturnType<typeof startRemote>> | undefined
   let closing = false
   let requested = false
+  const allowed = (device?: string) =>
+    !closing &&
+    !requested &&
+    !account.pending &&
+    (device === undefined ||
+      networking()
+        .devices()
+        .some((d) => d.deviceId === device && d.status === 'paired'))
+  const delivery = new DeliveryService(journal, runs, home, allowed)
   let lastCall = Date.now()
 
   async function shutdown() {
@@ -69,6 +79,7 @@ async function serve() {
     rmSync(metadata, { force: true })
     await Promise.all([
       runs.cancelAll(),
+      delivery.drain(),
       account.close(),
       Promise.allSettled(creating),
       transport.stop(),
@@ -92,12 +103,14 @@ async function serve() {
     if (closing || requested) {
       throw new Error('主机正在关闭')
     }
-    lastCall = Date.now()
     const parsed = request.safeParse(value)
     if (!parsed.success) {
       throw new Error('无效请求，请核对参数和协议版本')
     }
     const { hostId, command: c } = parsed.data
+    if (c.method !== 'attention') {
+      lastCall = Date.now()
+    }
     if (hostId !== journal.hostId) {
       throw new Error('执行主机已变更，请重新连接')
     }
@@ -105,13 +118,20 @@ async function serve() {
       throw new Error('请在执行主机本地进行此操作')
     }
     switch (c.method) {
+      case 'attention':
+        return journal.attention()
       case 'account':
-        if (c.action === 'login' && runs.busy) {
+        if (c.action === 'login' && (runs.busy || delivery.busy)) {
           throw new Error('请等待本机任务结束后再登录')
         }
         return account.run(c.action)
       case 'planWorktree':
         return planWorktree(journal.projectRoot(c.input.projectId), c.input)
+      case 'archive':
+        if (c.archived && runs.writing) {
+          throw new Error('正在保存文件，请稍后归档')
+        }
+        return journal.archive(c.workspaceId, c.archived)
       case 'createWorktree': {
         const project = journal.projectRoot(c.input.projectId, c.expected.path)
         const work = createWorktree(project, c.input, c.expected).then((path) =>
@@ -125,9 +145,13 @@ async function serve() {
         }
       }
       case 'review':
-        return runs.review(c.target)
+        return runs.review(c.target, device)
       case 'confirm':
-        return runs.confirm(c.target, c.stamp)
+        return runs.confirm(c.target, c.stamp, device, () => {
+          if (!allowed(device)) {
+            throw new Error('连接或设备授权已失效，本次未写入')
+          }
+        })
       case 'snapshot':
         return journal.snapshot(c.after, c.known)
       case 'new':
@@ -149,16 +173,19 @@ async function serve() {
         }
         return inspectFiles(path, c.query)
       }
+      case 'deliver':
       case 'send':
         if (account.pending) {
           throw new Error('待本机登录结束后再发送')
         }
-        return runs.send(c.sessionId, c.operationId, c.prompt, device === undefined)
+        return c.method === 'send'
+          ? delivery.send(c.sessionId, c.operationId, c.prompt, c.citations, device)
+          : delivery.deliver(c.sessionId, c.action, device)
       case 'stop':
         runs.stop(c.runId)
         return null
       case 'decide':
-        runs.decide(c.approvalId, c.allow)
+        runs.decide(c.approvalId, c.allow, device)
         return null
       case 'open':
         return journal.open(folder(c.path), c.projectId)
@@ -168,6 +195,7 @@ async function serve() {
         return networking().devices()
       case 'revoke':
         await networking().revoke(c.deviceId)
+        journal.queue.revoked(c.deviceId)
         return null
       case 'approve':
         await networking().approve(c.deviceId)

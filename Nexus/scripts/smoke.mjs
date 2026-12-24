@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { verifyEdits } from './edit-smoke.mjs'
+import { verifyEdits, verifyFileLifecycle } from './edit-smoke.mjs'
+import { verifyDelivery } from './delivery-smoke.mjs'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import {
@@ -66,6 +67,15 @@ async function command(environment, args, input) {
 }
 const local = (...args) => command(env, args)
 const peer = (...args) => command(remote, args)
+async function fullHistory(after = 0) {
+  const events = []
+  let page
+  do {
+    page = await local('snapshot', String(events.at(-1)?.sequence ?? after))
+    events.push(...page.events)
+  } while (page.hasMore)
+  return events
+}
 async function until(sessionId, condition) {
   const deadline = Date.now() + 25000
   let state
@@ -152,7 +162,7 @@ try {
   const folderInput = JSON.stringify({ projectId: project, name: 'scratch', kind: 'folder' })
   const folderPlan = JSON.stringify(await local('planWorktree', folderInput))
   await assert.rejects(peer('createWorktree', folderInput, folderPlan), /本地/)
-  await local('createWorktree', folderInput, folderPlan)
+  const scratch = await local('createWorktree', folderInput, folderPlan)
   await assert.rejects(local('createWorktree', folderInput, folderPlan))
   writeFileSync(join(workspace, 'example.md'), 'local content')
   const searchFile = [
@@ -211,20 +221,41 @@ try {
       await start()
     }
   })
+  await verifyFileLifecycle({
+    local,
+    peer,
+    session: scratch,
+    path: join(dir, 'scratch', 'note.md'),
+    until
+  })
   assert.equal((await peer('snapshot')).hostId, hostId)
-  await local('revoke', device.deviceId)
+  await verifyDelivery({
+    local,
+    peer,
+    workspace,
+    workspaceId: state.workspaces[0].id,
+    hostId,
+    inputs,
+    until,
+    fullHistory,
+    restart: async () => {
+      await shutdown()
+      await start()
+    },
+    revoke: () => local('revoke', device.deviceId)
+  })
   await assert.rejects(peer('snapshot'))
   console.log('PASS  real command approval, dual-client race, revocation')
   await shutdown()
   assert.equal((await start()).hostId, hostId)
   await local('send', a, 'resume-here')
-  const latest = await until(a, settled)
+  await until(a, settled)
   assert(inputs.at(-1).includes('alpha-only'))
   assert(!inputs.at(-1).includes('beta-only'))
   const cursor = history.events.at(-1).sequence
   assert.deepEqual(
-    (await local('snapshot', String(cursor))).events,
-    latest.events.filter((e) => e.sequence > cursor)
+    await fullHistory(cursor),
+    (await fullHistory()).filter((e) => e.sequence > cursor)
   )
   assert.equal(await local('merge', JSON.stringify(input), mergeId), mergeId)
   await local('send', mergeId, 'continue-here')
@@ -232,11 +263,12 @@ try {
   assert.equal(merged.sessions.find((s) => s.id === mergeId).title, 'combined')
   assert(inputs.at(-1).includes('alpha-only') && inputs.at(-1).includes('beta-only'))
   assert(!inputs.at(-1).includes('resume-here'))
+  const allEvents = await fullHistory()
   assert.deepEqual(
-    merged.events.filter((e) => e.type === 'decision' && e.sessionId === mergeId),
+    allEvents.filter((e) => e.type === 'decision' && e.sessionId === mergeId),
     []
   )
-  assert.equal(merged.events.filter((e) => e.type === 'decision' && e.sessionId === b).length, 1)
+  assert.equal(allEvents.filter((e) => e.type === 'decision' && e.sessionId === b).length, 1)
   const chat = await local('chat')
   await local('rename', 'session', chat, 'standalone')
   await local('send', chat, 'hello-chat')

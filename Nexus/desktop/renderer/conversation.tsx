@@ -8,19 +8,11 @@ import {
   useRef,
   useLayoutEffect
 } from 'react'
-import {
-  ArrowUp,
-  Combine,
-  MessageSquare,
-  Layers,
-  LoaderCircle,
-  ShieldCheck,
-  Square
-} from 'lucide-react'
+import { Combine, MessageSquare, Layers, ArrowDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
+import { Composer } from './composer'
 import type { Snapshot, Session } from '../../protocol'
-import { busy, explain } from './session-state'
+import { explain } from './session-state'
 import { Approval, Recovery } from './run-actions'
 import type { ReviewTarget } from '../../protocol/edits'
 import { Timeline } from './timeline'
@@ -49,13 +41,18 @@ export function Conversation({
 }) {
   const key = `draft.${snapshot.hostId}.${session.id}`
   const [draft, setDraft] = useState(() => localStorage.getItem(key) ?? '')
-  const [target, setTarget] = useState<ReviewTarget>()
-  const review = useCallback((t: ReviewTarget) => setTarget(t), [])
+  const [selection, setSelection] = useState<{ target: ReviewTarget; after: number }>()
+  const target = selection?.target
+  const review = useCallback(
+    (target: ReviewTarget) => setSelection({ target, after: snapshot.eventCursor }),
+    [snapshot.eventCursor]
+  )
   const input = useRef<HTMLTextAreaElement>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const scroll = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
+  const [scrolled, setScrolled] = useState(false)
   const events = useMemo(
     () => snapshot.events.filter((e) => e.sessionId === session.id),
     [session.id, snapshot.events]
@@ -70,7 +67,8 @@ export function Conversation({
       return
     }
     el.scrollTop = Number(saved)
-    follow.current = false
+    follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64
+    setScrolled(!follow.current)
   }, [position, snapshot.hasMore])
   useLayoutEffect(() => {
     if (!jump) {
@@ -84,7 +82,6 @@ export function Conversation({
       return () => node.classList.remove('located')
     }
   }, [jump])
-  const active = busy(session)
   function change(text: string) {
     setDraft(text)
     if (text) {
@@ -109,19 +106,17 @@ export function Conversation({
       refresh()
     } catch (reason) {
       setError(explain(reason))
+      refresh()
     } finally {
       setPending(false)
     }
   }
-  function submit() {
-    if (active || !draft.trim() || !ready()) {
-      return
+  function latest() {
+    follow.current = true
+    setScrolled(false)
+    if (scroll.current) {
+      scroll.current.scrollTop = scroll.current.scrollHeight
     }
-    void perform(async () => {
-      await api.send(session.id, draft)
-      change('')
-      follow.current = true
-    })
   }
   return (
     <>
@@ -131,6 +126,7 @@ export function Conversation({
         onScroll={(e) => {
           const el = e.currentTarget
           follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64
+          setScrolled(!follow.current)
           if (snapshot.hasMore) {
             return
           }
@@ -163,7 +159,11 @@ export function Conversation({
           )}
           {events.length ? (
             <div>
-              <Timeline events={events} review={local ? review : undefined} />
+              <Timeline
+                active={session.status === 'running'}
+                events={events}
+                review={local ? review : undefined}
+              />
               <Recovery
                 session={session}
                 events={events}
@@ -193,91 +193,59 @@ export function Conversation({
           )}
         </div>
       </div>
-      <div className="mx-auto w-full max-w-3xl px-7 pb-6">
-        {error && (
-          <p className="mb-2 text-xs text-destructive" role="alert">
-            {error}
-          </p>
+      <div className="relative mx-auto w-full max-w-3xl px-6 pb-5 pt-1">
+        {scrolled && (
+          <Button
+            variant="outline"
+            size="icon-sm"
+            aria-label="回到最新消息"
+            onClick={latest}
+            className="absolute -top-10 left-1/2 z-10 -translate-x-1/2 rounded-full bg-background"
+          >
+            <ArrowDown />
+          </Button>
         )}
-        <Approval
-          session={session}
-          hostName={snapshot.hostName}
-          local={local}
-          disabled={!online || pending}
-          review={review}
-          decide={(id, allow) => void perform(() => api.decide(id, allow))}
-        />
-        {target && (
-          <Suspense fallback={null}>
-            <EditDialog
-              target={target}
-              title={session.title}
-              refresh={refresh}
-              onClose={() => setTarget(undefined)}
-            />
-          </Suspense>
-        )}
-        <section className="composer rounded-2xl border border-border bg-background p-3 shadow-sm">
-          <Textarea
-            ref={input}
-            aria-label="消息"
-            value={draft}
-            maxLength={24000}
-            disabled={pending}
-            onChange={(e) => change(e.target.value)}
-            className="max-h-44 min-h-16 resize-none border-none px-1 py-0.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
-            placeholder={active ? '可以先写下一条消息…' : '给 Codex 发送消息…'}
-            onKeyDown={(e) => {
-              if (
-                e.key === 'Enter' &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing &&
-                e.keyCode !== 229
-              ) {
-                e.preventDefault()
-                submit()
-              }
-            }}
+        <div className="-mx-1 max-h-[75vh] overflow-y-auto p-1">
+          {error && (
+            <p className="mb-2 text-xs text-destructive" role="alert">
+              {error}
+            </p>
+          )}
+          <Approval
+            session={session}
+            hostName={snapshot.hostName}
+            local={local}
+            disabled={!online || pending}
+            review={review}
+            decide={(id, allow) => void perform(() => api.decide(id, allow))}
           />
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="ml-1 size-3.5" />
-            <span
-              title={
-                local && !chat && !session.canEdit
-                  ? '此线程未启用受控编辑，请新建项目页签'
-                  : undefined
-              }
-            >
-              {chat ? '独立聊天' : local && session.canEdit ? '编辑需确认' : '只读 · 按需审批'}
-            </span>
-            {active && (
-              <span className="flex items-center gap-1">
-                <LoaderCircle className="size-3 animate-spin" />
-                {session.status === 'approval'
-                  ? '等待审批'
-                  : session.status === 'stopping'
-                    ? '正在停止'
-                    : '执行中'}
-              </span>
-            )}
-            <span className="ml-auto rounded-md bg-muted px-2 py-1 font-medium text-foreground">
-              Codex
-            </span>
-            <Button
-              className="rounded-full"
-              size="icon-sm"
-              aria-label={active ? '停止任务' : '发送'}
-              disabled={
-                !online || pending || session.status === 'stopping' || (!active && !draft.trim())
-              }
-              onClick={() =>
-                active ? void perform(() => api.stop(String(session.runId))) : submit()
-              }
-            >
-              {active ? <Square className="size-3 fill-current" /> : <ArrowUp />}
-            </Button>
-          </div>
-        </section>
+          {selection && target && (
+            <Suspense fallback={null}>
+              <EditDialog
+                target={target}
+                resolvedBy={
+                  target.approvalId && target.approvalId !== session.approvalId
+                    ? (events.find(
+                        (e) =>
+                          e.runId === target.runId &&
+                          e.type === 'decision' &&
+                          e.sequence > selection.after
+                      )?.text ?? '审批已处理或已过期')
+                    : undefined
+                }
+                remote={local ? undefined : snapshot.hostName}
+                title={`${workspace?.name ?? ''} / ${session.title}`}
+                refresh={refresh}
+                onClose={() => setSelection(undefined)}
+              />
+            </Suspense>
+          )}
+          <Composer
+            {...{ session, chat, local, ready, draft, change, input, perform }}
+            disabled={!online || pending}
+            sent={latest}
+          />
+        </div>
       </div>
     </>
   )

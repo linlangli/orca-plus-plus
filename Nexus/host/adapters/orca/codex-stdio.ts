@@ -51,7 +51,15 @@ export function startCodexServer(home: string, onMessage: (frame: Frame) => void
   })
   let sequence = 0
   let closed = false
-  let pending: { id: number; reply: (result: Frame) => void; timer: NodeJS.Timeout } | undefined
+  let pending:
+    | {
+        id: number
+        reply: (result: Frame) => void
+        timer: NodeJS.Timeout
+        refuse?: (error: Error) => void
+      }
+    | undefined
+  const late = new Set<number>()
   let settle!: (error?: Error) => void
   const done = new Promise<void>((resolve, reject) => {
     settle = (error) => {
@@ -60,6 +68,7 @@ export function startCodexServer(home: string, onMessage: (frame: Frame) => void
       }
       closed = true
       clearTimeout(pending?.timer)
+      pending?.refuse?.(new Error('未收到补充回执，请核对当前会话'))
       if (error) {
         reject(error)
       } else {
@@ -92,16 +101,28 @@ export function startCodexServer(home: string, onMessage: (frame: Frame) => void
   }
 
   // Run reply handlers inline so a turn's id is known before the next record in the same chunk.
-  function request(method: string, params: Frame, reply: (result: Frame) => void) {
+  function request(
+    method: string,
+    params: Frame,
+    reply: (result: Frame) => void,
+    refuse?: (error: Error) => void
+  ) {
     if (closed || pending) {
       throw new Error('Codex 请求顺序异常')
     }
     const id = ++sequence
     const timer = setTimeout(
-      () => settle(new Error(`Codex ${method} 响应超时，请核对任务状态`)),
-      30_000
+      () => {
+        if (!refuse) {
+          return settle(new Error(`Codex ${method} 响应超时，请核对任务状态`))
+        }
+        pending = undefined
+        late.add(id)
+        refuse(new Error('补充回执超时，请先核对当前会话，避免重复发送'))
+      },
+      refuse ? 6000 : 30000
     )
-    pending = { id, reply, timer }
+    pending = { id, reply, timer, refuse }
     send({ id, method, params })
   }
 
@@ -117,13 +138,19 @@ export function startCodexServer(home: string, onMessage: (frame: Frame) => void
         if (typeof frame.method === 'string') {
           return onMessage(frame)
         }
+        if (typeof frame.id === 'number' && late.delete(frame.id)) {
+          return
+        }
         if (!pending || frame.id !== pending.id) {
           return invalid()
         }
         clearTimeout(pending.timer)
-        const { reply } = pending
+        const { reply, refuse } = pending
         pending = undefined
         if (frame.error || !frame.result) {
+          if (refuse) {
+            return refuse(new Error('Codex 未接受补充，可改为排队'))
+          }
           return settle(new Error('Codex 请求失败，请检查账户、工作目录与原生会话'))
         }
         reply(readRecord(frame.result))

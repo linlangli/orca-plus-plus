@@ -1,4 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { delivery } from '../../protocol/delivery'
+import { citations } from '../../protocol/citations'
+import { attentionSchema } from '../../protocol/attention'
 import { accountState, accountAction, deviceLoginUrl } from '../../protocol/account'
 import { worktreeInput, worktreePlan } from '../../protocol/worktree'
 import { reviewTarget, editReview, reviewResult } from '../../protocol/edits'
@@ -112,7 +115,10 @@ async function open() {
     try {
       return await client.call(command)
     } catch (error) {
-      if (command.method === 'snapshot' && typeof name === 'string') {
+      if (
+        (command.method === 'snapshot' || command.method === 'attention') &&
+        typeof name === 'string'
+      ) {
         connections.delete(name)
       }
       throw error
@@ -131,6 +137,18 @@ async function open() {
     })
   }
   handle('hosts', async () => peers())
+  handle('attention', async (name) => {
+    const target = name === '' ? localEndpoint() : await connection(name)
+    const result = attentionSchema.parse(
+      await ('socket' in target
+        ? local({ method: 'attention' }, target)
+        : request(name, { method: 'attention' }))
+    )
+    if (result.hostId !== target.hostId) {
+      throw new Error('主机标识不匹配')
+    }
+    return result
+  })
   function localOnly(name: unknown) {
     if (name !== '') {
       throw new Error('此操作仅允许在执行主机本地完成')
@@ -156,6 +174,12 @@ async function open() {
       await request(localOnly(name), { method: 'planWorktree', input: worktreeInput.parse(input) })
     )
   )
+  handle('archive', async (name, id, archived) => {
+    if (typeof archived !== 'boolean') {
+      throw new Error('无效归档状态')
+    }
+    return request(localOnly(name), { method: 'archive', workspaceId: String(id), archived })
+  })
   handle('createWorktree', async (name, input, expected) =>
     request(localOnly(name), {
       method: 'createWorktree',
@@ -164,13 +188,11 @@ async function open() {
     })
   )
   handle('review', async (name, target) =>
-    editReview.parse(
-      await request(localOnly(name), { method: 'review', target: reviewTarget.parse(target) })
-    )
+    editReview.parse(await request(name, { method: 'review', target: reviewTarget.parse(target) }))
   )
   handle('confirm', async (name, target, stamp) =>
     reviewResult.parse(
-      await request(localOnly(name), {
+      await request(name, {
         method: 'confirm',
         target: reviewTarget.parse(target),
         stamp: String(stamp)
@@ -239,12 +261,20 @@ async function open() {
   handle('new', async (name, id) =>
     request(name, { method: 'new', workspaceId: String(id), operationId: randomUUID() })
   )
-  handle('send', async (name, sessionId, prompt) => {
+  handle('deliver', async (name, sessionId, action) =>
+    request(name, {
+      method: 'deliver',
+      sessionId: String(sessionId),
+      action: delivery.parse(action)
+    })
+  )
+  handle('send', async (name, sessionId, prompt, refs, id) => {
     await request(name, {
       method: 'send',
       sessionId: String(sessionId),
       prompt: String(prompt),
-      operationId: randomUUID()
+      citations: citations.optional().parse(refs),
+      operationId: typeof id === 'string' ? id : randomUUID()
     })
   })
   handle('stop', async (name, id) => {

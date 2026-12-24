@@ -1,7 +1,7 @@
 import { isUtf8 } from 'node:buffer'
 import { constants, type BigIntStats } from 'node:fs'
 import { lstat, open, realpath } from 'node:fs/promises'
-import { isAbsolute, join } from 'node:path'
+import { dirname, isAbsolute, join } from 'node:path'
 import {
   isMobileBinaryPath,
   isSafeMobileRelativePath
@@ -11,7 +11,7 @@ import { maxFileBytes, maxPathLength } from '../../protocol/files'
 
 const hidden =
   /^(?:\.git|\.hg|\.svn|\.ssh|\.gnupg|\.aws|\.kube|\.docker|\.codex|\.claude|\.config|\.npmrc|\.netrc|\.git-credentials|\.pypirc|\.yarnrc|\.env|\.envrc|\.secrets?|credentials?|secrets?|id_(?:rsa|dsa|ecdsa|ed25519)|auth|cookies?)(?:\.|$)|\.(?:pem|p12|pfx|key|keystore|jks|sqlite|db)$/i
-const reserved = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i
+const reserved = /^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?:\.|$)/i
 
 export function allowed(path: string) {
   return (
@@ -51,6 +51,32 @@ export async function checkedPath(root: string, path: string) {
     throw new PreviewError('路径已改变，请刷新')
   }
   return current
+}
+
+export async function missingLeaf(file: string) {
+  try {
+    await lstat(file)
+    return false
+  } catch (error) {
+    if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+      throw error
+    }
+    await checkRoot(dirname(file))
+    return true
+  }
+}
+
+export async function editTarget(root: string, path: string) {
+  await checkRoot(root)
+  checkPath(path)
+  if (isMobileBinaryPath(path)) {
+    throw new PreviewError('仅支持普通文本文件')
+  }
+  const separator = path.lastIndexOf('/')
+  if (separator !== -1) {
+    await checkedPath(root, path.slice(0, separator))
+  }
+  return join(root, path)
 }
 
 export async function checkRoot(root: string) {

@@ -1,4 +1,7 @@
 import { z } from 'zod'
+import { citations, type Citation } from './citations'
+import { delivery, messageText, queueView, type Delivery } from './delivery'
+import type { Attention } from './attention'
 import { fileQuery, type FileQuery, type FileResult } from './files'
 import { mergeInput, mergeSource, type MergeInput } from './merge'
 import { accountAction, type AccountAction, type AccountState } from './account'
@@ -7,22 +10,16 @@ import { reviewTarget, type ReviewTarget, type EditReview, type ReviewResult } f
 
 export const version = 1
 const id = z.uuid()
-const text = z.string().trim().min(1).max(24000)
 export const entity = z.enum(['project', 'workspace', 'session'])
 export type Entity = z.infer<typeof entity>
 const local = [
   z.strictObject({ method: z.literal('account'), action: accountAction }),
   z.strictObject({ method: z.literal('planWorktree'), input: worktreeInput }),
+  z.strictObject({ method: z.literal('archive'), workspaceId: id, archived: z.boolean() }),
   z.strictObject({
     method: z.literal('createWorktree'),
     input: worktreeInput,
     expected: worktreePlan
-  }),
-  z.strictObject({ method: z.literal('review'), target: reviewTarget }),
-  z.strictObject({
-    method: z.literal('confirm'),
-    target: reviewTarget,
-    stamp: z.string().length(64)
   }),
   z.strictObject({
     method: z.literal('open'),
@@ -38,6 +35,12 @@ const local = [
 ] as const
 
 const controls = [
+  z.strictObject({ method: z.literal('review'), target: reviewTarget }),
+  z.strictObject({
+    method: z.literal('confirm'),
+    target: reviewTarget,
+    stamp: z.string().length(64)
+  }),
   z.strictObject({
     method: z.literal('snapshot'),
     after: z.number().int().nonnegative().default(0),
@@ -57,11 +60,27 @@ const controls = [
       .max(80)
       .regex(/^[^\r\n]+$/)
   }),
-  z.strictObject({ method: z.literal('send'), sessionId: id, prompt: text, operationId: id }),
+  z.strictObject({
+    method: z.literal('send'),
+    sessionId: id,
+    prompt: messageText,
+    operationId: id,
+    citations: citations.optional()
+  }),
+  z.strictObject({ method: z.literal('deliver'), sessionId: id, action: delivery }),
+  z.strictObject({ method: z.literal('attention') }),
   z.strictObject({ method: z.literal('stop'), runId: id }),
   z.strictObject({ method: z.literal('decide'), approvalId: id, allow: z.boolean() })
 ] as const
-export const remoteCommands = z.discriminatedUnion('method', controls)
+export const remoteCommands = z.discriminatedUnion('method', controls).refine((c) => {
+  if (c.method === 'review' || c.method === 'confirm') {
+    return !!c.target.approvalId
+  }
+  if (c.method === 'deliver' && 'citations' in c.action) {
+    return !c.action.citations.length
+  }
+  return c.method !== 'send' || !c.citations?.length
+})
 export const commands = z.discriminatedUnion('method', [...controls, ...local])
 export type Command = z.input<typeof commands>
 export const request = z.strictObject({
@@ -75,6 +94,7 @@ export const response = z.discriminatedUnion('ok', [
 ])
 export const eventTypes = [
   'user',
+  'steer',
   'delta',
   'tool',
   'notice',
@@ -87,9 +107,19 @@ export const eventTypes = [
 ] as const
 export const snapshotSchema = z.object({
   revision: z.string().min(1).max(80),
+  eventCursor: z.number().int().nonnegative(),
   hostId: id,
   hostName: z.string(),
   projects: z.array(z.object({ id, name: z.string() })),
+  archived: z.array(
+    z.object({
+      id,
+      projectId: id,
+      path: z.string(),
+      name: z.string(),
+      count: z.number().int().nonnegative()
+    })
+  ),
   workspaces: z.array(
     z.object({
       id,
@@ -120,6 +150,7 @@ export const snapshotSchema = z.object({
       editApproval: z.boolean(),
       hasThread: z.boolean(),
       canEdit: z.boolean(),
+      queue: queueView,
       approvalText: z.string().nullable()
     })
   ),
@@ -140,10 +171,12 @@ export type NexusBridge = {
   account(action: AccountAction): Promise<AccountState>
   openLogin(): Promise<void>
   planWorktree(input: WorktreeInput): Promise<WorktreePlan>
+  archive(workspaceId: string, archived: boolean): Promise<string | null>
   createWorktree(input: WorktreeInput, expected: WorktreePlan): Promise<string>
   review(target: ReviewTarget): Promise<EditReview>
   confirm(target: ReviewTarget, stamp: string): Promise<ReviewResult>
   hosts(): Promise<string[]>
+  attention(alias: string): Promise<Attention>
   selectHost(name: string): void
   snapshot(after?: number, hostId?: string, known?: string): Promise<Snapshot | null>
   chooseFolder(projectId?: string): Promise<string | null>
@@ -152,7 +185,13 @@ export type NexusBridge = {
   rename(entity: Entity, id: string, title: string): Promise<void>
   files(workspaceId: string, query: FileQuery): Promise<FileResult>
   newSession(workspaceId: string): Promise<string>
-  send(sessionId: string, prompt: string): Promise<void>
+  send(
+    sessionId: string,
+    prompt: string,
+    citations?: Citation[],
+    operationId?: string
+  ): Promise<void>
+  deliver(sessionId: string, action: Delivery): Promise<number>
   stop(runId: string): Promise<void>
   decide(approvalId: string, allow: boolean): Promise<void>
 }
