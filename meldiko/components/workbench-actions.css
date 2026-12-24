@@ -1,0 +1,609 @@
+#mock .nx-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 14%, transparent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+#mock .nx-shade {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0/0.42);
+  z-index: 88;
+}
+.rx-duet #mock .nx-shade {
+  inset: var(--desk-inset);
+}
+#mock .nx-dialog {
+  background: var(--pop);
+  box-shadow: var(--elev);
+  border-radius: var(--panel-radius);
+  color: var(--fg);
+  width: min(436px, 95%);
+  overflow: auto;
+  max-height: 92%;
+  font-size: var(--label);
+  line-height: 1.65;
+  animation: nx-show 0.15s ease-out;
+}
+@keyframes nx-show {
+  from {
+    transform: translateY(4px);
+    opacity: 0.4;
+  }
+}
+#mock .nx-heading {
+  padding: 16px 16px 10px 20px;
+  font-size: 15px;
+  gap: 10px;
+}
+#mock .nx-heading .ib {
+  width: 24px;
+  height: 24px;
+  color: var(--mut);
+}
+#mock .nx-copy {
+  font-size: var(--label);
+  color: var(--sub);
+  line-height: 1.75;
+}
+#mock .nx-dialog > .nx-copy {
+  padding: 0 20px 12px;
+}
+#mock .nx-bottom,
+#mock .nx-foot {
+  padding: 13px 18px;
+  border-top: 1px solid var(--hair);
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--mut);
+}
+#mock .nx-bottom .quiet {
+  color: var(--fg);
+}
+#mock :is(.nx-bottom, .nx-commit, .nx-tools) :is(.contrast, .quiet) {
+  padding: 0 12px;
+  height: 30px;
+  font-size: 12.5px;
+}
+#mock .nx-options {
+  padding: 0 10px;
+}
+#mock .nx-option {
+  height: 50px;
+  padding: 0 10px;
+  gap: 11px;
+}
+#mock .nx-option.sel,
+#mock .nx-result.sel {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+#mock .nx-option small {
+  font-size: 11.5px;
+  color: var(--mut);
+}
+#mock .nx-check {
+  width: 17px;
+}
+#mock .nx-report {
+  margin: 8px 0;
+}
+#mock .nx-report pre {
+  font-size: 12px;
+  background: var(--shade);
+  border-radius: 7px;
+  padding: 10px 14px;
+  white-space: pre-wrap;
+  color: var(--mut);
+}
+#mock .nx-inline {
+  font-size: 12.5px;
+  line-height: 1.65;
+  margin: 8px 0;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+#mock .nx-dialog > .nx-inline {
+  margin: 12px 20px;
+}
+#mock .nx-tools {
+  margin-top: 10px;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+#mock .nx-link {
+  font-size: 12px;
+  color: var(--sub);
+  gap: 5px;
+  padding: 4px 5px;
+  font-weight: 450;
+}
+#mock .nx-link:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+#mock .nx-note {
+  color: var(--mut);
+  margin-left: -4px;
+}
+#mock .nx-undo {
+  margin: 3px 0 0;
+  font-size: 12px;
+  padding: 2px 4px 0;
+  color: var(--mut);
+}
+#mock .nx-undo button {
+  color: var(--mut);
+}
+#mock .nx-lines {
+  margin: 0 20px;
+  padding: 7px 0;
+  border-block: 1px solid var(--hair);
+}
+#mock .nx-lines > div {
+  height: 32px;
+}
+#mock .nx-file {
+  padding: 10px 18px;
+  background: var(--shade);
+  font-size: 12.5px;
+}
+#mock .nx-file-caption {
+  padding: 15px 18px 6px;
+  color: var(--sub);
+  font-size: 12.5px;
+  min-height: 47px;
+}
+#mock .nx-file-caption button {
+  color: var(--blue);
+}
+#mock .nx-diff .snippet {
+  padding: 4px 0 14px;
+}
+#mock .nx-diff .snippet > div {
+  line-height: 2.5;
+}
+#mock .nx-choice {
+  width: calc(100% - 24px);
+  margin: 0 12px;
+  height: 43px;
+  padding: 0 8px;
+  gap: 11px;
+}
+#mock .nx-choice small {
+  color: var(--mut);
+}
+#mock .nx-radio {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--mut);
+  border-radius: 50%;
+}
+#mock .nx-on {
+  border: 4px solid var(--blue);
+}
+#mock .nx-choice:has(.nx-on) {
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+}
+#mock .nx-commit {
+  padding: 10px 18px;
+}
+#mock .nx-dialog.nx-search {
+  width: min(580px, 95%);
+  align-self: start;
+  margin-top: min(17vh, 164px);
+}
+#mock .nx-search-input {
+  padding: 14px 17px;
+  gap: 11px;
+}
+#mock .nx-search-input input {
+  min-width: 0;
+  flex: 1;
+  height: 29px;
+  outline: 0;
+  font-size: 14px;
+}
+#mock .nx-search-input input::placeholder {
+  color: var(--mut);
+}
+#mock :is(.nx-key, .nx-foot kbd, .nx-steer kbd) {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 5px;
+  font: 500 11px var(--font);
+  height: 18px;
+  min-width: 19px;
+  padding: 0 5px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  color: var(--mut);
+}
+#mock .nx-filters {
+  padding: 0 14px 12px;
+  gap: 2px;
+  border-bottom: 1px solid var(--hair);
+  flex-wrap: wrap;
+}
+#mock .nx-filters button {
+  font-size: 12px;
+  padding: 4px 10px;
+  color: var(--mut);
+}
+#mock .nx-filters button:hover,
+#mock .nx-filters .nx-selected {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+#mock .nx-results {
+  padding: 7px 8px 0;
+  max-height: 343px;
+  overflow: auto;
+}
+#mock .nx-result {
+  height: 42px;
+  padding: 0 12px;
+  gap: 10px;
+}
+#mock .nx-result small {
+  font-size: 12px;
+  color: var(--mut);
+}
+#mock .nx-result .el:first-of-type {
+  max-width: 58%;
+}
+#mock .nx-result small.el {
+  max-width: 36%;
+}
+#mock .nx-result small:last-child {
+  flex: none;
+}
+#mock .nx-foot {
+  padding: 10px 17px;
+  gap: 6px;
+  margin-top: 7px;
+}
+#mock .nx-empty {
+  padding: 32px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: var(--mut);
+}
+#mock .nx-flash {
+  animation: nx-flash 1.6s ease-out;
+}
+@keyframes nx-flash {
+  0%,
+  30% {
+    background: color-mix(in srgb, var(--blue) 22%, transparent);
+  }
+}
+#mock .nx-anchor {
+  position: relative;
+}
+#mock .nx-fork {
+  position: absolute;
+  opacity: 0;
+  left: -28px;
+  top: 0;
+  width: 25px;
+  height: 25px;
+  color: var(--mut);
+  background: var(--bg);
+}
+#mock .question .nx-fork {
+  top: calc(50% - 12px);
+}
+#mock .nx-anchor:is(:hover, :focus-within) .nx-fork {
+  opacity: 1;
+}
+#mock .nx-fork:hover {
+  color: var(--blue);
+  background: var(--sel);
+}
+#mock .nx-quote {
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  margin: 1px 20px 14px;
+  padding: 12px 14px;
+  border-radius: 9px;
+}
+#mock .nx-quote div {
+  overflow-wrap: anywhere;
+  max-height: 96px;
+  overflow: auto;
+}
+#mock .nx-quote small {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--mut);
+}
+#mock .nx-title {
+  display: block;
+  margin: 0 20px 18px;
+  font-size: 12px;
+  color: var(--mut);
+}
+#mock .nx-title input {
+  display: block;
+  background: var(--bg);
+  color: var(--fg);
+  padding: 8px 12px;
+  margin-top: 6px;
+  width: 100%;
+  border-radius: 8px;
+  font-size: 13px;
+}
+#mock .nx-ancestry,
+#mock .nx-separate {
+  color: var(--mut);
+  font-size: 12px;
+  gap: 8px;
+}
+#mock .nx-transcript {
+  margin: 16px 0;
+}
+#mock .nx-transcript summary {
+  cursor: pointer;
+  color: var(--sub);
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+#mock .nx-transcript .ws-history {
+  padding: 0 24px;
+  max-height: 50vh;
+  overflow: auto;
+}
+#mock .nx-separate::after,
+#mock .nx-separate::before {
+  height: 1px;
+  flex: 1;
+  background: var(--hair);
+  content: '';
+}
+#mock .nx-caption {
+  margin: 0 20px;
+  padding-bottom: 10px;
+  color: var(--mut);
+  font-size: 12px;
+}
+#mock .nx-memory {
+  margin: 0 20px;
+}
+#mock .nx-memory > div {
+  padding: 10px 0 8px;
+  border-top: 1px solid var(--hair);
+}
+#mock .nx-memory .fl {
+  min-height: 26px;
+  font-size: 12px;
+  color: var(--mut);
+  margin-bottom: 2px;
+}
+#mock .nx-memory small {
+  font-size: 12px;
+}
+#mock .nx-memory .nx-link {
+  color: var(--blue);
+  padding-right: 0;
+}
+
+#mock .nx-steer {
+  margin: -2px 6px 7px;
+  font-size: 12px;
+  color: var(--mut);
+}
+#mock .nx-steer small,
+#mock .nx-instruction small {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 11.5px;
+  flex: none;
+}
+#mock .nx-steer button {
+  color: var(--blue);
+  padding: 1px 0 1px 6px;
+}
+#mock .nx-queue {
+  color: var(--mut);
+  font-size: 12px;
+  padding: 0 9px 9px;
+  max-height: 142px;
+  overflow: auto;
+}
+#mock .nx-queue > div:first-child {
+  padding: 4px 0 6px;
+}
+#mock .nx-qrow {
+  height: 32px;
+  gap: 7px;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+#mock .nx-qrow .ib {
+  height: 22px;
+  width: 22px;
+  flex: none;
+  color: var(--mut);
+}
+#mock .nx-qrow small {
+  width: 14px;
+  text-align: center;
+  color: var(--dim);
+}
+#mock .nx-qrow .nx-link {
+  color: var(--blue);
+}
+#mock .nx-instruction {
+  padding: 9px 0;
+  font-size: 13px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+#mock .nx-refs {
+  gap: 6px;
+  padding: 0 5px 10px;
+  flex-wrap: wrap;
+}
+#mock .nx-ref {
+  font-size: 12px;
+  gap: 6px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  padding: 4px 4px 4px 9px;
+  border-radius: 7px;
+  color: var(--sub);
+  max-width: 100%;
+}
+#mock .nx-ref .ib {
+  width: 18px;
+  height: 18px;
+  color: var(--mut);
+}
+#mock .composer.nx-drop {
+  box-shadow: 0 0 0 1.5px var(--blue);
+  background: color-mix(in srgb, var(--blue) 9%, var(--bg));
+}
+#mock .nx-quote-action {
+  position: absolute;
+  z-index: 20;
+  box-shadow: var(--elev);
+  background: var(--pop);
+  padding: 7px 10px;
+  font-size: 12px;
+}
+#mock .nx-quote-action:hover {
+  color: var(--blue);
+}
+#mock .snippet > .nx-highlight {
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+}
+#mock .nx-notification {
+  position: absolute;
+  top: 55px;
+  right: 16px;
+  width: min(310px, 90%);
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: var(--pop);
+  box-shadow: var(--elev);
+  z-index: 6;
+  gap: 11px;
+  text-align: left;
+  animation: nx-show 0.2s ease-out;
+}
+#mock .middle:has(.nx-notification) {
+  position: relative;
+}
+#mock .rx-phone .nx-notification {
+  top: 52px;
+  right: 10px;
+  width: calc(100% - 20px);
+  background: var(--paper);
+  box-shadow: var(--elevation);
+  font-size: 14px;
+}
+#mock .nx-notification .stack {
+  min-width: 0;
+  gap: 4px;
+}
+#mock .nx-notification small {
+  font-size: 12px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 200px;
+}
+#mock .nx-notification:hover {
+  background: var(--sel);
+}
+#mock .nx-verify {
+  padding-top: 34px;
+}
+#mock .nx-verify button.nx-approve {
+  background: var(--ink);
+  color: var(--paper);
+  margin-top: 14px;
+  padding: 9px 18px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+@container (max-width:480px) {
+  #mock .nx-tools {
+    gap: 4px;
+  }
+  #mock .nx-steer kbd,
+  #mock .nx-qrow .nx-link .ico {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mock :is(.nx-dialog, .nx-notification, .nx-flash) {
+    animation: none;
+  }
+}
+
+#mock .nx-badge[data-rx]:hover {
+  background: color-mix(in srgb, var(--orange) 28%, transparent);
+}
+#mock .nx-quote pre {
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 40vh;
+  overflow: auto;
+  user-select: text;
+}
+#mock .nx-ref button.el:hover {
+  color: var(--blue);
+}
+#mock .nx-anchor .nx-fork::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4px 0 0;
+}
+#mock .nx-fork {
+  transition: opacity 0.14s ease;
+}
+#mock .nx-inline .ico:has(use[href='#icLoaderCircle']) {
+  animation: spin 1.1s linear infinite;
+}
+#mock .nx-instruction span {
+  min-width: 0;
+}
+#mock .nx-search .nx-result.sel::after {
+  content: '↵';
+  font-size: 12px;
+  color: var(--mut);
+}
+#mock .nx-search .nx-result:not(.sel)::after {
+  content: '';
+  width: 10px;
+}
+#mock .nx-qrow .el {
+  min-width: 0;
+}
+#mock .rx-phone:has(.nx-notification) .rx-feed {
+  padding-top: 24px;
+}
+#mock .middle:has(.nx-notification) .messages {
+  padding-top: 86px;
+}
+#mock .rx-menu {
+  max-height: calc(100% - 116px);
+  overflow: auto;
+}
+#mock .nx-dialog :is(button, input):focus-visible {
+  outline: 1px solid var(--blue);
+  outline-offset: 2px;
+}
+#mock .nx-search .nx-search-input input:focus-visible {
+  outline: 0;
+}
+#mock .nx-dialog .nx-bottom .nx-link {
+  min-width: fit-content;
+}

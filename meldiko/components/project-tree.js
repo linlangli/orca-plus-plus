@@ -169,6 +169,7 @@ function createProjectTree(api) {
       return (
         item('tree', 'PanelsTopLeft', '新建工作树') +
         line +
+        item('notes', 'BookOpen', '项目记忆') +
         item('edit', 'PenLine', '编辑项目') +
         pin +
         folder +
@@ -263,7 +264,7 @@ function createProjectTree(api) {
   const openSources = new Set()
   function snapshot(v, full = true) {
     const sent = api.sent(v.n)
-    const records = api.seedMessages(v.n)
+    const records = v.fork ? [...v.fork.records] : api.seedMessages(v.n)
     if (v.sources) for (const s of v.sources) records.push(['来源', s.title], ...s.records)
     records.push(...sent)
     const dialogue = sent
@@ -654,6 +655,8 @@ function createProjectTree(api) {
     overlay = null
     api.clear()
     switch (code) {
+      case 'notes':
+        return api.notes(id)
       case 'menu':
         if (previous?.id !== id || previous.mode !== 'menu' || anchor) begin('menu', v, anchor)
         break
@@ -1158,6 +1161,13 @@ function createProjectTree(api) {
   function content() {
     const v = active()
     if (!v) return ''
+    if (v.fork) {
+      const f = v.fork,
+        source = find(f.id)
+      return `<div class="nx-ancestry fl">${ic('CornerDownRight', 15, 'blue')}分叉自 ${visible(source) ? command('pick ' + f.id, esc(f.title) + ic('ArrowUpRight', 13), 'ba-link') : esc(f.title)}${fill}${esc(parent(v).name)}</div>
+      <details class="nx-transcript" open><summary>${counts(f)} · 已继承</summary>${transcript(f)}</details>
+      <div class="nx-separate fl">从这里独立继续</div>`
+    }
     if (v.sources) return mergedContent(v)
     return v.n >= 10 ? (api.sent(v.n).length ? trail(parent(v)) : fresh(v)) : ''
   }
@@ -1194,6 +1204,12 @@ function createProjectTree(api) {
     popup,
     onSend,
     choose,
+    available: () => db().items.filter(visible),
+    snapshot,
+    fork(source, title) {
+      const t = currentTree()
+      return createSession(t, unique(t, title), { fork: source })
+    },
     splitName: () => find(db().split)?.name || '会话',
     resetFolder: () => {
       delete db().folder

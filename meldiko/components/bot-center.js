@@ -1777,6 +1777,7 @@ function createBotCenter(api) {
     isRunning,
     rememberModel,
     startHandoff,
+    openThread,
     invites,
     create() {
       startEdit()

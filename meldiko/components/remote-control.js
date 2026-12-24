@@ -20,6 +20,7 @@ function createRemoteControl(api) {
   const manager = ['devices', 'pair-device', 'pair-confirm', 'resume-remote'].includes(board)
   const duet = [
     'mobile-relay',
+    'task-notified',
     'mobile',
     'mobile-hosts',
     'mobile-approval',
@@ -109,6 +110,9 @@ function createRemoteControl(api) {
   const active = () => Object.values(store().jobs).filter((j) => j.state === 'running')
   function tasks() {
     const rows = active().map((j) => [j.host, j.n, '运行中', 'blue'])
+    const issue = data.turns?.['0-0']?.issue
+    if (issue) rows.unshift([0, 0, issue === 'conflict' ? '待协调' : '待恢复', 'orange'])
+    if (data.verification) rows.unshift([1, 0, '待验证', 'orange'])
     if (pending()) rows.unshift([0, -2, '待审批', 'orange'])
     if (!api.stopped && sessions(0).includes(0) && !live(0, 0)) rows.push([0, 0, '运行中', 'blue'])
     for (const [i, s] of Object.entries(data.botCenter || {})) {
@@ -116,7 +120,40 @@ function createRemoteControl(api) {
         if (t.active && !live(+i, +n)) rows.push([+i, +n, '运行中', 'blue'])
       }
     }
+    for (const job of Object.values(store().jobs).toReversed()) {
+      if (job.unread && !rows.some(([i, n]) => i === job.host && n === job.n))
+        rows.push([job.host, job.n, '已完成', 'green'])
+    }
     return rows
+  }
+  function badge() {
+    const waiting = tasks().filter((r) => r[3] === 'orange')
+    const count = waiting.length
+    if (!count) return ''
+    const [i, n, label] = waiting[0]
+    const target = count === 1 ? `data-rx="task:${i}:${n}"` : ''
+    const hint =
+      count === 1 ? hostName(i) + ' · ' + label + ' · ' + esc(where(i, n)[2]) : count + ' 项待处理'
+    return `<span class="nx-badge" ${target} title="${hint}">${count}</span>`
+  }
+  function read(i, n) {
+    for (const j of Object.values(store().jobs)) if (j.host === i && j.n === n) delete j.unread
+  }
+  function banner(phone = false) {
+    const j = Object.values(store().jobs)
+      .toReversed()
+      .find((x) => x.unread)
+    if (!j) return ''
+    const id = phone ? 'phone:notify' : 'task:' + j.host + ':' + j.n
+    return action(
+      id,
+      ic('CircleCheck', 18, 'green') +
+        stack('任务已完成 · ' + hostName(j.host), esc(where(j.host, j.n)[2])) +
+        fill +
+        ic('ArrowUpRight', 15, 'mut'),
+      'nx-notification fl',
+      '查看已完成的任务'
+    )
   }
   function taskList(rows, mini = false) {
     return rows
@@ -138,11 +175,14 @@ function createRemoteControl(api) {
   }
   function hostMenu() {
     const rows = tasks()
+    const waiting = rows.filter((r) => r[3] === 'orange')
+    const rest = rows.filter((r) => r[3] !== 'orange')
     return `<div class="pop hostmenu rx-menu" role="dialog" aria-label="切换主机">
       <div class="fl caption-label">我的电脑${fill}<small>${hosts.filter((_, i) => status(i) !== '离线').length} 台在线</small></div>
       ${hosts.map(([name], i) => btn('host:' + i, glyph(i) + stack(name, esc(recent(i))) + fill + `<small class="rx-lag ${status(i) === '离线' ? 'orange' : ''}">${status(i)}</small><span class="rx-check">${api.host === i ? ic('Check', 14) : ''}</span>`, 'mi rx-host ' + (api.host === i ? 'cur' : ''))).join('')}
-      ${rows.length ? line + '<div class="caption-label">跨设备任务 · ' + rows.length + '</div>' + taskList(rows.slice(0, 2), true) : ''}
-      ${line}${btn('page:devices', ic('MonitorSmartphone', 16) + '连接配置' + fill + (rows.length > 2 ? '<small>全部任务</small>' : '') + ic('ChevronRight', 14, 'mut'), 'mi')}
+      ${waiting.length ? line + '<div class="caption-label">待处理 · ' + waiting.length + '</div>' + taskList(waiting, true) : ''}
+      ${rest.length ? line + '<div class="caption-label">跨设备任务 · ' + rest.length + '</div>' + taskList(rest.slice(0, 2), true) : ''}
+      ${line}${btn('page:devices', ic('MonitorSmartphone', 16) + '连接配置' + fill + (rest.length > 2 ? '<small>全部任务</small>' : '') + ic('ChevronRight', 14, 'mut'), 'mi')}
     </div>`
   }
   function path(i) {
@@ -178,7 +218,7 @@ function createRemoteControl(api) {
         .join('')}</div>
       <div class="ba-sub fl">移动设备${fill}${store().phones ? btn('open:mobile', '在手机上继续' + ic('ArrowUpRight', 13), 'ba-link') : ''}</div>
       <div class="fl rx-mobile-row">${ic('Smartphone', 18, 'sub')}${store().phones ? stack(phoneName, '可查看会话、发送消息和处理审批') + fill + '<small class="green">' + dot() + '已配对</small>' + action('revoke', '解除配对', 'ba-link') : stack('尚未配对手机', '使用配对码连接') + fill + action('pair', '配对手机', 'ba-soft')}</div>
-      ${rows.length ? `<div class="ba-sub fl">进行中的任务 <small>${rows.length}</small></div>${taskList(rows)}` : ''}
+      ${rows.length ? `<div class="ba-sub fl">跨设备任务 <small>${rows.length}</small></div>${taskList(rows)}` : ''}
       </div></div></section>`
   }
   function showCode() {
@@ -275,11 +315,16 @@ function createRemoteControl(api) {
     if (thread) thread.active = false
     return job
   }
-  function feedback(i, n, index) {
-    const j = store().jobs[i + ':' + n + ':' + index]
-    if (!j) return ''
-    const busy = j.state === 'running',
-      done = j.state === 'done'
+  function resultFor(i, n, index) {
+    const message = api.messages(i, n)[index] || ''
+    if (i === 0 && n === 0) {
+      if (message.includes('清单'))
+        return ['整理检查结果', '已核对三项。小屋完整可见，标题没有遮挡，封面没有横向溢出。']
+      if (message.includes('平板'))
+        return ['browser_resize 1024 × 768', '平板横屏下标题靠左下，与小屋保持足够间距。']
+      if (message.includes('裁切'))
+        return ['read_file  home.css', '封面采用自适应裁切，焦点保持在小屋附近。']
+    }
     const chat = n < 0 || (n >= 2 && n < 10)
     const command = chat
       ? '整理对话记录'
@@ -295,6 +340,24 @@ function createRemoteControl(api) {
         : i === 2
           ? '归档筛选检查完成，年份与地点可以组合筛选。'
           : '检查完成，未发现新的问题。'
+    return [command, result]
+  }
+  function records(i, n, index) {
+    const job = store().jobs[i + ':' + n + ':' + index]
+    if (!job) return []
+    const [command, result] = resultFor(i, n, index)
+    return [
+      ...(job.instructions || []).map((t) => ['你', t]),
+      ['工具', command],
+      ...(job.state === 'done' ? [['Agent', result]] : [])
+    ]
+  }
+  function feedback(i, n, index) {
+    const j = store().jobs[i + ':' + n + ':' + index]
+    if (!j) return ''
+    const busy = j.state === 'running',
+      done = j.state === 'done'
+    const [command, result] = resultFor(i, n, index)
     return `<div class="rx-update">
     <div class="fl">${ic(busy ? 'LoaderCircle' : done ? 'CircleCheck' : 'Square', 14, busy ? 'spin blue' : done ? 'green' : 'mut')}<b>${hostName(i)}</b> · ${busy ? '执行中' : done ? '已完成' : '已停止'}${fill}<small>来自 ${j.source}</small></div>
     <div class="rx-run fl"><code>${command}</code>${fill}${busy ? action('cancelJob:' + j.id, '停止', 'ba-link', '', offline(i)) : done ? '<small>3.6 s</small>' : action('again:' + j.id, '重试', 'ba-link', '', offline(i) || !!live(i, n))}</div>
@@ -310,7 +373,11 @@ function createRemoteControl(api) {
         const anchored = [...main.querySelectorAll('.messages,.rx-feed')]
           .filter((el) => el.scrollHeight - el.clientHeight - el.scrollTop < 32)
           .map((el) => el.dataset.scroll)
-        for (const j of jobs) if (j.state === 'running' && now - j.start >= 3600) j.state = 'done'
+        for (const j of jobs)
+          if (j.state === 'running' && now - j.start >= 3600) {
+            j.state = 'done'
+            api.completed(j)
+          }
         repaint()
         for (const el of main.querySelectorAll('.messages,.rx-feed')) {
           if (anchored.includes(el.dataset.scroll)) el.scrollTop = el.scrollHeight
@@ -393,6 +460,8 @@ function createRemoteControl(api) {
     createRemotePhone({
       ...api,
       store,
+      banner,
+      read,
       where,
       sessions,
       currentSession,
@@ -445,6 +514,7 @@ function createRemoteControl(api) {
     const [op, option, value] = k.split(':'),
       i = Number(option)
     if (op === 'task') {
+      read(i, Number(value))
       layer = ''
       api.jump(i, Number(value))
       if (api.messages(i, Number(value)).length) {
@@ -601,12 +671,16 @@ function createRemoteControl(api) {
     after,
     center,
     hostMenu,
+    badge,
+    banner,
+    read,
     notice,
     approval,
     paused,
     glyph,
     live,
     feedback,
+    records,
     begin,
     onSwitch() {
       layer = ''

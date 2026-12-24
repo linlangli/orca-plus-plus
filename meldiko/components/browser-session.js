@@ -7,13 +7,18 @@ function createBrowserSession(api) {
   ]
   const sessions = new Map()
   const domain = () => (api.host ? 'studio.fieldnotes.example' : 'localhost:5173')
-  const demo = () => board.startsWith('browser-') && api.key === '1-0'
+  const demo = () => (board.startsWith('browser-') || api.data.verification) && api.key === '1-0'
   function state() {
     const key = api.key + '/' + domain()
     if (!sessions.has(key)) {
       const expired = demo() && board === 'browser-expired'
       sessions.set(key, {
-        current: demo() && board === 'browser-ready' ? 0 : -1,
+        current: demo() && ['browser-ready', 'browser-resumed'].includes(board) ? 0 : -1,
+        check: demo()
+          ? { 'browser-control': 'wait', 'browser-manual': 'manual', 'browser-resumed': 'done' }[
+              board
+            ] || (api.data.verification ? 'wait' : '')
+          : '',
         selected: expired ? -1 : 0,
         expired,
         drafts: demo()
@@ -73,6 +78,7 @@ function createBrowserSession(api) {
       ${line}<div class="bs-actions fl">${btn('browser:remove', ic('CircleSlash', 14) + '移除登录态', 'bs-remove red')}${fill}${btn('browser:change', '切换账户', 'quiet')}</div>`
   }
   function popup(pop) {
+    if (['wait', 'manual'].includes(state().check)) return ''
     const active = ready() && pop !== 'browser-pick'
     const title = active ? '已导入登录态' : ready() ? '切换登录账户' : '导入登录态'
     return `<section role="dialog" aria-label="${title}" class="pop bs-pop">
@@ -90,7 +96,7 @@ function createBrowserSession(api) {
     return `<div class="urlbar fl">
       ${drafts && !demo() ? ib('browser:back', 'ArrowLeft', '返回预览', 14) : ''}${ib('reload', 'RotateCw', '刷新页面', 14)}
       <div class="url fl">${ic('Globe', 13, 'mut')}<span class="el">${url}</span>${fill}${ic('ExternalLink', 12, 'mut')}</div>
-      ${ib('pop:browser', imported ? 'ShieldCheck' : 'LockKeyhole', label, 16, 'bs-trigger ' + (imported ? 'green ' : '') + (opened ? 'sel' : ''))}
+      ${['wait', 'manual'].includes(state().check) ? ic('LockKeyhole', 15, 'orange') : ib('pop:browser', imported ? 'ShieldCheck' : 'LockKeyhole', label, 16, 'bs-trigger ' + (imported ? 'green ' : '') + (opened ? 'sel' : ''))}
       ${drafts ? '' : ib('inspect', 'MousePointerClick', '选择元素', 15, inspect ? 'sel' : '')}
       ${ib('phone', phone ? 'Monitor' : 'Smartphone', '切换手机预览', 15, phone ? 'sel' : '')}
       ${opened ? popup(pop) : ''}
@@ -98,14 +104,24 @@ function createBrowserSession(api) {
   }
   function drafts(mark, phone) {
     const s = state()
+    const verify = s.check === 'wait' || s.check === 'manual'
+    const manual = s.check === 'manual'
     const logged = ready()
     const list = s.current === 1 ? ['Studio selects'] : ['South Coast', 'Red House', 'Green Valley']
-    const content = logged
-      ? `<div class="bs-library">
+    const content = verify
+      ? `<div class="bs-locked nx-verify">
+      ${ic(manual ? 'Smartphone' : 'LockKeyhole', 22)}
+      <b>${manual ? '请在手机上确认登录' : '需要二次验证'}</b>
+      <span>${manual ? 'Field Notes · MacBook Pro' : '使用已绑定的设备确认身份'}</span>
+      ${manual ? btn('browser:verify', '模拟设备确认' + ic('Check', 14), 'nx-approve') : btn('browser:manual', '接管浏览器' + ic('MousePointerClick', 14), 'nx-approve')}
+      </div>`
+      : logged
+        ? `<div class="bs-library">
       <div class="fl"><b>草稿箱</b>${fill}<span>${list.length} 篇</span></div>
       ${list.map((title, i) => `<div class="bs-entry fl"><div class="bs-thumb">${img('field', 56)}</div><b>${title}</b>${fill}<span>12 月 ${21 - i} 日</span></div>`).join('')}</div>`
-      : `<div class="bs-locked">${ic('LockKeyhole', 20)}<b>登录后查看草稿</b><span>仅账户本人可见</span></div>`
-    return `${logged ? '' : `<div class="bs-needed fl">${ic('LockKeyhole', 14, 'mut')}${s.expired ? '本站登录已过期' : '此页面需要登录'}${fill}${btn('pop:browser', s.expired ? '重新导入' : '导入登录态', 'quiet')}</div>`}
+        : `<div class="bs-locked">${ic('LockKeyhole', 20)}<b>登录后查看草稿</b><span>仅账户本人可见</span></div>`
+    const control = `<div class="bs-needed fl">${ic(manual ? 'MousePointerClick' : 'Pause', 14, 'orange')}${manual ? '你正在接管 · Agent 已暂停' : '等待你验证身份'}${fill}${manual ? btn('browser:wait', '退出接管', 'quiet') : btn('browser:manual', '接管', 'quiet')}</div>`
+    return `${verify ? control : logged ? '' : `<div class="bs-needed fl">${ic('LockKeyhole', 14, 'mut')}${s.expired ? '本站登录已过期' : '此页面需要登录'}${fill}${btn('pop:browser', s.expired ? '重新导入' : '导入登录态', 'quiet')}</div>`}
       <div class="webview ${phone ? 'narrow' : ''}" data-scroll="studio-${api.key}"><div class="site bs-studio">
         <div class="sitebrand fl">${mark}<b>Field Notes</b>${fill}${logged ? `<span class="bs-name">${identity(s.current)}</span>` : ic('UserRound', 17)}</div>
         <div class="hero">${img('field', 500)}<div class="herotext"><div>FIELD JOURNAL &nbsp; / &nbsp; PRIVATE</div><h2>Iceland</h2></div></div>
@@ -113,7 +129,17 @@ function createBrowserSession(api) {
   }
   function task() {
     const s = state()
-    const status = ready() ? '已读取草稿箱' : s.expired ? '登录已过期' : '等待登录'
+    const verify = s.check === 'wait' || s.check === 'manual'
+    const manual = s.check === 'manual'
+    const status = verify
+      ? manual
+        ? '由你操作'
+        : '等待接管'
+      : ready()
+        ? '已读取草稿箱'
+        : s.expired
+          ? '登录已过期'
+          : '等待登录'
     const request = s.expired
       ? 'Chrome 个人账户的登录已过期。换用仍在登录的账户后，我会继续检查草稿箱。'
       : '草稿箱需要登录。可以使用这台 MacBook Pro 上已登录的账户，授权后我会继续查看。'
@@ -124,11 +150,28 @@ function createBrowserSession(api) {
     return `<div class="question">帮我看看 Field Notes 里有哪些摄影集还没发布。</div>
       <div class="author fl">${nativeAvatar()}<b>Codex</b><small>10:42</small></div>
       <div class="bs-trace fl">${ic('Globe', 14)}<span class="el">${domain()}/drafts</span>${fill}<span class="fl ${ready() ? 'green' : 'orange'}">${ic(ready() ? 'CircleCheck' : 'LockKeyhole', 13)}${status}</span></div>
+      ${
+        verify
+          ? `<p>网站需要二次验证，我已暂停操作。验证通过后会自动继续读取草稿。</p>
+        ${btn(manual ? 'browser:show' : 'browser:manual', ic('MousePointerClick', 14) + (manual ? '查看验证页' : '接管浏览器'), 'quiet bs-continue')}`
+          : `${s.check === 'done' ? `<div class="nx-inline fl green">${ic('CheckCheck', 14)}本人验证已通过 · Agent 已自动继续</div>` : ''}
       <p>${ready() ? result : request}</p>
       ${btn('browser:open', ic(ready() ? 'Globe' : 'LockKeyhole', 14) + (ready() ? '查看草稿箱' : '导入登录态') + ic('ArrowUpRight', 13), 'quiet bs-continue')}`
+      }`
   }
   function action(command, index) {
     const s = state()
+    if (['wait', 'manual'].includes(s.check)) {
+      if (command === 'manual' || command === 'wait') s.check = command
+      if (command === 'verify' && s.check === 'manual') {
+        s.check = 'done'
+        s.current = 0
+        api.data.verification = false
+        api.toast('已交还 Agent，继续检查草稿箱')
+      }
+      api.open()
+      return ''
+    }
     switch (command) {
       case 'pick':
         if (available(index)) s.selected = index
@@ -146,6 +189,7 @@ function createBrowserSession(api) {
         }
         break
       case 'remove':
+        s.check = ''
         s.current = -1
         s.selected = s.expired ? -1 : 0
         api.toast('已移除本站登录态，原浏览器保持登录')

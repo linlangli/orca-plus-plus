@@ -157,7 +157,7 @@
         .map((n, i) => row(i + 2, n, ['12 分钟', '昨天', '周一'][i]))
         .join('')
     const ts = workspace.list()
-    return `<div class="desk-rail" role="navigation" aria-label="工作台"><div class="railhead">${ib('side', 'PanelLeft', '收起侧栏', 17)}</div>${btn('pop:host', `${remote.glyph(host)}<b>${hn}</b>${fill}<small>${remote.paused() ? '离线' : ht}</small>${ic('ChevronsUpDown', 14, 'mut')}`, 'hostbtn ' + (pop == 'host' ? 'sel' : ''), '切换主机')}${remote.handoff()}<div class="railbody" data-scroll="rail${host}">${section('bots', 'Bots', '添加 Bot', botlist)}${section('chats', 'Chats', '临时聊天', cs)}${section('projects', '项目', '新建项目', ts)}</div>
+    return `<div class="desk-rail" role="navigation" aria-label="工作台"><div class="railhead">${ib('side', 'PanelLeft', '收起侧栏', 17)}</div>${btn('pop:host', `${remote.glyph(host)}<b>${hn}</b>${fill}${remote.badge()}<small>${remote.paused() ? '离线' : ht}</small>${ic('ChevronsUpDown', 14, 'mut')}`, 'hostbtn ' + (pop == 'host' ? 'sel' : ''), '切换主机')}${remote.handoff()}<div class="railbody" data-scroll="rail${host}">${section('bots', 'Bots', '添加 Bot', botlist)}${section('chats', 'Chats', '临时聊天', cs)}${section('projects', '项目', '新建项目', ts)}</div>
 <div class="railfoot">${btn('pop:user', img('user', 27) + '<b>' + esc(data.name || 'Linlang') + '</b>' + ic(pop == 'user' ? 'ChevronUp' : 'ChevronDown', 13, 'mut'), 'userbtn ' + (pop == 'user' ? 'sel' : ''), 'Linlang 的账户菜单')}${btn('pop:quota', img('usage', 20), 'ib quota-shortcut ' + (pop == 'quota' ? 'sel' : ''), '查看各账户额度')}</div>${['user', 'quota', 'host'].includes(pop) ? railpop() : ''}</div>`
   }
   function railpop() {
@@ -241,6 +241,7 @@
     return `<div class="waterfall"><div class="waterhead fl">${ic('ChartGantt', 15)}<b>执行时间线</b><small>6 步</small>${fill}<small>7.6 s</small></div><div class="fl axes"><span>工具调用</span><div>${[0, 2, 4, 6, 8].map((x) => `<small>${x}s</small>`).join('')}</div></div>${actions.map((_, i) => trace(i, true)).join('')}</div>`
   }
   function changes() {
+    if (work.restored()) return work.undoRow()
     return `<div class="changes">${btn('logs', '<span class="fl">' + ic('Files', 14) + '已修改 2 个文件</span>' + `<span class="green">+42</span><span class="red">−16</span>${fill}` + ic(details.files ? 'ChevronRight' : 'ChevronDown', 13), 'changeheader')}${
       details.files
         ? ''
@@ -259,7 +260,7 @@
               )
             )
             .join('')
-    }</div>`
+    }${work.undoRow()}</div>`
   }
   function inlineShot() {
     return btn(
@@ -383,11 +384,12 @@
     put('followup', nativeAvatar() + '<b>Codex</b><small>10:43</small>')
     put(
       'inspect',
-      remote.replacedCheck()
-        ? ''
-        : centerBots.invites.applied() || running()
-          ? trace(5)
-          : `<div class="paused fl">${ic(data.halted ? 'Square' : 'Pause', 14)} ${data.halted ? '已停止' : '已暂停'}手机端检查 ${btn('stop', data.halted ? '重新检查' : '继续检查', 'blue')}</div>`
+      work.progress() ??
+        (remote.replacedCheck()
+          ? ''
+          : centerBots.invites.applied() || running()
+            ? trace(5)
+            : `<div class="paused fl">${ic(data.halted ? 'Square' : 'Pause', 14)} ${data.halted ? '已停止' : '已暂停'}手机端检查 ${btn('stop', data.halted ? '重新检查' : '继续检查', 'blue')}</div>`)
     )
     if (details.timeline) content.querySelector('.followup').classList.add('compact-followup')
     const wrap = document.createElement('div')
@@ -402,7 +404,8 @@
         (t, i) =>
           centerBots.invites.message(t, i) +
           centerBots.receipt(session, i) +
-          remote.feedback(host, session, i)
+          remote.feedback(host, session, i) +
+          work.afterMessage(i)
       )
       .join('')}</div></div>`
   }
@@ -437,7 +440,7 @@
         ) +
         fill +
         btn('pop:model', modelLabel + down, 'modelpick', '选择账户、模型与等级')
-    return `<div class="composer-wrap"><div class="compose-inner"><div class="composer">${centerBots.invites.address()}<textarea aria-label="消息草稿" id="draft" rows="2" placeholder="${esc(placeholder)}">${esc(value)}</textarea><div class="composeactions fl">${ib('pop:attach', 'Plus', '添加内容', 18)}${centerBots.composerInfo()}${controls}${ib('voice', details.listening ? 'Pause' : 'Mic', '语音输入', 16, 'mic ' + (details.listening ? 'sel' : ''))}${btn('send', ic(stop ? 'Square' : 'ArrowUp', stop ? 11 : 17), 'send' + (invited ? ' pi-send' : ''), stop ? '暂停任务' : '发送')}</div></div>
+    return `<div class="composer-wrap"><div class="compose-inner">${work.queue()}<div class="composer">${work.references()}${centerBots.invites.address()}<textarea aria-label="消息草稿" id="draft" rows="2" placeholder="${esc(placeholder)}">${esc(value)}</textarea><div class="composeactions fl">${ib('pop:attach', 'Plus', '添加内容', 18)}${centerBots.composerInfo()}${controls}${ib('voice', details.listening ? 'Pause' : 'Mic', '语音输入', 16, 'mic ' + (details.listening ? 'sel' : ''))}${btn('send', ic(stop ? 'Square' : 'ArrowUp', stop ? 11 : 17), 'send' + (invited ? ' pi-send' : ''), stop ? '暂停任务' : '发送')}</div></div>
 <div class="statusbar fl">${btn('pop:quota', chip('额度 ' + a[5], a[6]), '', '查看账户额度')}${workspace.currentTree() ? btn('treeinfo', ic('PanelsTopLeft', 13) + '<span class="el">' + esc(workspace.currentTree().name) + '</span>' + down, 'treebtn') : ''}${fill}${chip(ic('Terminal', 12) + cli(acct, modelId), 'agent')}</div>
 ${
   pop == 'model'
@@ -445,7 +448,7 @@ ${
     : pop == 'mode'
       ? `<div class="pop modest">${permissions.map((n, i) => btn('mode:' + i, n + fill + (i == permit ? ic('Check', 14) : ''), 'mi')).join('')}</div>`
       : pop == 'attach'
-        ? `<div class="pop attach">${centerBots.invites.available(session) ? `<button type="button" class="mi" data-ba="switch">${ic('Bot', 15)}${invited ? '更换 Bot' : '邀请 Bot'}${fill}<small>@</small></button>` : ''}${btn('tab:files', ic('File', 15) + '引用文件', 'mi')}${btn('tab:canvas', ic('PenLine', 15) + '打开画布', 'mi')}${btn('page:skills', ic('Layers', 15) + 'SKILL 集成', 'mi')}</div>`
+        ? `<div class="pop attach">${centerBots.invites.available(session) ? `<button type="button" class="mi" data-ba="switch">${ic('Bot', 15)}${invited ? '更换 Bot' : '邀请 Bot'}${fill}<small>@</small></button>` : ''}${btn('tab:files', ic('File', 15) + '引用文件', 'mi')}${btn('nx:search', ic('Search', 15) + '快速查找' + fill + '<small>⌘ K</small>', 'mi')}${btn('tab:canvas', ic('PenLine', 15) + '打开画布', 'mi')}${btn('page:skills', ic('Layers', 15) + 'SKILL 集成', 'mi')}</div>`
         : pop == 'tree'
           ? workspace.popup()
           : ''
@@ -469,6 +472,8 @@ ${details.contents ? `<div class="contents">${['Iceland', 'Vík', 'South Coast']
 <div class="sitefoot fl">0${slide + 1} <span>/ &nbsp;03</span>${fill}${ib('prev', 'ArrowLeft', '上一张', 18)}${ib('next', 'ArrowRight', '下一张', 18)}</div></div></div></div>`
   }
   function diff() {
+    const alternate = work.alternateDiff()
+    if (alternate) return alternate
     /** @type {[string, number, string[]][]} */
     const sets = [
       [
@@ -505,6 +510,9 @@ ${details.contents ? `<div class="contents">${['Iceland', 'Vík', 'South Coast']
         ]
       ]
     ]
+    const resolution = data.turns?.['0-0']?.resolution
+    if (resolution === 'both') sets[1][2][3] = '+  object-position: var(--focus, 71% 66%);'
+    if (resolution === 'other') sets[1][2][3] = '+  object-position: var(--focus);'
     const added = centerBots.invites.applied() ? 3 : 0
     if (added)
       sets[1][2].push('+@media (max-width: 360px) {', '+  .cover h1 { font-size: 44px; }', '+}')
@@ -600,7 +608,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       tabTo('preview')
       if (board === 'browser-import' || board === 'browser-expired') pop = 'browser'
     }
-    if (board === 'local-mac') chooseHost(1)
+    if (board === 'local-mac' || board === 'attention') chooseHost(1)
     if (board === 'remote-studio') chooseHost(2)
     if (board === 'execution-trace') details.timeline = true
     if (board === 'execution-log') {
@@ -690,6 +698,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       workspace.active()
       centerBots.preset()
       remote.preset()
+      work.preset()
       if (inComposer && data.origin) modelOpen = d ? [d.account, d.model, d.level] : defaultModel()
       if (data.destination != null) {
         chooseHost(data.destination)
@@ -782,6 +791,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     workspace.after()
     centerBots.after()
     remote.after()
+    work.after()
     save()
   }
   function tabTo(k) {
@@ -890,6 +900,8 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     if (!['account', 'model', 'level', 'applymodel'].includes(a)) dismissModel()
     pop = ''
     switch (a) {
+      case 'nx':
+        return work.act(b, c)
       case 'side':
         side = !side
         break
@@ -1029,19 +1041,21 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         break
       case 'send':
         if (remote.paused()) return toast('连接恢复后可发送，草稿已保留')
+        if (work.beforeSend()) return
         if (remote.live(host, session) && drafts[key()]?.trim())
           return toast('请等待当前任务完成，或先停止任务')
         if (drafts[key()]?.trim()) {
           const recipient = centerBots.invites.recipient() || centerBots.assigned(session)
           if (recipient?.disabled || recipient?.fault || recipient?.removed)
             return toast('该 Bot 当前不可用，请先重新启用或恢复连接')
+          work.applyReferences()
           const job = centerBots.onSend(session, drafts[key()])
           workspace.onSend(session, drafts[key()])
           ;(sent[key()] ||= []).push(drafts[key()].trim())
           drafts[key()] = ''
           end = true
           if (!job && !centerBots.receipt(session, sent[key()].length - 1)) {
-            if (!recipient && session >= 0 && (remote.duet || host !== 1))
+            if (!recipient && session >= 0 && (remote.duet || host !== 1 || workspace.active()))
               remote.begin(host, session, sent[key()].length - 1)
             else msg = '演示消息已添加到当前会话'
           }
@@ -1057,9 +1071,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         stopped = !stopped
         break
       case 'attachfile':
-        drafts[key()] = (drafts[key()] || '') + '@' + b + ' '
-        focus = '#draft'
-        break
+        return work.attach(b)
       case 'voice':
         details.listening = !details.listening
         msg = details.listening ? '语音输入演示 · 再点一次结束' : '已结束语音输入'
@@ -1154,11 +1166,13 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         send.innerHTML = stop ? ic('Square', 11) : ic('ArrowUp', 17)
         send.title = stop ? '暂停任务' : '发送'
         send.setAttribute('aria-label', send.title)
+        work.updateSend()
       }
       save()
     })
   }
   const browserSession = createBrowserSession({
+    data,
     ic,
     img,
     btn,
@@ -1217,6 +1231,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     setDraft(text) {
       drafts[key()] = text
     },
+    completed: (job) => work.completed(job),
     stopCheck() {
       stopped = true
       data.halted = true
@@ -1248,6 +1263,13 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     names,
     data,
     seedMessages,
+    notes(id) {
+      if (secondary || centerBots.manager || remote.manager) {
+        data.pendingNotes = id
+        return go('workbench')
+      }
+      work.act('memory', id)
+    },
     get host() {
       return host
     },
@@ -1302,9 +1324,10 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       drafts[host + '-' + n] = value
     },
     sent: (n) =>
-      (sent[host + '-' + n] || []).flatMap((text, index) =>
-        centerBots.invites.rows(n, index, text)
-      ),
+      (sent[host + '-' + n] || []).flatMap((text, index) => [
+        ...centerBots.invites.rows(n, index, text),
+        ...remote.records(host, n, index)
+      ]),
     send(n, text) {
       if (remote.paused()) return toast('连接恢复后可发送')
       const recipient = centerBots.invites.recipient(n) || centerBots.assigned(n)
@@ -1404,6 +1427,77 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
       byBot = true
       go('usage')
       byBot = false
+    }
+  })
+  const work = createWorkbenchActions({
+    main,
+    root,
+    board,
+    secondary,
+    data,
+    ic,
+    img,
+    fill,
+    btn,
+    ib,
+    esc,
+    line,
+    toast,
+    render,
+    workspace,
+    centerBots,
+    remote,
+    names,
+    hosts,
+    accounts,
+    acctIcon,
+    accountInfo,
+    running,
+    seedMessages,
+    get key() {
+      return key()
+    },
+    get host() {
+      return host
+    },
+    get session() {
+      return session
+    },
+    get account() {
+      return account
+    },
+    get draft() {
+      return drafts[key()] || ''
+    },
+    set draft(v) {
+      drafts[key()] = v
+    },
+    get stopped() {
+      return stopped
+    },
+    set stopped(v) {
+      stopped = v
+    },
+    messages: (k = key()) => (sent[k] ??= []),
+    get panel() {
+      return right && tool
+    },
+    open(k) {
+      wide = false
+      tabTo(k)
+    },
+    pop(v) {
+      dismissModel()
+      pop = v
+    },
+    jump(n) {
+      wide = false
+      jumpSession(n)
+    },
+    change(i) {
+      account = i
+      model = 0
+      centerBots.rememberModel()
     }
   })
   bind()

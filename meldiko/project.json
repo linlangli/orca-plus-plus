@@ -51,6 +51,40 @@
             "relay-picker",
             "model-applied"
           ]
+        },
+        {
+          "id": "task-recovery",
+          "name": "任务恢复与回退",
+          "pages": [
+            "task-failed",
+            "account-rescue",
+            "account-resumed",
+            "undo-turn",
+            "turn-restored",
+            "edit-conflict",
+            "conflict-resolved"
+          ]
+        },
+        {
+          "id": "quick-open",
+          "name": "查找与接续",
+          "pages": ["quick-search", "fork-dialog", "forked-chat", "project-memory"]
+        },
+        {
+          "id": "turn-controls",
+          "name": "运行中协作",
+          "pages": ["queue-messages", "steer-task", "cite-selection", "cite-files"]
+        },
+        {
+          "id": "device-alerts",
+          "name": "设备与接管",
+          "pages": [
+            "attention",
+            "task-notified",
+            "browser-control",
+            "browser-manual",
+            "browser-resumed"
+          ]
         }
       ]
     },
@@ -981,6 +1015,146 @@
       "number": 117,
       "kind": "html",
       "src": "pages/tools/browser-expired.html"
+    },
+    {
+      "id": "task-failed",
+      "name": "任务 · 中断恢复",
+      "number": 118,
+      "kind": "html",
+      "src": "pages/workspace/task-failed.html"
+    },
+    {
+      "id": "account-rescue",
+      "name": "账户 · 切换并继续",
+      "number": 119,
+      "kind": "html",
+      "src": "pages/workspace/account-rescue.html"
+    },
+    {
+      "id": "account-resumed",
+      "name": "账户 · 续跑结果",
+      "number": 120,
+      "kind": "html",
+      "src": "pages/workspace/account-resumed.html"
+    },
+    {
+      "id": "undo-turn",
+      "name": "变更 · 撤销本轮",
+      "number": 121,
+      "kind": "html",
+      "src": "pages/workspace/undo-turn.html"
+    },
+    {
+      "id": "turn-restored",
+      "name": "变更 · 已撤销",
+      "number": 122,
+      "kind": "html",
+      "src": "pages/workspace/turn-restored.html"
+    },
+    {
+      "id": "edit-conflict",
+      "name": "工作树 · 同行冲突",
+      "number": 123,
+      "kind": "html",
+      "src": "pages/workspace/edit-conflict.html"
+    },
+    {
+      "id": "conflict-resolved",
+      "name": "工作树 · 已协调",
+      "number": 124,
+      "kind": "html",
+      "src": "pages/workspace/conflict-resolved.html"
+    },
+    {
+      "id": "quick-search",
+      "name": "全局搜索 · 快速打开",
+      "number": 125,
+      "kind": "html",
+      "src": "pages/workspace/quick-search.html"
+    },
+    {
+      "id": "fork-dialog",
+      "name": "会话 · 从消息分叉",
+      "number": 126,
+      "kind": "html",
+      "src": "pages/workspace/fork-dialog.html"
+    },
+    {
+      "id": "forked-chat",
+      "name": "会话 · 独立续聊",
+      "number": 127,
+      "kind": "html",
+      "src": "pages/workspace/forked-chat.html"
+    },
+    {
+      "id": "project-memory",
+      "name": "项目 · 自动记忆",
+      "number": 128,
+      "kind": "html",
+      "src": "pages/workspace/project-memory.html"
+    },
+    {
+      "id": "queue-messages",
+      "name": "任务 · 消息排队",
+      "number": 129,
+      "kind": "html",
+      "src": "pages/workspace/queue-messages.html"
+    },
+    {
+      "id": "steer-task",
+      "name": "任务 · 补充指令",
+      "number": 130,
+      "kind": "html",
+      "src": "pages/workspace/steer-task.html"
+    },
+    {
+      "id": "cite-selection",
+      "name": "引用 · 选中代码",
+      "number": 131,
+      "kind": "html",
+      "src": "pages/workspace/cite-selection.html"
+    },
+    {
+      "id": "cite-files",
+      "name": "引用 · 拖入文件",
+      "number": 132,
+      "kind": "html",
+      "src": "pages/workspace/cite-files.html"
+    },
+    {
+      "id": "attention",
+      "name": "设备 · 待处理任务",
+      "number": 133,
+      "kind": "html",
+      "src": "pages/workspace/attention.html"
+    },
+    {
+      "id": "task-notified",
+      "name": "设备 · 完成通知",
+      "number": 134,
+      "kind": "html",
+      "src": "pages/workspace/task-notified.html"
+    },
+    {
+      "id": "browser-control",
+      "name": "浏览器 · 等待接管",
+      "number": 135,
+      "kind": "html",
+      "src": "pages/workspace/browser-control.html"
+    },
+    {
+      "id": "browser-manual",
+      "name": "浏览器 · 本人验证",
+      "number": 136,
+      "kind": "html",
+      "src": "pages/workspace/browser-manual.html"
+    },
+    {
+      "id": "browser-resumed",
+      "name": "浏览器 · 自动继续",
+      "number": 137,
+      "kind": "html",
+      "src": "pages/workspace/browser-resumed.html"
     }
   ],
   "flows": "flows.json",

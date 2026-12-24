@@ -232,7 +232,7 @@ function createRemotePhone(api) {
     const desk = api.view().host
     return `<div class="rx-duet-bar fl">${ic('Laptop', 17)}<b>MacBook Pro</b>${ic('ChevronRight', 13, 'mut')}${pairing ? '连接配置' : hostName(desk)}${fill}${pairing ? '' : btn('open:devices', ic('MonitorSmartphone', 15) + '连接配置', 'ba-link')}</div>
    <div class="rx-duet-bar rx-phone-bar fl">${ic('Smartphone', 16)}<b>iPhone</b>${fill}${enroll ? (paired() ? '已配对' : '设备配对') : dot(offline() ? 'mut' : 'green') + hostName(host)}</div>
-   <section class="rx-phone" aria-label="Nexus 手机端">${statusbar()}${enroll ? pair() : header() + (page === 'sessions' ? sessions() : conversation()) + popup()}<div class="rx-home"></div></section>`
+   <section class="rx-phone" aria-label="Nexus 手机端">${statusbar()}${enroll ? pair() : header() + (page === 'sessions' ? sessions() : conversation()) + api.banner(true) + popup()}<div class="rx-home"></div></section>`
   }
   function send() {
     const text = drafts[key()]?.trim()
@@ -253,6 +253,15 @@ function createRemotePhone(api) {
   function handle(op, v) {
     if (op === 'continue' && paired()) return api.go('mobile')
     if (op === 'send') return send()
+    if (op === 'notify') {
+      const j = Object.values(store().jobs)
+        .toReversed()
+        .find((x) => x.unread)
+      if (j) {
+        api.read(j.host, j.n)
+        select(j.host, j.n)
+      }
+    }
     if (op === 'desk') select(api.view().host, api.view().session)
     if (op === 'stop' && ready()) {
       const job = live(host, n)
@@ -280,11 +289,13 @@ function createRemotePhone(api) {
     }
     if (board === 'mobile' && saved) select(saved.host, saved.n)
     else select(desk.host, desk.session)
-    if (board === 'mobile-relay') {
-      select(2, 0)
+    if (['mobile-relay', 'task-notified'].includes(board)) {
+      if (board === 'mobile-relay') select(2, 0)
       if (!api.messages(2, 0).length) {
         const index = api.appendMessage(2, 0, '把年份和地点组合起来，再跑一遍测试。')
-        api.begin(2, 0, index, true).state = 'done'
+        const sample = api.begin(2, 0, index, true)
+        sample.state = 'done'
+        sample.unread = board === 'task-notified'
       }
     }
     if (board === 'mobile-projects') page = 'sessions'
