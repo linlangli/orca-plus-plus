@@ -23,6 +23,7 @@ const SETTINGS_NAV_TARGETS = [
   'integrations',
   'accounts',
   'relays',
+  'tool-usage',
   'browser',
   'git',
   'tasks',

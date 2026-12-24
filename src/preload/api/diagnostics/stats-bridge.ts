@@ -2,6 +2,7 @@ import { ipcRenderer } from 'electron'
 import type { PreloadApi } from '../../api-types'
 
 export const statsApi = {
+  toolUsage: () => ipcRenderer.invoke('stats:toolUsage'),
   getSummary: (): Promise<{
     totalAgentsSpawned: number
     totalPRsCreated: number

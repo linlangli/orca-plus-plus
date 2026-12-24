@@ -1,4 +1,23 @@
 {
+  "toolUsage": {
+    "title": "Skill 与 MCP 用量",
+    "description": "统计本机保留的聊天记录。Skill 次数包括显式调用和可识别的 SKILL.md 读取。参数和返回内容按每 4 字节约 1 个 token 估算，一次读取多个技能时均分。不含模型推理，仅供参考。",
+    "calls": "调用次数",
+    "tokens": "估算 token",
+    "last": "最近使用",
+    "search": "搜索技能、服务器或工具",
+    "refresh": "刷新",
+    "error": "无法读取本机聊天记录。",
+    "loading": "正在读取本机聊天记录…",
+    "skills": "技能",
+    "tools": "MCP 工具",
+    "none": "无匹配结果",
+    "empty": "暂无调用记录",
+    "name": "名称",
+    "failed": "失败",
+    "args": "参数",
+    "result": "返回"
+  },
   "relays": {
     "title": "中转站",
     "description": "管理本地对话的第三方接口，检测连接和可用模型。",

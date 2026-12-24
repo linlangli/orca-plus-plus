@@ -16,6 +16,7 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import {
+  ChartBar,
   Blocks,
   Bot,
   BrushCleaning,
@@ -89,6 +90,25 @@ export function buildCapabilitySettingsSections(
     },
     ...(showDesktopOnlySettings
       ? [
+          {
+            id: 'tool-usage',
+            title: t('toolUsage.title', 'Skill and MCP usage'),
+            description: t(
+              'toolUsage.description',
+              'Local chat history counts skill calls and recognized SKILL.md reads. Tokens are estimated at four bytes per argument or result token, split equally for shared reads. Billing and model reasoning are excluded.'
+            ),
+            icon: ChartBar,
+            group: 'capabilities' as const,
+            searchEntries: [
+              {
+                title: t('toolUsage.title', 'Skill and MCP usage'),
+                description: t(
+                  'toolUsage.description',
+                  'Local chat history counts skill calls and recognized SKILL.md reads. Tokens are estimated at four bytes per argument or result token, split equally for shared reads. Billing and model reasoning are excluded.'
+                )
+              }
+            ]
+          },
           {
             id: 'relays',
             title: t('relays.title', 'Relays'),

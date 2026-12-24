@@ -5,7 +5,9 @@ import type { TelemetryConsentState } from '../../../shared/telemetry/telemetry-
 import type { FrameMainWindowState } from '../../../shared/diagnostics/frame-window-state'
 import type { MemorySnapshot, StatsSummary } from '../../../shared/diagnostics/process-stats-types'
 
+import type { ToolUsage } from '../../../shared/diagnostics/tool-usage'
 export type StatsApi = {
+  toolUsage?: () => Promise<ToolUsage[]>
   getSummary: () => Promise<StatsSummary>
 }
 

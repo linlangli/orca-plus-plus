@@ -1,6 +1,7 @@
+import { ToolUsagePane } from '../tool-usage/ToolUsagePane'
 import { SettingsHeader } from '../navigation/SettingsHeader'
 import { getGeneralSubPageTitle } from '../general/general-sub-pages'
-import { ActiveSettingsSectionProvider } from '../section-layout/SettingsSection'
+import { SettingsSection, ActiveSettingsSectionProvider } from '../section-layout/SettingsSection'
 import { SettingsContentScrollElementProvider } from './settings-content-scroll-element'
 import { SettingsSidebar } from '../navigation/SettingsSidebar'
 import { cn } from '@/lib/class-names'
@@ -180,6 +181,19 @@ export function renderSettingsPage(
                   {renderMcpServersSettingsSection(context, t)}
                   {renderAccountsSettingsSection(context, t)}
                   {renderRelaysSettingsSection(context, t)}
+                  {window.api?.stats?.toolUsage && (
+                    <SettingsSection
+                      id="tool-usage"
+                      title={t('toolUsage.title', 'Skill and MCP usage')}
+                      description={t(
+                        'toolUsage.description',
+                        'Local chat history counts skill calls and recognized SKILL.md reads. Tokens are estimated at four bytes per argument or result token, split equally for shared reads. Billing and model reasoning are excluded.'
+                      )}
+                      searchEntries={context.navigation.getSectionSearchEntries('tool-usage')}
+                    >
+                      {context.view.isSectionMounted('tool-usage') && <ToolUsagePane />}
+                    </SettingsSection>
+                  )}
                   {renderOrchestrationSettingsSection(context, t)}
                   {renderLinearSettingsSection(context, t)}
                   {renderDesktopCapabilitySettingsSections(context, t)}

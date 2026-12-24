@@ -1,4 +1,23 @@
 {
+  "toolUsage": {
+    "title": "Skill and MCP usage",
+    "description": "Local chat history counts skill calls and recognized SKILL.md reads. Tokens are estimated at four bytes per argument or result token, split equally for shared reads. Billing and model reasoning are excluded.",
+    "calls": "Calls",
+    "tokens": "Est. tokens",
+    "last": "Last used",
+    "search": "Search skills, servers and tools",
+    "refresh": "Refresh",
+    "error": "Could not read local chat history.",
+    "loading": "Reading local chat history…",
+    "skills": "Skills",
+    "tools": "MCP tools",
+    "none": "No matches",
+    "empty": "No recorded calls",
+    "name": "Name",
+    "failed": "Failed",
+    "args": "Args",
+    "result": "Result"
+  },
   "relays": {
     "title": "Relays",
     "description": "Manage API endpoints for local Codex chats and discover models.",

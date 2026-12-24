@@ -1,4 +1,23 @@
 {
+  "toolUsage": {
+    "title": "Skill 與 MCP 用量",
+    "description": "統計本機保留的聊天記錄。Skill 次數包括明確呼叫和可識別的 SKILL.md 讀取。參數和回傳內容按每 4 位元組約 1 個 token 估算，一次讀取多個技能時均分。不含模型推理，僅供參考。",
+    "calls": "呼叫次數",
+    "tokens": "估算 token",
+    "last": "最近使用",
+    "search": "搜尋技能、伺服器或工具",
+    "refresh": "重新整理",
+    "error": "無法讀取本機聊天記錄。",
+    "loading": "正在讀取本機聊天記錄…",
+    "skills": "技能",
+    "tools": "MCP 工具",
+    "none": "無符合結果",
+    "empty": "暫無呼叫記錄",
+    "name": "名稱",
+    "failed": "失敗",
+    "args": "參數",
+    "result": "回傳"
+  },
   "agentLaunch": {
     "connectSsh": "連線至此工作區的 SSH 主機，然後再試一次。",
     "sshUnavailable": "此 SSH 主機無法啟動終端工作階段。請在工作區中開啟終端，並在該處啟動代理程式。",
