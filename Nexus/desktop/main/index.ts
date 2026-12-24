@@ -1,0 +1,181 @@
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { randomUUID } from 'node:crypto'
+import { existsSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { setTimeout as delay } from 'node:timers/promises'
+import { spawnProcess } from '@orca/process-host'
+import { connectPeer, peers } from '../../client/peers'
+import { home, local, localEndpoint } from '../../client/local'
+import { snapshotSchema, type Command, type Snapshot } from '../../protocol'
+
+const hidden = process.env.ORCA_BACKGROUND_LAUNCH === '1'
+if (hidden && process.platform === 'darwin') {
+  app.setActivationPolicy('prohibited')
+}
+const data = join(home, 'desktop-v1')
+mkdirSync(data, { recursive: true, mode: 0o700 })
+app.setName('Nexus')
+app.setPath('userData', data)
+app.setPath('sessionData', data)
+
+async function connectHost() {
+  async function connect() {
+    const target = localEndpoint()
+    await local({ method: 'snapshot', after: Number.MAX_SAFE_INTEGER }, target)
+    return { hostId: target.hostId, call: (command: Command) => local(command, target) }
+  }
+  try {
+    return await connect()
+  } catch {
+    const runtime = join(
+      __dirname,
+      '../runtime',
+      process.platform === 'win32' ? 'node.exe' : 'node'
+    )
+    const program = existsSync(runtime) ? runtime : process.env.npm_node_execpath
+    if (!program) {
+      throw new Error('请先运行 pnpm --filter nexus package:host')
+    }
+    const child = spawnProcess({
+      program,
+      args: [join(__dirname, '../host.mjs')],
+      detached: true,
+      stdio: 'ignore',
+      env: { ...process.env, NEXUS_HOME: home, NEXUS_AUTO_STARTED: '1' }
+    })
+    let failure: Error | undefined
+    child.once('error', (error) => {
+      failure = error
+    })
+    child.unref()
+    const deadline = Date.now() + 10000
+    while (Date.now() < deadline) {
+      await delay(100)
+      if (failure) {
+        throw failure
+      }
+      try {
+        return await connect()
+      } catch {
+        continue
+      }
+    }
+    throw new Error('无法连接 Nexus Host，请检查主机进程和数据目录')
+  }
+}
+
+async function open() {
+  const file = join(__dirname, '../renderer/index.html')
+  const win = new BrowserWindow({
+    title: 'Nexus',
+    width: 1320,
+    height: 860,
+    minWidth: 820,
+    minHeight: 560,
+    show: !hidden,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.cjs'),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true
+    }
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
+  win.webContents.session.setPermissionRequestHandler((_contents, _permission, respond) =>
+    respond(false)
+  )
+  type Connection = Awaited<ReturnType<typeof connectHost>>
+  const connections = new Map<string, Promise<Connection>>()
+  const histories = new Map<string, Snapshot['events']>()
+  function connection(name: unknown) {
+    if (typeof name !== 'string') {
+      throw new Error('请先选择设备')
+    }
+    let promise = connections.get(name)
+    if (!promise) {
+      promise = (name ? connectPeer(name) : connectHost()).catch((error) => {
+        connections.delete(name)
+        throw error
+      })
+      connections.set(name, promise)
+    }
+    return promise
+  }
+  async function request(name: unknown, command: Command) {
+    const client = await connection(name)
+    try {
+      return await client.call(command)
+    } catch (error) {
+      if (command.method === 'snapshot' && typeof name === 'string') {
+        connections.delete(name)
+        histories.delete(client.hostId)
+      }
+      throw error
+    }
+  }
+  function handle(channel: string, run: (...args: unknown[]) => Promise<unknown>) {
+    ipcMain.handle(`nexus:${channel}`, (event, ...args: unknown[]) => {
+      if (
+        event.sender !== win.webContents ||
+        event.senderFrame !== win.webContents.mainFrame ||
+        event.senderFrame.url !== pathToFileURL(file).href
+      ) {
+        throw new Error('无权访问主机')
+      }
+      return run(...args)
+    })
+  }
+  handle('hosts', async () => peers())
+  handle('snapshot', async (name) => {
+    const { hostId } = await connection(name)
+    const events = histories.get(hostId) ?? []
+    const snapshot = snapshotSchema.parse(
+      await request(name, { method: 'snapshot', after: events.at(-1)?.sequence ?? 0 })
+    )
+    if (snapshot.hostId !== hostId) {
+      throw new Error('主机标识不匹配')
+    }
+    const current = histories.get(hostId) ?? []
+    const cursor = current.at(-1)?.sequence ?? 0
+    current.push(...snapshot.events.filter((event) => event.sequence > cursor))
+    histories.set(hostId, current)
+    return { ...snapshot, events: current }
+  })
+  handle('folder', async (name) => {
+    if (name !== '') {
+      throw new Error('请在执行主机上添加目录')
+    }
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      properties: ['openDirectory']
+    })
+    return canceled ? null : request(name, { method: 'open', path: filePaths[0] })
+  })
+  handle('new', async (name, id) =>
+    request(name, { method: 'new', workspaceId: String(id), operationId: randomUUID() })
+  )
+  handle('send', async (name, sessionId, prompt) => {
+    await request(name, {
+      method: 'send',
+      sessionId: String(sessionId),
+      prompt: String(prompt),
+      operationId: randomUUID()
+    })
+  })
+  handle('stop', async (name, id) => {
+    await request(name, { method: 'stop', runId: String(id) })
+  })
+  handle('decide', async (name, id, allow) => {
+    await request(name, { method: 'decide', approvalId: String(id), allow: allow === true })
+  })
+  await win.loadFile(file)
+}
+app.on('window-all-closed', () => app.quit())
+app
+  .whenReady()
+  .then(open)
+  .catch((error) => {
+    process.stderr.write(`${String(error)}\n`)
+    app.exit(1)
+  })

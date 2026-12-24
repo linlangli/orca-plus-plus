@@ -6,8 +6,7 @@ export const KEEPALIVE_INTERVAL_MS = 10_000
 
 // Reserve half the 32 connections for short RPCs; overflow returns runtime_busy (design §7).
 export const LONG_POLL_CAP = 16
-// Agent waits keep their own bounded pool so waiting on chats cannot starve terminal/ask/browser-host polls.
-export const AGENT_WAIT_LONG_POLL_CAP = 16
+export { AGENT_WAIT_LONG_POLL_CAP } from '../../../../shared/remote-runtime/rpc/local-runtime-rpc-limits'
 
 // Ask may block for minutes; reserve half the long-poll budget so waiting workers cannot starve other clients.
 export const ASK_LONG_POLL_SHARE = 0.5

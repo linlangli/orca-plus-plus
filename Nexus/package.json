@@ -1,0 +1,43 @@
+{
+  "name": "nexus",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.cjs",
+  "scripts": {
+    "build:host": "node build-host.mjs",
+    "package:host": "node build-host.mjs --package",
+    "build": "pnpm run build:host && electron-vite build",
+    "start": "electron .",
+    "host": "node out/host.mjs",
+    "cli": "node out/cli.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@orca/process-host": "workspace:*",
+    "lucide-react": "^0.577.0",
+    "react": "~19.2.9",
+    "react-dom": "~19.2.9",
+    "tweetnacl": "^1.0.3",
+    "ws": "^8.23.1",
+    "zod": "~4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.2",
+    "@types/react": "~19.2.18",
+    "@types/react-dom": "~19.2.7",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.1.2",
+    "electron": "45.4.1",
+    "electron-vite": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.6"
+  },
+  "engines": {
+    "node": "24"
+  }
+}

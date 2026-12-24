@@ -2,6 +2,7 @@
 # Explicit Windows addon workspaces avoid file:-dependency relinks, whose virtual-store churn
 # raced Windows node-gyp and removed @vscode/windows-process-tree’s binding.gyp mid-rebuild.
 packages:
+  - Nexus
   - native/windows-notifications
   - native/windows-registry
   - native/windows-security

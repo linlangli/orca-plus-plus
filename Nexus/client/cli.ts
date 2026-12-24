@@ -1,0 +1,78 @@
+import { randomUUID } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { z } from 'zod'
+import { commands, type Command } from '../protocol'
+import { pairRemote, remoteIdentity } from '../remote/client'
+import { local } from './local'
+import { peerFile, connectPeer } from './peers'
+
+const [action, ...args] = process.argv.slice(2)
+const peer = process.env.NEXUS_PEER
+function parse(): Command {
+  switch (action) {
+    case 'open':
+      if (args[0]) {
+        return { method: 'open', path: resolve(args[0]) }
+      }
+      break
+    case 'snapshot':
+      return { method: 'snapshot', after: Number(args[0] || 0) }
+    case 'new':
+      return { method: 'new', workspaceId: args[0], operationId: args[1] ?? randomUUID() }
+    case 'send':
+      return {
+        method: 'send',
+        sessionId: args[0],
+        prompt: args[1],
+        operationId: args[2] ?? randomUUID()
+      }
+    case 'decide':
+      if (['allow', 'deny'].includes(args[1])) {
+        return { method: 'decide', approvalId: args[0], allow: args[1] === 'allow' }
+      }
+      break
+    case 'stop':
+      return { method: 'stop', runId: args[0] }
+    case 'approve':
+    case 'revoke':
+      return { method: action, deviceId: args[0] }
+    case 'shutdown':
+    case 'offer':
+    case 'devices':
+      return { method: action }
+  }
+  throw new Error(
+    '用法见 Nexus/README.md。支持 open / snapshot / new / send / stop / decide / offer / pair / devices / approve / revoke / shutdown'
+  )
+}
+
+async function main() {
+  if (action === 'pair') {
+    if (!args[0] || peer) {
+      throw new Error('本机使用 pair <设备别名>，从标准输入读取邀请')
+    }
+    const file = peerFile(args[0])
+    if (existsSync(file)) {
+      throw new Error('设备别名已存在')
+    }
+    const connection = await pairRemote(readFileSync(0, 'utf8').trim())
+    writeFileSync(file, connection, { mode: 0o600, flag: 'wx' })
+    return remoteIdentity(connection)
+  }
+  const command = commands.parse(parse())
+  if (!peer) {
+    return local(command)
+  }
+  return (await connectPeer(peer)).call(command)
+}
+main()
+  .then((value) =>
+    process.stdout.write(`${action === 'offer' ? String(value) : JSON.stringify(value)}\n`)
+  )
+  .catch((error) => {
+    process.stderr.write(
+      `${error instanceof z.ZodError ? '请检查参数和协议版本' : error instanceof Error ? error.message : '操作失败'}\n`
+    )
+    process.exitCode = 1
+  })

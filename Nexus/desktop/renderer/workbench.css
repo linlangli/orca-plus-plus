@@ -1,0 +1,44 @@
+@import 'tailwindcss' source(none);
+@source "./";
+@source "../../../src/renderer/src/components/ui/button.tsx";
+@source "../../../src/renderer/src/components/ui/textarea.tsx";
+@custom-variant dark (&:where(.dark, .dark *));
+@font-face {
+  font-family: Geist;
+  src: url('../../../src/renderer/src/assets/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+}
+button:enabled,
+summary,
+select {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--foreground) 16%, transparent) transparent;
+}
+select option {
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+}
+.composer:focus-within {
+  border-color: color-mix(in srgb, var(--foreground) 25%, var(--border));
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

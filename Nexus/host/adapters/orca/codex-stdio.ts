@@ -1,0 +1,153 @@
+import { spawnProcess } from '@orca/process-host'
+import { forceTerminateProcessTree } from '@orca/process-host/process-tree-termination'
+import { createCodexRecordReader } from '../../../../src/main/codex/app-server/codex-agent-message-delta-merging'
+import { readRecord } from '../../../../src/main/codex/app-server/codex-item-field-readers'
+
+type Frame = Record<string, unknown>
+
+function codexEnvironment(home: string): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {}
+  for (const key of [
+    'PATH',
+    'SystemRoot',
+    'PATHEXT',
+    'ComSpec',
+    'TEMP',
+    'TMP',
+    'TMPDIR',
+    'LANG',
+    'LC_ALL',
+    'SHELL'
+  ]) {
+    if (process.env[key]) {
+      env[key] = process.env[key]
+    }
+  }
+  return {
+    ...env,
+    HOME: home,
+    USERPROFILE: home,
+    APPDATA: home,
+    LOCALAPPDATA: home,
+    CODEX_HOME: home
+  }
+}
+
+export function startCodexServer(home: string, onMessage: (frame: Frame) => void) {
+  const child = spawnProcess({
+    program: 'codex',
+    args: [
+      'app-server',
+      '--stdio',
+      '-c',
+      'cli_auth_credentials_store="file"',
+      '-c',
+      'analytics.enabled=false'
+    ],
+    cwd: home,
+    env: codexEnvironment(home),
+    stdio: 'pipe',
+    detached: process.platform !== 'win32'
+  })
+  let sequence = 0
+  let closed = false
+  let pending: { id: number; reply: (result: Frame) => void; timer: NodeJS.Timeout } | undefined
+  let settle!: (error?: Error) => void
+  const done = new Promise<void>((resolve, reject) => {
+    settle = (error) => {
+      if (closed) {
+        return
+      }
+      closed = true
+      clearTimeout(pending?.timer)
+      if (error) {
+        reject(error)
+      } else {
+        resolve()
+      }
+    }
+  })
+  const exited = new Promise<void>((resolve) => child.once('close', () => resolve()))
+  const disconnected = () => settle(new Error('Codex 连接已中断，请核对本轮结果'))
+  child.once('error', (error) =>
+    settle(
+      new Error(
+        'code' in error && error.code === 'ENOENT'
+          ? '未找到 Codex，请检查安装和 PATH'
+          : '无法启动 Codex'
+      )
+    )
+  )
+  child.once('close', disconnected)
+  child.stdin.on('error', disconnected)
+  child.stdout.on('error', disconnected)
+  child.stdout.once('end', disconnected)
+  child.stderr.on('error', disconnected)
+  child.stderr.resume()
+
+  function send(frame: Frame) {
+    if (!closed) {
+      child.stdin.write(`${JSON.stringify(frame)}\n`)
+    }
+  }
+
+  // Run reply handlers inline so a turn's id is known before the next record in the same chunk.
+  function request(method: string, params: Frame, reply: (result: Frame) => void) {
+    if (closed || pending) {
+      throw new Error('Codex 请求顺序异常')
+    }
+    const id = ++sequence
+    const timer = setTimeout(
+      () => settle(new Error(`Codex ${method} 响应超时，请核对任务状态`)),
+      30_000
+    )
+    pending = { id, reply, timer }
+    send({ id, method, params })
+  }
+
+  const invalid = () => settle(new Error('Codex 返回了无法处理的消息'))
+  createCodexRecordReader({
+    stdout: child.stdout,
+    onRecord(value) {
+      if (closed) {
+        return
+      }
+      const frame = readRecord(value)
+      try {
+        if (typeof frame.method === 'string') {
+          return onMessage(frame)
+        }
+        if (!pending || frame.id !== pending.id) {
+          return invalid()
+        }
+        clearTimeout(pending.timer)
+        const { reply } = pending
+        pending = undefined
+        if (frame.error || !frame.result) {
+          return settle(new Error('Codex 请求失败，请检查账户、工作目录与原生会话'))
+        }
+        reply(readRecord(frame.result))
+      } catch (error) {
+        settle(error instanceof Error ? error : new Error('Codex 消息处理失败'))
+      }
+    },
+    onRejected: invalid,
+    onFatal: invalid
+  })
+
+  async function close() {
+    settle()
+    child.stdin.end()
+    let timer: NodeJS.Timeout | undefined
+    const grace = new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(false), 1500)
+    })
+    const stopped = await Promise.race([exited.then(() => true), grace])
+    clearTimeout(timer)
+    if (!stopped && !(await forceTerminateProcessTree(child))) {
+      throw new Error('未能确认 Codex 进程树已退出，请检查主机')
+    }
+  }
+
+  return { done, settle, send, request, close }
+}

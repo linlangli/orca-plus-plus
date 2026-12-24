@@ -3,10 +3,12 @@
 import { createServer, type Server, type Socket } from 'node:net'
 import { chmodSync, existsSync, rmSync } from 'node:fs'
 import type { RpcMessageContext, RpcTransport } from '../transport'
-import { MAX_LOCAL_RUNTIME_RPC_MESSAGE_BYTES } from '../../../../shared/remote-runtime/rpc/local-runtime-rpc-limits'
+import {
+  AGENT_WAIT_LONG_POLL_CAP,
+  MAX_LOCAL_RUNTIME_RPC_MESSAGE_BYTES
+} from '../../../../shared/remote-runtime/rpc/local-runtime-rpc-limits'
 
 const RUNTIME_RPC_SOCKET_IDLE_TIMEOUT_MS = 30_000
-import { AGENT_WAIT_LONG_POLL_CAP } from '../server/runtime-rpc-long-poll'
 
 // 32 baseline connections (16 shared long polls + 16 short RPCs) plus the separate agent-wait pool.
 export const MAX_RUNTIME_RPC_CONNECTIONS = 32 + AGENT_WAIT_LONG_POLL_CAP
