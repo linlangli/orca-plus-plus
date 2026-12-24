@@ -1,10 +1,19 @@
 import { z } from 'zod'
+import { fileQuery, type FileQuery, type FileResult } from './files'
+import { mergeInput, mergeSource, type MergeInput } from './merge'
 
 export const version = 1
 const id = z.uuid()
 const text = z.string().trim().min(1).max(24000)
+export const entity = z.enum(['project', 'workspace', 'session'])
+export type Entity = z.infer<typeof entity>
 const local = [
-  z.strictObject({ method: z.literal('open'), path: z.string().min(1).max(4096) }),
+  z.strictObject({
+    method: z.literal('open'),
+    path: z.string().min(1).max(4096),
+    projectId: id.optional()
+  }),
+  z.strictObject({ method: z.literal('files'), workspaceId: id, query: fileQuery }),
   z.strictObject({ method: z.literal('shutdown') }),
   z.strictObject({ method: z.literal('offer') }),
   z.strictObject({ method: z.literal('devices') }),
@@ -15,9 +24,23 @@ const local = [
 const controls = [
   z.strictObject({
     method: z.literal('snapshot'),
-    after: z.number().int().nonnegative().default(0)
+    after: z.number().int().nonnegative().default(0),
+    known: z.string().max(80).optional()
   }),
   z.strictObject({ method: z.literal('new'), workspaceId: id, operationId: id }),
+  z.strictObject({ method: z.literal('chat'), operationId: id }),
+  z.strictObject({ method: z.literal('merge'), operationId: id, input: mergeInput }),
+  z.strictObject({
+    method: z.literal('rename'),
+    entity,
+    id,
+    title: z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .regex(/^[^\r\n]+$/)
+  }),
   z.strictObject({ method: z.literal('send'), sessionId: id, prompt: text, operationId: id }),
   z.strictObject({ method: z.literal('stop'), runId: id }),
   z.strictObject({ method: z.literal('decide'), approvalId: id, allow: z.boolean() })
@@ -45,13 +68,25 @@ export const eventTypes = [
   'done'
 ] as const
 export const snapshotSchema = z.object({
+  revision: z.string().min(1).max(80),
   hostId: id,
   hostName: z.string(),
-  workspaces: z.array(z.object({ id, path: z.string(), name: z.string() })),
+  projects: z.array(z.object({ id, name: z.string() })),
+  workspaces: z.array(
+    z.object({
+      id,
+      path: z.string(),
+      name: z.string(),
+      kind: z.enum(['folder', 'chat']),
+      projectId: id.nullable()
+    })
+  ),
+  hasMore: z.boolean(),
   sessions: z.array(
     z.object({
       id,
       workspaceId: id,
+      sources: z.array(mergeSource),
       title: z.string(),
       status: z.enum([
         'idle',
@@ -83,8 +118,12 @@ export type EventType = (typeof eventTypes)[number]
 export type NexusBridge = {
   hosts(): Promise<string[]>
   selectHost(name: string): void
-  snapshot(): Promise<Snapshot>
-  chooseFolder(): Promise<string | null>
+  snapshot(after?: number, hostId?: string, known?: string): Promise<Snapshot | null>
+  chooseFolder(projectId?: string): Promise<string | null>
+  newChat(): Promise<string>
+  merge(input: MergeInput): Promise<string>
+  rename(entity: Entity, id: string, title: string): Promise<void>
+  files(workspaceId: string, query: FileQuery): Promise<FileResult>
   newSession(workspaceId: string): Promise<string>
   send(sessionId: string, prompt: string): Promise<void>
   stop(runId: string): Promise<void>

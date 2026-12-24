@@ -11,6 +11,7 @@ type CodexInput = {
   cwd: string
   home: string
   prompt: string
+  chat: boolean
   threadId?: string
   signal: AbortSignal
   onThread: (id: string) => void
@@ -34,7 +35,24 @@ export async function runCodex(input: CodexInput): Promise<void> {
     if (result.requiresOpenaiAuth !== false && !result.account) {
       throw new Error('请先在执行主机上登录 Nexus 专用的 Codex 账户')
     }
-    const params = { cwd, sandbox: 'read-only', ...review }
+    const params = {
+      cwd,
+      sandbox: 'read-only',
+      ...review,
+      ...(input.chat && {
+        developerInstructions:
+          '这是独立聊天。只根据当前对话回答，不要访问项目、调用工具或执行命令。',
+        config: {
+          features: {
+            shell_tool: false,
+            unified_exec: false,
+            multi_agent: false,
+            shell_snapshot: false,
+            memories: false
+          }
+        }
+      })
+    }
     if (input.threadId) {
       rpc.request(
         'thread/resume',
@@ -106,6 +124,7 @@ export async function runCodex(input: CodexInput): Promise<void> {
     if (method === 'item/commandExecution/requestApproval') {
       let allow = false
       if (
+        !input.chat &&
         scopeMatches &&
         approvalId === undefined &&
         command &&

@@ -11,10 +11,10 @@ import {
   symlinkSync,
   writeFileSync
 } from 'node:fs'
-import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { runProcess, spawnProcess } from '@orca/process-host'
+import { server, inputs, toolsets } from './loopback-responses.mjs'
 
 const build = resolve(import.meta.dirname, '../out')
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'nexus-smoke-')))
@@ -36,78 +36,6 @@ const env = {
 delete env.NEXUS_PEER
 const controller = { ...env, NEXUS_HOME: join(dir, 'client') }
 const remote = { ...controller, NEXUS_PEER: 'B' }
-let requests = 0
-const inputs = []
-const server = createServer(async (req, res) => {
-  if (!req.url.includes('responses')) {
-    res.writeHead(404)
-    res.end()
-    return
-  }
-  let raw = ''
-  req.setEncoding('utf8')
-  for await (const chunk of req) {
-    raw += chunk
-  }
-  const body = JSON.parse(raw)
-  const input = JSON.stringify(body.input)
-  inputs.push(input)
-  const n = ++requests
-  if (input.includes('interrupt-this-turn')) {
-    return
-  }
-  const response = {
-    id: `resp_${n}`,
-    object: 'response',
-    status: 'in_progress',
-    output: [],
-    model: 'test-model'
-  }
-  let item = {
-    id: `msg_${n}`,
-    type: 'message',
-    role: 'assistant',
-    content: [{ type: 'output_text', text: `reply-${n}` }]
-  }
-  if (input.includes('ask-before-exec') && !input.includes('function_call_output')) {
-    const tools = body.tools.map((t) => t.name)
-    const name = tools.includes('exec_command') ? 'exec_command' : 'shell_command'
-    const args = name === 'exec_command' ? { cmd: 'node --version' } : { command: 'node --version' }
-    item = {
-      id: `fc_${n}`,
-      call_id: `call_${n}`,
-      type: 'function_call',
-      name,
-      arguments: JSON.stringify(args)
-    }
-  }
-  res.writeHead(200, { 'content-type': 'text/event-stream' })
-  const event = (type, obj) =>
-    res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...obj })}\n\n`)
-  event('response.created', { response })
-  event('response.output_item.added', {
-    item: item.type === 'message' ? { ...item, content: [] } : item,
-    output_index: 0
-  })
-  if (item.type === 'message') {
-    event('response.output_text.delta', {
-      delta: item.content[0].text,
-      item_id: item.id,
-      output_index: 0,
-      content_index: 0
-    })
-  }
-  event('response.output_item.done', { item, output_index: 0 })
-  event('response.completed', {
-    response: {
-      ...response,
-      status: 'completed',
-      output: [item],
-      usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 }
-    }
-  })
-  res.end()
-})
 let host
 let exit
 async function start() {
@@ -160,7 +88,7 @@ async function shutdown() {
 }
 
 try {
-  for (const name of ['modules', 'host.mjs', 'cli.mjs', 'runtime']) {
+  for (const name of ['modules', 'host.mjs', 'cli.mjs', 'runtime', 'ripgrep']) {
     if (name === 'runtime' && !existsSync(join(build, name))) {
       continue
     }
@@ -197,10 +125,15 @@ try {
   assert.notEqual(race.code, 0)
   const a = await local('open', workspace)
   assert.equal(await local('open', alias), a)
-  await local('open', second)
+  const project = (await local('snapshot')).projects[0].id
+  await local('open', second, project)
   const state = await local('snapshot')
   assert.equal(state.hostId, hostId)
   assert.equal(state.workspaces.length, 2)
+  assert.deepEqual(
+    state.workspaces.map((w) => w.projectId),
+    [project, project]
+  )
   const b = await local('new', state.workspaces[0].id)
   assert.notEqual(a, b)
   console.log('PASS  exclusive host, folder aliases, shared workspace, two sessions')
@@ -212,6 +145,14 @@ try {
   await local('approve', device.deviceId)
   assert.equal((await peer('snapshot')).hostId, hostId)
   await assert.rejects(peer('open', dir))
+  writeFileSync(join(workspace, 'example.md'), 'local content')
+  const searchFile = [
+    'files',
+    state.workspaces[0].id,
+    JSON.stringify({ kind: 'search', query: 'example' })
+  ]
+  assert.deepEqual((await local(...searchFile)).paths, ['example.md'])
+  await assert.rejects(peer(...searchFile), /本地/)
   const op = randomUUID()
   assert.equal(await peer('send', a, 'alpha-only', op), op)
   assert.equal(await local('send', a, 'alpha-only', op), op)
@@ -224,7 +165,7 @@ try {
       .join(''),
     'reply-1'
   )
-  assert.equal(requests, 1)
+  assert.equal(inputs.length, 1)
   await local('send', b, 'beta-only')
   await until(b, settled)
   assert(!inputs[1].includes('alpha-only'))
@@ -240,6 +181,16 @@ try {
   assert.equal(choices.filter((c) => c.status === 'fulfilled').length, 1)
   const history = await until(b, settled)
   assert.equal(history.events.filter((e) => e.type === 'decision').length, 1)
+  const sources = [a, b].map((id) => ({
+    id,
+    sequence: history.events.findLast((e) => e.sessionId === id).sequence
+  }))
+  const input = { workspaceId: state.workspaces[0].id, title: 'combined', mode: 'full', sources }
+  const mergeId = randomUUID()
+  assert.equal(await peer('merge', JSON.stringify(input), mergeId), mergeId)
+  await assert.rejects(
+    local('merge', JSON.stringify({ ...input, workspaceId: state.workspaces[1].id }))
+  )
   await local('revoke', device.deviceId)
   await assert.rejects(peer('snapshot'))
   console.log('PASS  real command approval, dual-client race, revocation')
@@ -254,6 +205,22 @@ try {
     (await local('snapshot', String(cursor))).events,
     latest.events.filter((e) => e.sequence > cursor)
   )
+  assert.equal(await local('merge', JSON.stringify(input), mergeId), mergeId)
+  await local('send', mergeId, 'continue-here')
+  const merged = await until(mergeId, settled)
+  assert.equal(merged.sessions.find((s) => s.id === mergeId).title, 'combined')
+  assert(inputs.at(-1).includes('alpha-only') && inputs.at(-1).includes('beta-only'))
+  assert(!inputs.at(-1).includes('resume-here'))
+  assert.equal(merged.events.filter((e) => e.type === 'decision').length, 1)
+  const chat = await local('chat')
+  await local('rename', 'session', chat, 'standalone')
+  await local('send', chat, 'hello-chat')
+  const chats = await until(chat, settled)
+  assert.equal(chats.sessions.find((s) => s.id === chat).title, 'standalone')
+  assert(!inputs.at(-1).includes('alpha-only') && !inputs.at(-1).includes(workspace))
+  assert(!toolsets.at(-1).some((name) => ['shell_command', 'exec_command', 'shell'].includes(name)))
+  await assert.rejects(local('files', chat, JSON.stringify({ kind: 'list' })))
+  console.log('PASS  grouped folders, local file boundary, frozen merge and isolated Chat')
   const running = await local('send', b, 'interrupt-this-turn')
   await until(b, () => inputs.at(-1).includes('interrupt-this-turn'))
   await assert.rejects(local('shutdown'))

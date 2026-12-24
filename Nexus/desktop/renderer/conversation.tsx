@@ -1,88 +1,34 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react'
 import {
   ArrowUp,
-  Check,
-  CircleAlert,
-  Command,
+  Combine,
+  MessageSquare,
   Layers,
   LoaderCircle,
   ShieldCheck,
-  Square,
-  Terminal
+  Square
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import type { Snapshot, Session } from '../../protocol'
 import { busy, explain } from './session-state'
+import { Timeline } from './timeline'
 
 const api = window.nexus
-
-function Timeline({ events }: { events: Snapshot['events'] }) {
-  const rows: Snapshot['events'] = []
-  for (const event of events) {
-    const last = rows.at(-1)
-    if (event.type === 'delta' && last?.type === 'delta' && last.runId === event.runId) {
-      last.text += event.text
-    } else {
-      rows.push({ ...event })
-    }
-  }
-  return rows.map(({ type, text, sequence }) => {
-    if (type === 'user') {
-      return (
-        <div
-          key={sequence}
-          className="ml-auto mt-7 mb-5 w-fit max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 whitespace-pre-wrap text-foreground select-text"
-        >
-          {text}
-        </div>
-      )
-    }
-    if (type === 'delta') {
-      return (
-        <p key={sequence} className="my-3 leading-6 whitespace-pre-wrap select-text">
-          {text}
-        </p>
-      )
-    }
-    const Icon =
-      type === 'tool'
-        ? Terminal
-        : type === 'done'
-          ? Check
-          : type === 'error'
-            ? CircleAlert
-            : type === 'notice'
-              ? Command
-              : ShieldCheck
-    return (
-      <div
-        key={sequence}
-        className={`my-2 flex items-start gap-2 text-xs leading-5 ${type === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}
-      >
-        <Icon className="mt-1 size-3 shrink-0" />
-        {type === 'tool' || type === 'approval' ? (
-          <details className="min-w-0">
-            <summary className="truncate hover:text-foreground">{text.split('\n')[0]}</summary>
-            <pre className="mt-2 whitespace-pre-wrap break-all select-text">{text}</pre>
-          </details>
-        ) : (
-          <span>{text}</span>
-        )}
-      </div>
-    )
-  })
-}
 
 export function Conversation({
   snapshot,
   session,
   online,
+  jump,
+  choose,
   refresh
 }: {
   snapshot: Snapshot
   session: Session
   online: boolean
+  jump?: { id: string; sequence: number }
+  choose: (id: string, sequence?: number) => void
   refresh: () => void
 }) {
   const key = `draft.${snapshot.hostId}.${session.id}`
@@ -91,7 +37,34 @@ export function Conversation({
   const [error, setError] = useState('')
   const scroll = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
-  const events = snapshot.events.filter((e) => e.sessionId === session.id)
+  const events = useMemo(
+    () => snapshot.events.filter((e) => e.sessionId === session.id),
+    [session.id, snapshot.events]
+  )
+  const workspace = snapshot.workspaces.find((w) => w.id === session.workspaceId)
+  const chat = workspace?.kind === 'chat'
+  const position = `scroll.${snapshot.hostId}.${session.id}`
+  useLayoutEffect(() => {
+    const el = scroll.current
+    const saved = localStorage.getItem(position)
+    if (!el || saved === null || snapshot.hasMore) {
+      return
+    }
+    el.scrollTop = Number(saved)
+    follow.current = false
+  }, [position, snapshot.hasMore])
+  useLayoutEffect(() => {
+    if (!jump) {
+      return
+    }
+    const node = scroll.current?.querySelector<HTMLElement>(`[data-sequence="${jump.sequence}"]`)
+    if (node) {
+      follow.current = false
+      node.scrollIntoView({ block: 'center' })
+      node.classList.add('located')
+      return () => node.classList.remove('located')
+    }
+  }, [jump])
   const active = busy(session)
   function change(text: string) {
     setDraft(text)
@@ -139,9 +112,36 @@ export function Conversation({
         onScroll={(e) => {
           const el = e.currentTarget
           follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64
+          if (snapshot.hasMore) {
+            return
+          }
+          if (follow.current) {
+            localStorage.removeItem(position)
+          } else {
+            localStorage.setItem(position, String(el.scrollTop))
+          }
         }}
       >
         <div className="mx-auto flex min-h-full max-w-3xl flex-col px-7 pb-6 text-sm wrap-anywhere">
+          {session.sources.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+              <Combine className="mr-1 size-3.5" />
+              {session.sources.some((s) => s.summary) ? '合并摘要' : '合并来源'}
+              {session.sources.map((source) => (
+                <Button
+                  key={source.id}
+                  variant="secondary"
+                  size="sm"
+                  className="h-6 max-w-44 rounded-md px-2 text-xs font-normal"
+                  title={`${source.title} · 截至 #${source.sequence}`}
+                  onClick={() => choose(source.id, source.sequence)}
+                >
+                  <span className="truncate">{source.title}</span>
+                  <span className="text-2xs text-muted-foreground">#{source.sequence}</span>
+                </Button>
+              ))}
+            </div>
+          )}
           {events.length ? (
             <div>
               <Timeline events={events} />
@@ -149,13 +149,17 @@ export function Conversation({
           ) : (
             <div className="m-auto flex flex-col items-center gap-2 text-center">
               <div className="mb-1 rounded-2xl bg-muted p-3">
-                <Layers className="size-6" />
+                {chat ? <MessageSquare className="size-6" /> : <Layers className="size-6" />}
               </div>
               <h2 className="text-lg font-semibold tracking-tight">
-                {snapshot.workspaces.find((w) => w.id === session.workspaceId)?.name}
+                {chat || session.sources.length ? session.title : workspace?.name}
               </h2>
               <span className="text-xs text-muted-foreground">
-                新会话会共享工作目录，保留独立上下文。
+                {chat
+                  ? '独立聊天，不关联项目。'
+                  : session.sources.length
+                    ? '发送后带入所选历史，原会话保持独立。'
+                    : '新会话会共享工作目录，保留独立上下文。'}
               </span>
             </div>
           )}
@@ -214,7 +218,7 @@ export function Conversation({
           />
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <ShieldCheck className="ml-1 size-3.5" />
-            <span>只读 · 按需审批</span>
+            <span>{chat ? '独立聊天' : '只读 · 按需审批'}</span>
             {active && (
               <span className="flex items-center gap-1">
                 <LoaderCircle className="size-3 animate-spin" />

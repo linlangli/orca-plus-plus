@@ -1,7 +1,7 @@
 # Nexus 个人版 Agent 产品需求文档
 
 **版本 v0.1 · 2026-12-24 · 开发基线草案**  
-依据 [Nexus 的 128 个 Meldiko 画板](../meldiko/project.json)、已确认的产品方向和 Orca 分支 `linlangli/orca` 的 `395953870f`。本文描述目标行为。画板使用模拟数据，当前可运行范围和验证步骤见 [M0 开发说明](README.md)。
+依据 [Nexus 的 128 个 Meldiko 画板](../meldiko/project.json)、已确认的产品方向和 Orca 分支 `linlangli/orca` 的 `395953870f`。本文描述目标行为。画板使用模拟数据，当前可运行范围和验证步骤见 [工作台开发说明](README.md)。
 
 [功能范围](#scope) · [工作台与工作空间](#workspace) · [任务与变更](#tasks) · [账户与用量](#accounts) · [Bot 与记忆](#bots) · [跨设备](#devices) · [集成与工具](#tools) · [交付验收](#delivery) · [技术栈与架构](ARCHITECTURE.md) · [Orca 复用清单](ORCA-REUSE.md) · [画板索引](DESIGN-INDEX.md)
 

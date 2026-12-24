@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { z } from 'zod'
-import { commands, type Command } from '../protocol'
+import { commands, entity, type Command } from '../protocol'
+import { fileQuery } from '../protocol/files'
+import { mergeInput } from '../protocol/merge'
 import { pairRemote, remoteIdentity } from '../remote/client'
 import { local } from './local'
 import { peerFile, connectPeer } from './peers'
@@ -13,13 +15,25 @@ function parse(): Command {
   switch (action) {
     case 'open':
       if (args[0]) {
-        return { method: 'open', path: resolve(args[0]) }
+        return { method: 'open', path: resolve(args[0]), projectId: args[1] }
       }
       break
     case 'snapshot':
       return { method: 'snapshot', after: Number(args[0] || 0) }
     case 'new':
       return { method: 'new', workspaceId: args[0], operationId: args[1] ?? randomUUID() }
+    case 'chat':
+      return { method: 'chat', operationId: args[0] ?? randomUUID() }
+    case 'merge':
+      return {
+        method: 'merge',
+        input: mergeInput.parse(JSON.parse(args[0])),
+        operationId: args[1] ?? randomUUID()
+      }
+    case 'rename':
+      return { method: 'rename', entity: entity.parse(args[0]), id: args[1], title: args[2] }
+    case 'files':
+      return { method: 'files', workspaceId: args[0], query: fileQuery.parse(JSON.parse(args[1])) }
     case 'send':
       return {
         method: 'send',
@@ -43,7 +57,7 @@ function parse(): Command {
       return { method: action }
   }
   throw new Error(
-    '用法见 Nexus/README.md。支持 open / snapshot / new / send / stop / decide / offer / pair / devices / approve / revoke / shutdown'
+    '用法见 Nexus/README.md。支持 open / chat / snapshot / new / rename / merge / files / send / stop / decide / offer / pair / devices / approve / revoke / shutdown'
   )
 }
 

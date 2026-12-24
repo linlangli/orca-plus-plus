@@ -17,6 +17,7 @@ import { remoteCommands, request, version } from '../../protocol'
 import { acquireOrcadInstanceLock, UnixSocketTransport } from '../adapters/orca/runtime'
 import { Journal } from '../storage/journal'
 import { Runs, folder } from '../domains/runs'
+import { inspectFiles } from '../domains/files'
 import type { startRemote } from '../../remote'
 
 function privateDirectory(path: string) {
@@ -29,11 +30,13 @@ async function serve() {
   process.umask(0o077)
   privateDirectory(root)
   const lock = acquireOrcadInstanceLock(root, {
-    version: () => 'nexus-m0',
+    version: () => 'nexus-m1',
     onExclusivityLost: () => process.exit(1)
   })
   const home = join(root, 'codex')
   privateDirectory(home)
+  const chats = join(root, 'chats')
+  privateDirectory(chats)
   const dbFile = join(root, 'nexus.sqlite')
   if (existsSync(dbFile) && !lstatSync(dbFile).isFile()) {
     throw new Error('无效数据库路径')
@@ -92,9 +95,26 @@ async function serve() {
     }
     switch (c.method) {
       case 'snapshot':
-        return journal.snapshot(c.after)
+        return journal.snapshot(c.after, c.known)
       case 'new':
         return journal.create(c.workspaceId, c.operationId)
+      case 'chat': {
+        const dir = join(chats, c.operationId)
+        privateDirectory(dir)
+        return journal.chat(c.operationId, folder(dir))
+      }
+      case 'merge':
+        return journal.merge(c.input, c.operationId)
+      case 'rename':
+        journal.rename(c.entity, c.id, c.title)
+        return null
+      case 'files': {
+        const path = journal.fileRoot(c.workspaceId)
+        if (folder(path) !== path) {
+          throw new Error('工作目录已改变，请核对后重新打开')
+        }
+        return inspectFiles(path, c.query)
+      }
       case 'send':
         return runs.send(c.sessionId, c.operationId, c.prompt)
       case 'stop':
@@ -104,7 +124,7 @@ async function serve() {
         runs.decide(c.approvalId, c.allow)
         return null
       case 'open':
-        return journal.open(folder(c.path))
+        return journal.open(folder(c.path), c.projectId)
       case 'offer':
         return networking().offer()
       case 'devices':

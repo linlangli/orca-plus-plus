@@ -16,7 +16,11 @@
   },
   "dependencies": {
     "@orca/process-host": "workspace:*",
+    "@vscode/ripgrep-universal": "1.18.0",
+    "cmdk": "^1.1.1",
+    "diff": "8.0.4",
     "lucide-react": "^0.577.0",
+    "radix-ui": "^1.6.7",
     "react": "~19.2.9",
     "react-dom": "~19.2.9",
     "tweetnacl": "^1.0.3",

@@ -7,7 +7,9 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { spawnProcess } from '@orca/process-host'
 import { connectPeer, peers } from '../../client/peers'
 import { home, local, localEndpoint } from '../../client/local'
-import { snapshotSchema, type Command, type Snapshot } from '../../protocol'
+import { entity, snapshotSchema, type Command } from '../../protocol'
+import { fileQuery, fileResult } from '../../protocol/files'
+import { mergeInput } from '../../protocol/merge'
 
 const hidden = process.env.ORCA_BACKGROUND_LAUNCH === '1'
 if (hidden && process.platform === 'darwin') {
@@ -88,7 +90,6 @@ async function open() {
   )
   type Connection = Awaited<ReturnType<typeof connectHost>>
   const connections = new Map<string, Promise<Connection>>()
-  const histories = new Map<string, Snapshot['events']>()
   function connection(name: unknown) {
     if (typeof name !== 'string') {
       throw new Error('请先选择设备')
@@ -110,7 +111,6 @@ async function open() {
     } catch (error) {
       if (command.method === 'snapshot' && typeof name === 'string') {
         connections.delete(name)
-        histories.delete(client.hostId)
       }
       throw error
     }
@@ -128,29 +128,64 @@ async function open() {
     })
   }
   handle('hosts', async () => peers())
-  handle('snapshot', async (name) => {
+  handle('snapshot', async (name, after, expected, known) => {
     const { hostId } = await connection(name)
-    const events = histories.get(hostId) ?? []
-    const snapshot = snapshotSchema.parse(
-      await request(name, { method: 'snapshot', after: events.at(-1)?.sequence ?? 0 })
-    )
+    const result = await request(name, {
+      method: 'snapshot',
+      known: expected === hostId && typeof known === 'string' ? known : undefined,
+      after: expected === hostId && typeof after === 'number' ? after : 0
+    })
+    if (result === null && known) {
+      return null
+    }
+    const parsed = snapshotSchema.safeParse(result)
+    if (!parsed.success) {
+      throw new Error('主机数据不兼容，请确认两端版本一致并重启 Nexus 执行主机')
+    }
+    const snapshot = parsed.data
     if (snapshot.hostId !== hostId) {
       throw new Error('主机标识不匹配')
     }
-    const current = histories.get(hostId) ?? []
-    const cursor = current.at(-1)?.sequence ?? 0
-    current.push(...snapshot.events.filter((event) => event.sequence > cursor))
-    histories.set(hostId, current)
-    return { ...snapshot, events: current }
+    return snapshot
   })
-  handle('folder', async (name) => {
+  handle('folder', async (name, projectId) => {
     if (name !== '') {
       throw new Error('请在执行主机上添加目录')
     }
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
       properties: ['openDirectory']
     })
-    return canceled ? null : request(name, { method: 'open', path: filePaths[0] })
+    return canceled
+      ? null
+      : request(name, {
+          method: 'open',
+          path: filePaths[0],
+          projectId: typeof projectId === 'string' ? projectId : undefined
+        })
+  })
+  handle('chat', async (name) => request(name, { method: 'chat', operationId: randomUUID() }))
+  handle('merge', async (name, input) =>
+    request(name, { method: 'merge', input: mergeInput.parse(input), operationId: randomUUID() })
+  )
+  handle('rename', async (name, kind, id, title) =>
+    request(name, {
+      method: 'rename',
+      entity: entity.parse(kind),
+      id: String(id),
+      title: String(title)
+    })
+  )
+  handle('files', async (name, id, query) => {
+    if (name !== '') {
+      throw new Error('文件预览仅限本机')
+    }
+    return fileResult.parse(
+      await request(name, {
+        method: 'files',
+        workspaceId: String(id),
+        query: fileQuery.parse(query)
+      })
+    )
   })
   handle('new', async (name, id) =>
     request(name, { method: 'new', workspaceId: String(id), operationId: randomUUID() })

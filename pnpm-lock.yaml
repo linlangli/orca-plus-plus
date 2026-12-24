@@ -766,9 +766,21 @@ importers:
       '@orca/process-host':
         specifier: workspace:*
         version: link:../src/packages/process-host
+      '@vscode/ripgrep-universal':
+        specifier: 1.18.0
+        version: 1.18.0
+      cmdk:
+        specifier: ^1.1.1
+        version: 1.1.1(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.9(@types/react@19.2.18)(react@19.2.9))(react@19.2.9)
+      diff:
+        specifier: 8.0.4
+        version: 8.0.4
       lucide-react:
         specifier: ^0.577.0
         version: 0.577.0(@types/react@19.2.18)(react@19.2.9)
+      radix-ui:
+        specifier: ^1.6.7
+        version: 1.6.7(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.9(@types/react@19.2.18)(react@19.2.9))(react@19.2.9)
       react:
         specifier: ~19.2.9
         version: 19.2.9

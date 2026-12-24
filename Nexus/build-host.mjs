@@ -1,8 +1,11 @@
 import { build } from 'esbuild'
 import { join } from 'node:path'
-import { mkdirSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, rmSync } from 'node:fs'
+import { binPathFor } from '@vscode/ripgrep-universal'
 
 const out = join(import.meta.dirname, 'out')
+const rg = binPathFor({ os: process.platform, arch: process.arch })
+cpSync(rg, join(out, 'ripgrep', process.platform === 'win32' ? 'rg.exe' : 'rg'))
 rmSync(join(out, 'modules'), { recursive: true, force: true })
 await build({
   absWorkingDir: import.meta.dirname,

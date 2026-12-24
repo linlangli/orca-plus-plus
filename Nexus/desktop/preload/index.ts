@@ -7,8 +7,13 @@ const bridge: NexusBridge = {
   selectHost: (name) => {
     alias = name
   },
-  snapshot: () => ipcRenderer.invoke('nexus:snapshot', alias),
-  chooseFolder: () => ipcRenderer.invoke('nexus:folder', alias),
+  snapshot: (after, hostId, known) =>
+    ipcRenderer.invoke('nexus:snapshot', alias, after, hostId, known),
+  chooseFolder: (projectId) => ipcRenderer.invoke('nexus:folder', alias, projectId),
+  newChat: () => ipcRenderer.invoke('nexus:chat', alias),
+  merge: (input) => ipcRenderer.invoke('nexus:merge', alias, input),
+  rename: (entity, id, title) => ipcRenderer.invoke('nexus:rename', alias, entity, id, title),
+  files: (workspaceId, query) => ipcRenderer.invoke('nexus:files', alias, workspaceId, query),
   newSession: (workspaceId) => ipcRenderer.invoke('nexus:new', alias, workspaceId),
   send: (sessionId, prompt) => ipcRenderer.invoke('nexus:send', alias, sessionId, prompt),
   stop: (runId) => ipcRenderer.invoke('nexus:stop', alias, runId),

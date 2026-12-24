@@ -51,7 +51,7 @@ export class Runs {
   private async execute(
     runId: string,
     run: ActiveRun,
-    target: { cwd: string; threadId?: string },
+    target: NonNullable<ReturnType<Journal['begin']>>,
     prompt: string
   ) {
     const { sessionId, controller } = run
@@ -63,7 +63,7 @@ export class Runs {
       await runCodex({
         ...target,
         home: this.home,
-        prompt,
+        prompt: (target.context ?? '') + prompt,
         signal,
         onThread: (id) => this.journal.thread(sessionId, runId, id),
         onEvent: (type, text) => {

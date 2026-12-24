@@ -2,6 +2,8 @@
 @source "./";
 @source "../../../src/renderer/src/components/ui/button.tsx";
 @source "../../../src/renderer/src/components/ui/textarea.tsx";
+@source "../../../src/renderer/src/components/ui/menu-surface.ts";
+@source "../../../src/renderer/src/components/ui/command-list-variants.ts";
 @custom-variant dark (&:where(.dark, .dark *));
 @font-face {
   font-family: Geist;
@@ -21,9 +23,11 @@ summary,
 select {
   cursor: pointer;
 }
-:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 * {
   scrollbar-width: thin;
@@ -35,6 +39,15 @@ select option {
 }
 .composer:focus-within {
   border-color: color-mix(in srgb, var(--foreground) 25%, var(--border));
+}
+.located {
+  animation: locate 2s ease-out;
+}
+@keyframes locate {
+  0%,
+  30% {
+    background-color: color-mix(in srgb, var(--ring) 20%, transparent);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {

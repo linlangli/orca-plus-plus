@@ -1,245 +1,154 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ChevronDown,
   CircleAlert,
-  Command,
   FolderOpen,
   FolderPlus,
-  Layers,
-  LoaderCircle,
-  Monitor,
+  MessageSquare,
   PanelLeft,
-  Plus,
-  ShieldCheck
+  PanelRight
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Conversation } from './conversation'
-import { busy, explain } from './session-state'
-import type { Snapshot } from '../../protocol'
+import { explain } from './session-state'
+import { Sidebar } from './sidebar'
+import { Inspector, useInspector } from './inspector'
+import { SessionTabs } from './session-tabs'
+import { useHost, useSessions } from './host-state'
+import { IconButton, RenameDialog, type RenameTarget } from './workbench-controls'
+import type { Session } from '../../protocol'
 import './workbench.css'
 
 const api = window.nexus
+const MergeDialog = lazy(async () => ({ default: (await import('./merge-dialog')).MergeDialog }))
+const QuickSearch = lazy(async () => ({ default: (await import('./quick-search')).QuickSearch }))
+const narrow = matchMedia('(width < 1000px)')
 const theme = matchMedia('(prefers-color-scheme: dark)')
 function appearance() {
   document.documentElement.classList.toggle('dark', theme.matches)
 }
 appearance()
 theme.addEventListener('change', appearance)
-function IconButton({
-  label,
-  onClick,
-  children
-}: {
-  label: string
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      className="shrink-0 text-muted-foreground"
-      onClick={onClick}
-      title={label}
-      aria-label={label}
-    >
-      {children}
-    </Button>
-  )
-}
 
 function Workbench({ alias, switchTo }: { alias: string; switchTo: (name: string) => void }) {
-  const [hosts, setHosts] = useState<string[]>([])
-  const [snapshot, setSnapshot] = useState<Snapshot>()
-  const [chosen, setChosen] = useState('')
-  const [failure, setFailure] = useState('')
+  const { snapshot, hosts, failure, refresh, reloadHosts } = useHost(alias)
+  const { choose, session, jump, openWorkspace, empty, closeLast } = useSessions(snapshot)
   const [error, setError] = useState('')
   const [show, setShow] = useState(true)
-  const [sync, setSync] = useState(0)
-  const refresh = () => setSync((n) => n + 1)
+  const [small, setSmall] = useState(narrow.matches)
   useEffect(() => {
-    let live = true
-    let timer: number
-    void api
-      .hosts()
-      .then((names) => {
-        if (live) {
-          setHosts(names)
-        }
-      })
-      .catch(() => {})
-    async function poll() {
-      let next = 1200
-      try {
-        const data = await api.snapshot()
-        if (!live) {
-          return
-        }
-        setSnapshot(data)
-        setFailure('')
-        next = data.sessions.some(busy) ? 300 : 1000
-      } catch (reason) {
-        if (live) {
-          if (alias) {
-            setSnapshot(undefined)
-          }
-          setFailure(explain(reason))
-        }
-      }
-      if (live) {
-        timer = window.setTimeout(() => void poll(), next)
-      }
-    }
-    void poll()
-    return () => {
-      live = false
-      clearTimeout(timer)
-    }
-  }, [sync, alias])
+    const update = () => setSmall(narrow.matches)
+    narrow.addEventListener('change', update)
+    return () => narrow.removeEventListener('change', update)
+  }, [])
+  const [search, setSearch] = useState(false)
+  const [merge, setMerge] = useState<Session>()
+  const [edit, rename] = useState<RenameTarget>()
+  const workspace = snapshot?.workspaces.find((w) => w.id === session?.workspaceId)
+  const folder = workspace?.kind === 'folder'
+  const online = !!snapshot && !failure
+  const inspector = useInspector(snapshot?.hostId, workspace?.id)
+  const right = folder && !alias && inspector.panel.open
+  const compact = right && !inspector.panel.full
 
-  const sessions = snapshot?.sessions ?? []
-  const selectedKey = `selected.${snapshot?.hostId}`
-  const selectedId = chosen || localStorage.getItem(selectedKey)
-  const session = sessions.find((s) => s.id === selectedId) ?? sessions[0]
-  function choose(id: string) {
-    setChosen(id)
-    if (snapshot) {
-      localStorage.setItem(selectedKey, id)
-      const workspace = sessions.find((s) => s.id === id)?.workspaceId
-      if (workspace) {
-        localStorage.setItem(`${selectedKey}.${workspace}`, id)
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        e.isComposing ||
+        e.altKey ||
+        e.shiftKey ||
+        e.key.toLowerCase() !== 'k' ||
+        e.defaultPrevented
+      ) {
+        return
+      }
+      if (
+        (navigator.platform.startsWith('Mac') ? e.metaKey : e.ctrlKey) &&
+        !document.querySelector('[role="dialog"],dialog[open]')
+      ) {
+        e.preventDefault()
+        setSearch(true)
       }
     }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [])
+
+  function created(id: string) {
     setError('')
+    choose(id)
+    refresh()
   }
-  async function add(workspace?: string) {
+  async function add(request: Promise<string | null>) {
     try {
-      const id = workspace ? await api.newSession(workspace) : await api.chooseFolder()
+      const id = await request
       if (id) {
-        choose(id)
-        refresh()
+        created(id)
       }
     } catch (reason) {
       setError(explain(reason))
     }
   }
-  const tabs = sessions.filter((s) => s.workspaceId === session?.workspaceId)
-  const online = !!snapshot && !failure
-  const hostName = alias || snapshot?.hostName || '本机'
-  const otherHosts = [...new Set([...hosts, ...(alias ? [alias] : [])])]
+  const addChat = () => void add(api.newChat())
+  const addProject = (projectId?: string) => void add(api.chooseFolder(projectId))
+  const addSession = (id: string) => void add(api.newSession(id))
+  const sidebar = show && !(compact && small)
+
   return (
-    <main className="flex h-dvh select-none text-sm">
-      {show && (
-        <aside className="flex w-64 shrink-0 flex-col bg-sidebar px-3 py-3 text-sidebar-foreground">
-          <label className="relative flex h-10 items-center gap-2 rounded-lg px-2 font-medium hover:bg-accent focus-within:ring-2 focus-within:ring-ring">
-            <Monitor className="size-4 shrink-0" />
-            <span className="truncate">{hostName}</span>
-            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-2xs font-normal text-muted-foreground">
-              <span
-                className={`size-1.5 rounded-full ${online ? 'bg-status-success' : 'bg-muted-foreground'}`}
-              />
-              {online ? (alias ? '远程' : '本机') : failure ? '离线' : '连接中'}
-            </span>
-            <ChevronDown className="size-3.5 text-muted-foreground" />
-            <select
-              className="absolute inset-0 w-full opacity-0"
-              value={alias}
-              onFocus={() =>
-                void api
-                  .hosts()
-                  .then(setHosts)
-                  .catch((reason) => setError(explain(reason)))
-              }
-              onChange={(e) => switchTo(e.target.value)}
-              aria-label="切换主机"
-            >
-              <option value="">本机</option>
-              {otherHosts.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="mt-5 mb-1 flex items-center justify-between pl-2 text-xs font-medium text-muted-foreground">
-            工作树
-            {!alias && (
-              <IconButton label="打开目录" onClick={() => void add()}>
-                <FolderPlus />
-              </IconButton>
-            )}
-          </div>
-          <nav className="min-h-0 flex-1 overflow-auto">
-            {snapshot?.workspaces.map((w) => {
-              const items = sessions.filter((s) => s.workspaceId === w.id)
-              const selected = w.id === session?.workspaceId
-              return (
-                <Button
-                  key={w.id}
-                  variant="ghost"
-                  title={w.path}
-                  data-current={selected}
-                  className="h-9 w-full justify-start gap-2 rounded-lg px-2 text-settings-detail font-normal data-[current=true]:bg-foreground/7"
-                  onClick={() => {
-                    const saved = localStorage.getItem(`${selectedKey}.${w.id}`)
-                    choose(
-                      items.find((s) => s.status === 'approval')?.id ??
-                        items.find((s) => s.id === saved)?.id ??
-                        items[0].id
-                    )
-                  }}
-                >
-                  <Layers className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="truncate">{w.name}</span>
-                  <span className="ml-auto flex items-center gap-1 text-2xs text-muted-foreground">
-                    {items.some((s) => s.status === 'approval') ? (
-                      <ShieldCheck className="size-3.5" />
-                    ) : items.some(busy) ? (
-                      <LoaderCircle className="size-3 animate-spin" />
-                    ) : null}
-                    {items.length}
-                  </span>
-                </Button>
-              )
-            })}
-          </nav>
-          <div className="flex items-center gap-2 px-2 py-1 text-xs font-semibold">
-            <span className="grid size-6 place-items-center rounded-lg bg-foreground text-background">
-              <Command className="size-3.5" />
-            </span>
-            Nexus
-          </div>
-        </aside>
+    <main className="relative flex h-dvh select-none text-sm">
+      {sidebar && (
+        <Sidebar
+          {...{
+            snapshot,
+            session,
+            alias,
+            hosts,
+            reloadHosts,
+            switchTo,
+            failure,
+            choose,
+            openWorkspace,
+            addProject,
+            addChat,
+            addSession,
+            rename
+          }}
+          onSearch={() => setSearch(true)}
+        />
       )}
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-1 px-3">
-          <IconButton label={show ? '收起侧栏' : '展开侧栏'} onClick={() => setShow((v) => !v)}>
+          <IconButton
+            label={sidebar ? '收起侧栏' : '展开侧栏'}
+            onClick={() => {
+              if (!sidebar && compact && small) {
+                inspector.update({ open: false })
+              }
+              setShow(!sidebar)
+            }}
+          >
             <PanelLeft />
           </IconButton>
-          <div className="flex min-w-0 gap-1 overflow-x-auto">
-            {tabs.map((tab) => (
-              <Button
-                variant="ghost"
-                key={tab.id}
-                data-current={tab.id === session?.id}
-                title={tab.title}
-                onClick={() => choose(tab.id)}
-                className="h-8 min-w-20 shrink-0 rounded-lg px-3 text-settings-detail font-normal text-muted-foreground data-[current=true]:bg-muted data-[current=true]:font-medium data-[current=true]:text-foreground"
-              >
-                {tab.status === 'approval' ? (
-                  <ShieldCheck />
-                ) : busy(tab) ? (
-                  <LoaderCircle className="size-3 animate-spin" />
-                ) : null}
-                <span className="max-w-44 truncate">{tab.title}</span>
-              </Button>
+          {session &&
+            snapshot &&
+            (folder ? (
+              <SessionTabs
+                key={session.workspaceId}
+                {...{ snapshot, online, choose, merge: setMerge, rename, empty, closeLast }}
+                current={session}
+                add={() => addSession(session.workspaceId)}
+              />
+            ) : (
+              <h1 className="mr-8 flex-1 truncate text-center text-settings-detail font-medium">
+                {session.title}
+              </h1>
             ))}
-          </div>
-          {session && online && (
-            <IconButton label="新建会话" onClick={() => void add(session.workspaceId)}>
-              <Plus />
-            </IconButton>
+          {folder && !alias && !right && (
+            <div className="ml-auto">
+              <IconButton label="展开右栏" onClick={() => inspector.update({ open: true })}>
+                <PanelRight />
+              </IconButton>
+            </div>
           )}
         </header>
         {(failure || error) && (
@@ -258,17 +167,26 @@ function Workbench({ alias, switchTo }: { alias: string; switchTo: (name: string
                 refresh()
               }}
             >
-              重试
+              {failure ? '重试' : '关闭'}
             </Button>
           </div>
         )}
-        {session && snapshot ? (
+        {session && folder && empty ? (
+          <div className="m-auto flex flex-col items-center gap-2 pb-12">
+            <h2 className="text-sm font-medium">{workspace.name}</h2>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="max-w-60"
+              onClick={() => choose(session.id)}
+            >
+              <span className="truncate">重新打开 · {session.title}</span>
+            </Button>
+          </div>
+        ) : session && snapshot ? (
           <Conversation
             key={session.id}
-            snapshot={snapshot}
-            session={session}
-            online={online}
-            refresh={refresh}
+            {...{ snapshot, session, online, refresh, jump, choose }}
           />
         ) : (
           <div className="m-auto flex flex-col items-center gap-3 pb-16 text-center">
@@ -276,36 +194,76 @@ function Workbench({ alias, switchTo }: { alias: string; switchTo: (name: string
               <FolderOpen className="size-6" />
             </div>
             <h1 className="text-lg font-semibold tracking-tight">
-              {online ? '从一个目录开始' : failure ? '主机不可用' : '正在连接主机'}
+              {online ? '开始新的工作' : failure ? '主机不可用' : '正在连接主机'}
             </h1>
             {online && (
-              <p className="text-settings-detail text-muted-foreground">
-                {alias
-                  ? '请先在执行主机上打开工作目录。'
-                  : '已有项目或普通文件夹都可以，无需 Git。'}
-              </p>
-            )}
-            {online && !alias && (
-              <Button size="sm" onClick={() => void add()} className="mt-2 rounded-lg px-4">
-                <FolderPlus />
-                选择工作目录
-              </Button>
+              <div className="mt-2 flex items-center gap-2">
+                {!alias && (
+                  <Button size="sm" onClick={() => addProject()}>
+                    <FolderPlus />
+                    选择工作目录
+                  </Button>
+                )}
+                <Button size="sm" variant="secondary" onClick={addChat}>
+                  <MessageSquare />
+                  新建聊天
+                </Button>
+              </div>
             )}
           </div>
         )}
       </section>
+      {right && <Inspector key={workspace.id} workspaceId={workspace.id} inspector={inspector} />}
+      <Suspense fallback={null}>
+        {snapshot && search && (
+          <QuickSearch
+            snapshot={snapshot}
+            current={session}
+            local={!alias}
+            onClose={() => setSearch(false)}
+            onSession={(id, sequence) => {
+              if (inspector.panel.full) {
+                inspector.update({ full: false })
+              }
+              choose(id, sequence)
+            }}
+            onFile={(id, target) => {
+              if (!alias && workspace?.id === id) {
+                inspector.open('files', target)
+              }
+            }}
+          />
+        )}
+        {snapshot && merge && (
+          <MergeDialog
+            snapshot={snapshot}
+            current={merge}
+            onClose={() => setMerge(undefined)}
+            onMerged={(id) => {
+              setMerge(undefined)
+              created(id)
+            }}
+          />
+        )}
+      </Suspense>
+      {snapshot && edit && (
+        <RenameDialog target={edit} onClose={() => rename(undefined)} refresh={refresh} />
+      )}
     </main>
   )
 }
 
+const initial = localStorage.getItem('activeHost') ?? ''
+api.selectHost(initial)
 function App() {
-  const [alias, setAlias] = useState('')
+  const [alias, setAlias] = useState(initial)
   return (
     <Workbench
       key={alias}
       alias={alias}
       switchTo={(name) => {
         api.selectHost(name)
+        localStorage.setItem('activeHost', name)
         setAlias(name)
       }}
     />

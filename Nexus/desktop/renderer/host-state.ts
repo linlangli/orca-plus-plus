@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Snapshot } from '../../protocol'
+import { busy, explain } from './session-state'
+
+export function useHost(alias: string) {
+  const [hosts, setHosts] = useState<string[]>([])
+  const [snapshot, setSnapshot] = useState<Snapshot>()
+  const [failure, setFailure] = useState('')
+  const [sync, setSync] = useState(0)
+  const previous = useRef<Snapshot | undefined>(undefined)
+  useEffect(() => {
+    let live = true
+    let timer: number
+    async function poll() {
+      let next = 1500
+      try {
+        const last = previous.current
+        const data = await window.nexus.snapshot(
+          last?.events.at(-1)?.sequence,
+          last?.hostId,
+          last?.hasMore ? undefined : last?.revision
+        )
+        if (!live) {
+          return
+        }
+        if (data) {
+          const history = last?.hostId === data.hostId ? last.events : []
+          const combined = data.events.length ? history.concat(data.events) : history
+          previous.current = { ...data, events: combined }
+          setSnapshot(previous.current)
+        }
+        setFailure('')
+        const state = previous.current
+        next = state?.hasMore ? 0 : state?.sessions.some(busy) ? 300 : 1200
+      } catch (error) {
+        if (live) {
+          if (alias) {
+            previous.current = undefined
+            setSnapshot(undefined)
+          }
+          setFailure(explain(error))
+        }
+      }
+      if (live) {
+        timer = window.setTimeout(() => void poll(), next)
+      }
+    }
+    void poll()
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [alias, sync])
+  const reloadHosts = () =>
+    void window.nexus
+      .hosts()
+      .then(setHosts)
+      .catch(() => setHosts([]))
+  useEffect(reloadHosts, [])
+  return { hosts, snapshot, failure, reloadHosts, refresh: () => setSync((n) => n + 1) }
+}
+
+export function useSessions(snapshot?: Snapshot) {
+  const [chosen, setChosen] = useState<{ id: string; closed: boolean }>()
+  const [jump, setJump] = useState<{ id: string; sequence: number }>()
+  const selectedKey = `selected.${snapshot?.hostId}`
+  const sessions = snapshot?.sessions ?? []
+  const selectedId = chosen?.id ?? localStorage.getItem(selectedKey)
+  const session = sessions.find((s) => s.id === selectedId) ?? sessions[0]
+  const empty =
+    !!session &&
+    session.id === selectedId &&
+    (chosen?.closed ?? localStorage.getItem(`${selectedKey}.closed`) === session.id)
+  function closeLast(id: string) {
+    setChosen({ id, closed: true })
+    setJump(undefined)
+  }
+  function choose(id: string, sequence?: number) {
+    setChosen({ id, closed: false })
+    setJump(sequence ? { id, sequence } : undefined)
+  }
+  const id = session?.id
+  const workspaceId = session?.workspaceId
+  useEffect(() => {
+    if (id && workspaceId) {
+      localStorage.setItem(selectedKey, id)
+      if (empty) {
+        localStorage.setItem(`${selectedKey}.closed`, id)
+      } else {
+        localStorage.removeItem(`${selectedKey}.closed`)
+      }
+      localStorage.setItem(`${selectedKey}.${workspaceId}`, id)
+    }
+  }, [id, workspaceId, selectedKey, empty])
+  function openWorkspace(workspaceId: string) {
+    const items = sessions.filter((s) => s.workspaceId === workspaceId)
+    const saved = localStorage.getItem(`${selectedKey}.${workspaceId}`)
+    const target =
+      items.find((s) => s.status === 'approval') ?? items.find((s) => s.id === saved) ?? items[0]
+    if (target) {
+      choose(target.id)
+    }
+  }
+  return {
+    session,
+    choose,
+    openWorkspace,
+    empty,
+    closeLast,
+    jump: jump?.id === session?.id ? jump : undefined
+  }
+}
