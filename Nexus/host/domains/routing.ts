@@ -1,3 +1,5 @@
+import { models, defaults } from './codex-defaults'
+import type { ProjectAction } from '../../protocol/project'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -10,48 +12,12 @@ import type { Snapshot } from '../../protocol'
 import {
   effortLabels,
   selection,
-  effort,
   type Selection,
   type RouteRequest,
   type RouteState
 } from '../../protocol/routing'
 import type { Journal } from '../storage/journal'
 
-const catalog = z.object({
-  models: z.array(
-    z.object({
-      slug: z.string(),
-      visibility: z.string().optional(),
-      supported_reasoning_levels: z.array(z.object({ effort: z.string() }))
-    })
-  )
-})
-function models(home: string) {
-  try {
-    const cache = catalog.parse(JSON.parse(readFileSync(join(home, 'models_cache.json'), 'utf8')))
-    return cache.models
-      .filter((m) => m.visibility !== 'hide' && /^[a-zA-Z0-9._-]{1,96}$/.test(m.slug))
-      .map((m) => ({
-        id: m.slug,
-        levels: m.supported_reasoning_levels.flatMap((l) => {
-          const level = effort.safeParse(l.effort)
-          return level.success ? [level.data] : []
-        })
-      }))
-  } catch {
-    return []
-  }
-}
-function defaults(home: string): Selection {
-  const file = join(home, 'config.toml')
-  if (!existsSync(file)) {
-    return { profile: 'default' }
-  }
-  const config = readFileSync(file, 'utf8').split(/^\s*\[/m, 1)[0]
-  const model = config.match(/^model\s*=\s*"([a-zA-Z0-9._-]+)"/m)?.[1]
-  const level = effort.safeParse(config.match(/^model_reasoning_effort\s*=\s*"(\w+)"/m)?.[1])
-  return { profile: 'default', model, effort: level.success ? level.data : undefined }
-}
 export class Routing {
   private catalogs = new Map<string, RouteState['profiles'][number]['models']>()
   async discover(id: string) {
@@ -104,9 +70,22 @@ export class Routing {
     }
     return { profile: choice.profile, model: choice.model, effort: choice.effort }
   }
-  initialize(journal: Journal, id: string) {
+  project(journal: Journal, id: string, action: ProjectAction) {
+    const result = journal.projects.manage(id, action)
+    if (result.sessionId && action.kind === 'invite') {
+      this.initialize(journal, result.sessionId, action.botId)
+    }
+    return result
+  }
+  initialize(journal: Journal, id: string, botId?: string) {
     if (!existsSync(this.file(id)) && journal.links.unused(id)) {
-      const pref = this.preferred()
+      const pref = botId
+        ? {
+            ...(existsSync(this.file(botId)) ? this.read(botId) : defaults(this.home)),
+            readOnly: true,
+            fullAccess: false
+          }
+        : this.preferred()
       if (pref) {
         this.write(this.file(id), pref)
       }

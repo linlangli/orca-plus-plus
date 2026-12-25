@@ -28,7 +28,12 @@ import {
 } from './profiles'
 export const impact = z.array(z.object({ title: z.string(), queued: z.number() }))
 import { libraryAction, appearance, type LibraryAction } from './library'
-import { projectAction, type ProjectSettings, type ProjectAction } from './project'
+import {
+  projectAction,
+  type MemoryEntry,
+  type ProjectSettings,
+  type ProjectAction
+} from './project'
 const local = [
   z.strictObject({ method: z.literal('organize'), id, action: libraryAction }),
   z.strictObject({ method: z.literal('project'), workspaceId: id, action: projectAction }),
@@ -261,7 +266,11 @@ export type NexusBridge = {
   project(
     id: string,
     action: ProjectAction
-  ): Promise<{ settings: ProjectSettings; sessionId?: string }>
+  ): Promise<{
+    history?: MemoryEntry[]
+    settings: ProjectSettings
+    sessionId?: string
+  }>
   bot(action: BotAction): Promise<{ id: string; settings?: BotSettings }>
   newChat(bot?: 'codex'): Promise<string>
   branchHistory(id: string): Promise<string>

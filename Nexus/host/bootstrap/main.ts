@@ -189,13 +189,8 @@ async function serve() {
       case 'rename':
         journal.rename(c.entity, c.id, c.title)
         return null
-      case 'project': {
-        const result = journal.projects.manage(c.workspaceId, c.action)
-        if (result.sessionId) {
-          routing.initialize(journal, result.sessionId)
-        }
-        return result
-      }
+      case 'project':
+        return routing.project(journal, c.workspaceId, c.action)
       case 'files':
         return inspectWorkspaceFiles(journal, c.workspaceId, c.query, device)
       case 'deliver':
