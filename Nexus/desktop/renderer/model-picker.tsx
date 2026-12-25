@@ -60,11 +60,22 @@ export function useRouting(session: Session, local: boolean) {
   const quotas = data?.accounts ?? {}
   const usage = profile ? quotas[sourceOf(profile)] : undefined
   const provider = route?.profiles.find((p) => p.id === profile)?.provider
-  async function save(choice: Selection) {
+  async function discover(profile: string) {
     setSaving(true)
     setError('')
     try {
-      setRoute(await window.nexus.routing(session.id, choice))
+      setRoute(await window.nexus.routing(session.id, undefined, { discover: profile }))
+    } catch (reason) {
+      setError(explain(reason))
+    } finally {
+      setSaving(false)
+    }
+  }
+  async function save(choice: Selection, setDefault = false) {
+    setSaving(true)
+    setError('')
+    try {
+      setRoute(await window.nexus.routing(session.id, choice, { setDefault }))
       return true
     } catch (reason) {
       setError(explain(reason))
@@ -74,9 +85,11 @@ export function useRouting(session: Session, local: boolean) {
     }
   }
   return {
+    discover,
     refresh: () => setReload((n) => n + 1),
     route,
     provider,
+    inactive: data?.profiles.find((p) => p.id === profile)?.disabled,
     usage,
     error,
     saving,
@@ -107,8 +120,10 @@ export function ModelPicker({
   const model = selected?.models.find((m) => m.id === choice.model)
   const label =
     route?.profiles.find((p) => p.id === current?.profile)?.name ??
-    (current ? '账户已删除' : undefined)
-  const fork = session.hasThread && choice.profile !== current?.profile
+    (current ? (routing.inactive ? '账户已停用' : '账户已删除') : undefined)
+  const fork =
+    (session.hasThread || !!route?.inherited || session.runId !== null) &&
+    choice.profile !== current?.profile
   const locked = busy(session) || !!session.queue.items.length
   return (
     <Popover
@@ -230,6 +245,34 @@ export function ModelPicker({
             ))}
           </div>
         )}
+        <Button
+          disabled={
+            saving ||
+            locked ||
+            !selected ||
+            quotas[sourceOf(choice.profile)]?.status === 'signedOut'
+          }
+          size="sm"
+          variant="ghost"
+          className="mt-1 w-full text-xs text-muted-foreground"
+          onClick={() => void save(choice, true)}
+        >
+          {route?.preferred?.profile === choice.profile &&
+          route.preferred.model === choice.model &&
+          route.preferred.effort === choice.effort
+            ? '✓ 新会话默认选择'
+            : '设为新会话默认账户与模型'}
+        </Button>
+        {selected?.provider === 'chatgpt' && (
+          <Button
+            size="xs"
+            variant="ghost-muted"
+            disabled={saving || locked}
+            onClick={() => void routing.discover(choice.profile)}
+          >
+            刷新可用模型
+          </Button>
+        )}
         {error && (
           <p role="alert" className="p-2 text-destructive">
             {error}
@@ -261,7 +304,7 @@ export function ModelPicker({
               }
             }}
           >
-            {fork ? '新建会话' : '应用'}
+            {fork ? '切换并继续' : '应用'}
           </Button>
         </div>
       </PopoverContent>

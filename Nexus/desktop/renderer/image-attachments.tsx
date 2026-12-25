@@ -34,9 +34,28 @@ async function prepare(file: File) {
     image.close()
   }
 }
-export function useImages(enabled: boolean) {
+export function useImages(
+  enabled: boolean,
+  key: string,
+  change: (s: string) => void,
+  draft: string
+) {
   const picker = useRef<HTMLInputElement>(null)
-  const [urls, setUrls] = useState<string[]>([])
+  const [urls, showUrls] = useState<string[]>(() => {
+    try {
+      return imageInputs.parse(JSON.parse(localStorage.getItem(key) ?? '[]'))
+    } catch {
+      return []
+    }
+  })
+  function setUrls(next: string[]) {
+    if (next.length) {
+      localStorage.setItem(key, JSON.stringify(next))
+    } else {
+      localStorage.removeItem(key)
+    }
+    showUrls(next)
+  }
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   async function add(files: File[]) {
@@ -45,6 +64,31 @@ export function useImages(enabled: boolean) {
     }
     if (!enabled) {
       setError('请在本机当前任务结束后添加图片')
+      return
+    }
+    if (files.length === 1 && !files[0].type.startsWith('image/')) {
+      const file = files[0]
+      if (
+        file.size > 24000 ||
+        !/\.(txt|md|csv|json|log|ts|tsx|js|jsx|py|rs|go|java|html|css|xml|sql|yaml|yml)$/i.test(
+          file.name
+        )
+      ) {
+        setError('请添加图片或 24 KB 以内的文本文件')
+        return
+      }
+      try {
+        const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+        if (
+          text.includes('\0') ||
+          localStorage.getItem(key.replace(/^images\./, 'draft.')) !== (draft || null)
+        ) {
+          throw new Error('草稿或文件内容已变化')
+        }
+        change([draft, `附件 · ${file.name}\n${text}`].filter(Boolean).join('\n\n'))
+      } catch {
+        setError('无法导入，请检查文件编码和当前草稿')
+      }
       return
     }
     if (files.length + urls.length > 4) {
@@ -60,7 +104,7 @@ export function useImages(enabled: boolean) {
       }
       setUrls(imageInputs.parse([...new Set([...urls, ...next])]))
     } catch {
-      setError('无法添加图片，请选择 20 MB 以内的 PNG、JPEG 或 WebP')
+      setError('图片格式、大小或草稿空间不足，请减少附件后重试')
     } finally {
       setLoading(false)
     }
@@ -88,7 +132,7 @@ export function useImages(enabled: boolean) {
           ref={picker}
           type="file"
           multiple
-          accept="image/png,image/jpeg,image/webp"
+          accept="image/png,image/jpeg,image/webp,.txt,.md,.csv,.json,.log,.ts,.tsx,.js,.jsx,.py,.rs,.go,.java,.html,.css,.xml,.sql,.yaml,.yml"
           onChange={(e) => {
             void add(Array.from(e.target.files ?? []))
             e.target.value = ''
@@ -98,7 +142,7 @@ export function useImages(enabled: boolean) {
           size="icon-sm"
           variant="ghost"
           aria-label="添加图片"
-          title="添加图片，支持粘贴，发送前自动压缩"
+          title="添加图片或将文本文件内容插入草稿"
           disabled={loading || urls.length >= 4}
           onClick={() => picker.current?.click()}
         >

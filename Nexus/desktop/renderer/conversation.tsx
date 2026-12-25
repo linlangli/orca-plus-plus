@@ -1,3 +1,4 @@
+import { BranchContext, BranchDialog, type Branch } from './branch-dialog'
 import orbit from './orbit.png'
 import { codexBotId } from '../../protocol/bots'
 import {
@@ -41,6 +42,7 @@ export function Conversation({
   choose: (id: string, sequence?: number) => void
   refresh: () => void
 }) {
+  const [branch, setBranch] = useState<Branch>()
   const key = `draft.${snapshot.hostId}.${session.id}`
   const [draft, setDraft] = useState(() => localStorage.getItem(key) ?? '')
   const [selection, setSelection] = useState<{ target: ReviewTarget; after: number }>()
@@ -56,7 +58,11 @@ export function Conversation({
     }
   }, [jump])
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const failedKey = `send-error.${snapshot.hostId}.${session.id}`
+  const [error, setError] = useState(() => localStorage.getItem(failedKey) ?? '')
+  useEffect(() => {
+    localStorage.removeItem(failedKey)
+  }, [failedKey])
   const scroll = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const [scrolled, setScrolled] = useState(false)
@@ -93,7 +99,11 @@ export function Conversation({
   function change(text: string) {
     setDraft(text)
     if (text) {
-      localStorage.setItem(key, text)
+      try {
+        localStorage.setItem(key, text)
+      } catch {
+        setError('草稿无法保存到本机，请先发送或复制内容再切换会话。')
+      }
     } else {
       localStorage.removeItem(key)
     }
@@ -127,7 +137,15 @@ export function Conversation({
     }
   }
   return (
-    <>
+    <BranchContext.Provider
+      value={local && online && !pending && !snapshot.hasMore ? setBranch : undefined}
+    >
+      {branch && (
+        <BranchDialog
+          {...{ session, snapshot, branch, refresh, choose }}
+          close={() => setBranch(undefined)}
+        />
+      )}
       <div
         ref={scroll}
         className="min-h-0 flex-1 overflow-auto"
@@ -141,7 +159,11 @@ export function Conversation({
           if (follow.current) {
             localStorage.removeItem(position)
           } else {
-            localStorage.setItem(position, String(el.scrollTop))
+            try {
+              localStorage.setItem(position, String(el.scrollTop))
+            } catch {
+              // Scroll restoration is optional when draft storage is full.
+            }
           }
         }}
       >
@@ -280,6 +302,6 @@ export function Conversation({
           />
         </div>
       </div>
-    </>
+    </BranchContext.Provider>
   )
 }

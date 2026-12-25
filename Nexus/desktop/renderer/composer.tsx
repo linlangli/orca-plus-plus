@@ -1,7 +1,9 @@
+import { RouteRecovery } from './route-recovery'
+import { BranchContext } from './branch-dialog'
 import { engine } from '../../protocol/profiles'
 import { useImages } from './image-attachments'
 import { codexBotId } from '../../protocol/bots'
-import { useRef, type RefObject } from 'react'
+import { useContext, useRef, type RefObject } from 'react'
 import { ArrowUp, CornerDownRight, Clock3, Loader2, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -44,16 +46,22 @@ export function Composer({
   input,
   perform
 }: Props) {
+  const branch = useContext(BranchContext)
   const refs = useCitations()
   const routing = useRouting(session, local)
   const usage = routing.usage
   const secondary = local && routing.route?.current.profile !== 'default'
-  const canSteer = !local || routing.provider === 'chatgpt' || routing.provider === 'responses'
+  const canSteer = session.canSteer
   const intent = useRef<{ key: string; id: string } | null>(null)
   const { queue, status, runId } = session
   const active = busy(session)
   const enqueue = active || !!queue.items.length
-  const images = useImages(local && !enqueue && !disabled)
+  const images = useImages(
+    local && !enqueue && !disabled,
+    `images.${snapshot.hostId}.${session.id}`,
+    change,
+    draft
+  )
   const steerable = canSteer && status === 'running' && !!runId
   const typed = !!draft.trim() || !!images.urls.length
   const blocked =
@@ -64,6 +72,7 @@ export function Composer({
     routing.saving ||
     refs.pending ||
     !typed ||
+    draft.trim().length > 24000 ||
     status === 'stopping'
   function submit(now = false) {
     if (blocked || (!secondary && !ready()) || (now && !steerable)) {
@@ -106,6 +115,15 @@ export function Composer({
   }
   return (
     <>
+      {local && routing.route?.inherited && !session.sources.length && !session.hasThread && (
+        <details className="mb-1 text-xs text-muted-foreground">
+          <summary className="cursor-pointer">首条消息将携带历史 · 查看内容</summary>
+          <pre className="max-h-32 overflow-auto whitespace-pre-wrap select-text">
+            {routing.route.inherited}
+          </pre>
+        </details>
+      )}
+      {!active && local && <RouteRecovery session={session} routing={routing} />}
       <MessageQueue {...{ session, disabled, perform, local }} />
       <section
         onDragOver={(e) => {
@@ -126,6 +144,11 @@ export function Composer({
         className="composer rounded-2xl border border-border bg-background p-3 shadow-xs"
       >
         {images.previews}
+        {draft.trim().length > 24000 && (
+          <p role="alert" className="text-xs text-destructive">
+            消息超过 24,000 字符，请拆分后发送。
+          </p>
+        )}
         {refs.chips}
         {routing.error && !routing.open && (
           <p role="alert" className="px-1 text-xs text-destructive">
@@ -168,7 +191,7 @@ export function Composer({
               ? '写下下一条消息…'
               : chat
                 ? '发送消息…'
-                : `给 ${local ? engine(routing.provider) : '远端主机'} 发送消息…`
+                : `给 ${local ? (routing.provider ? engine(routing.provider) : '未选择') : '远端主机'} 发送消息…`
           }
           onKeyDown={(e) => {
             if (
@@ -202,15 +225,7 @@ export function Composer({
               <ModelPicker
                 session={session}
                 routing={routing}
-                start={(choice) =>
-                  perform(async () => {
-                    const id = chat
-                      ? await api.newChat()
-                      : await api.newSession(session.workspaceId)
-                    await api.routing(id, { ...choice, fullAccess: false })
-                    choose(id)
-                  })
-                }
+                start={async (choice) => branch?.({ action: 'switch', choice })}
               />
             )}
           </div>
@@ -244,12 +259,22 @@ export function Composer({
         </div>
       </section>
       <div className="flex items-center gap-2 px-2 pt-2 text-xs text-muted-foreground">
-        {local && routing.route && <QuotaBadge usage={usage} />}
+        {local && routing.provider && <QuotaBadge usage={usage} />}
+        {branch && session.runId && !active && (
+          <Button
+            variant="ghost-muted"
+            size="xs"
+            title="保留原会话，使用摘要开始新会话"
+            onClick={() => branch({ action: 'compact' })}
+          >
+            压缩上下文
+          </Button>
+        )}
         <span className="truncate">
           {session.id === codexBotId ? 'Bot 对话' : chat ? '独立聊天' : session.title}
         </span>
         <span className="ml-auto rounded-md bg-muted px-2 py-0.5">
-          ›_　{local ? engine(routing.provider) : '远端主机'}
+          ›_　{local ? (routing.provider ? engine(routing.provider) : '未选择') : '远端主机'}
         </span>
       </div>
     </>

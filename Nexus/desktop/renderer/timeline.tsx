@@ -1,3 +1,4 @@
+import { BranchButtons } from './branch-dialog'
 import { memo, useId, useMemo, useState } from 'react'
 import {
   Check,
@@ -51,7 +52,11 @@ function transcript(events: Entry[]) {
     }
     if (traces.has(type)) {
       const row = rows.at(-1)
-      if (row?.type === 'trace' && row.runId === runId) {
+      if (
+        row?.type === 'trace' &&
+        row.runId === runId &&
+        !(type === 'tool' && icons.has(title(entry).split(' · ', 1)[0]))
+      ) {
         row.items.push(entry)
       } else {
         rows.push({ type: 'trace', sequence, runId, items: [entry] })
@@ -233,6 +238,7 @@ export const Timeline = memo(function Timeline({
           {text}
           <div className="absolute right-0 top-full flex items-center rounded-md bg-background opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
             <CopyText text={text} label="复制消息" />
+            <BranchButtons event={row} />
             {reuse && (
               <Button
                 size="xs"
@@ -250,8 +256,13 @@ export const Timeline = memo(function Timeline({
     }
     if (type === 'delta') {
       return (
-        <div key={sequence} data-sequence={sequence} className="my-3">
+        <div key={sequence} data-sequence={sequence} className="group my-3">
           <ResponseText text={text} />
+          {!live && (
+            <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+              <BranchButtons event={row} />
+            </div>
+          )}
           {live && (
             <span
               aria-label="正在回复"

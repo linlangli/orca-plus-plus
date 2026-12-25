@@ -51,6 +51,7 @@ function RemoveChat({
     setPending(true)
     try {
       await window.nexus.deleteChat(session.id, session.runId)
+      localStorage.removeItem(`images.${hostId}.${session.id}`)
       localStorage.removeItem(`draft.${hostId}.${session.id}`)
       localStorage.removeItem(`scroll.${hostId}.${session.id}`)
       refresh()

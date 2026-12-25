@@ -169,21 +169,24 @@ export function MessageQueue({ session, disabled, local, perform }: Props) {
                 )}
                 {!restricted && (
                   <div className="queue-actions flex shrink-0 items-center gap-1">
-                    {session.runId && session.status === 'running' && !paused && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-6 gap-1 px-1.5 text-xs"
-                        aria-label={`将第 ${i + 1} 条立即补充`}
-                        onClick={() =>
-                          run({ kind: 'promote', id, version, runId: String(session.runId) })
-                        }
-                        disabled={disabled}
-                      >
-                        <CornerDownRight className="size-3.5" />
-                        立即补充
-                      </Button>
-                    )}
+                    {session.canSteer &&
+                      session.runId &&
+                      session.status === 'running' &&
+                      !paused && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-6 gap-1 px-1.5 text-xs"
+                          aria-label={`将第 ${i + 1} 条立即补充`}
+                          onClick={() =>
+                            run({ kind: 'promote', id, version, runId: String(session.runId) })
+                          }
+                          disabled={disabled}
+                        >
+                          <CornerDownRight className="size-3.5" />
+                          立即补充
+                        </Button>
+                      )}
                     <Button
                       size="icon-sm"
                       variant="ghost"
