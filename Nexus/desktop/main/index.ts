@@ -1,3 +1,5 @@
+import { workspaceTools } from './workspace-tools'
+import { isolatePreview } from './preview-policy'
 import { botAction, codexBotId } from '../../protocol/bots'
 import { configureWindow, windowFrame } from './window-policy'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
@@ -23,7 +25,7 @@ import { pathToFileURL } from 'node:url'
 import { PeerManager } from './peer-manager'
 import { connectPeer } from '../../client/peers'
 import { home, local, localEndpoint } from '../../client/local'
-import { impact, imageInputs, entity, snapshotSchema, type Command } from '../../protocol'
+import { impact, imageInputs, entity, type Command } from '../../protocol'
 import { fileQuery, fileResult } from '../../protocol/files'
 import { mergeInput } from '../../protocol/merge'
 
@@ -46,10 +48,12 @@ async function open() {
       preload: join(__dirname, '../preload/index.cjs'),
       nodeIntegration: false,
       contextIsolation: true,
+      webviewTag: true,
       sandbox: true
     }
   })
   configureWindow(win)
+  isolatePreview(win)
   type Connection = Awaited<ReturnType<typeof connectHost>>
   const connections = new Map<string, Promise<Connection>>()
   const manager = new PeerManager((name) => connections.delete(name))
@@ -195,25 +199,16 @@ async function open() {
       })
     )
   )
-  handle('snapshot', async (name, after, expected, known) => {
-    const { hostId } = await connection(name)
-    const result = await request(name, {
-      method: 'snapshot',
-      known: expected === hostId && typeof known === 'string' ? known : undefined,
-      after: expected === hostId && typeof after === 'number' ? after : 0
-    })
-    if (result === null && known) {
-      return null
+  const { snapshotFor, terminal } = workspaceTools(win, connection, request)
+  handle('snapshot', snapshotFor)
+  handle('terminal', async (name, id, input) => {
+    if (
+      name !== '' &&
+      !(typeof input === 'object' && input && 'kind' in input && input.kind === 'consumed')
+    ) {
+      localOnly(name)
     }
-    const parsed = snapshotSchema.safeParse(result)
-    if (!parsed.success) {
-      throw new Error('主机数据不兼容，请确认两端版本一致并重启 Nexus 执行主机')
-    }
-    const snapshot = parsed.data
-    if (snapshot.hostId !== hostId) {
-      throw new Error('主机标识不匹配')
-    }
-    return snapshot
+    return terminal(id, input)
   })
   handle('folder', async (name, projectId) => {
     localOnly(name)

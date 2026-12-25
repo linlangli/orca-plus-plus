@@ -1,3 +1,4 @@
+import type { TerminalOutput, TerminalRequest } from './terminal'
 import { botAction, type BotAction, type BotSettings } from './bots'
 import type { Pairing, PeerAction, PeerEntry } from './peers'
 import { z } from 'zod'
@@ -203,6 +204,8 @@ export type Snapshot = z.infer<typeof snapshotSchema>
 export type Session = Snapshot['sessions'][number]
 export type EventType = (typeof eventTypes)[number]
 export type NexusBridge = {
+  terminal(id: string, request: TerminalRequest): Promise<void>
+  onTerminal(handler: (event: TerminalOutput) => void): () => void
   routing(
     sessionId: string,
     choice?: Selection,

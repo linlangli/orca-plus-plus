@@ -1,3 +1,4 @@
+import { packagePty } from './desktop/main/pty-build'
 import { resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'electron-vite'
@@ -16,7 +17,10 @@ function entry(source: string) {
   }
 }
 export default defineConfig({
-  main: entry('desktop/main/index.ts'),
+  main: {
+    ...entry('desktop/main/index.ts'),
+    plugins: [{ name: 'nexus-pty', closeBundle: packagePty }]
+  },
   preload: entry('desktop/preload/index.ts'),
   renderer: {
     root: resolve('desktop/renderer'),

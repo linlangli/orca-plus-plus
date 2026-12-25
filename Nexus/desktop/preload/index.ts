@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { TerminalOutput } from '../../protocol/terminal'
 import type { NexusBridge } from '../../protocol'
 
 if (process.platform === 'darwin') {
@@ -8,6 +9,14 @@ if (process.platform === 'darwin') {
 }
 let alias = ''
 const bridge: NexusBridge = {
+  terminal: (id, input) => ipcRenderer.invoke('nexus:terminal', alias, id, input),
+  onTerminal: (handler) => {
+    const receive = (_event: Electron.IpcRendererEvent, data: TerminalOutput) => handler(data)
+    ipcRenderer.on('nexus:output', receive)
+    return () => {
+      ipcRenderer.removeListener('nexus:output', receive)
+    }
+  },
   routing: (sessionId, choice, options) =>
     ipcRenderer.invoke('nexus:routing', alias, { sessionId, choice, providers: true, ...options }),
   impact: (id) => ipcRenderer.invoke('nexus:impact', alias, id),
