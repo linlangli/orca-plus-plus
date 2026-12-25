@@ -448,7 +448,7 @@ ${
     : pop == 'mode'
       ? `<div class="pop modest">${permissions.map((n, i) => btn('mode:' + i, n + fill + (i == permit ? ic('Check', 14) : ''), 'mi')).join('')}</div>`
       : pop == 'attach'
-        ? `<div class="pop attach">${centerBots.invites.available(session) ? `<button type="button" class="mi" data-ba="switch">${ic('Bot', 15)}${invited ? '更换 Bot' : '邀请 Bot'}${fill}<small>@</small></button>` : ''}${btn('tab:files', ic('File', 15) + '引用文件', 'mi')}${btn('nx:search', ic('Search', 15) + '快速查找' + fill + '<small>⌘ K</small>', 'mi')}${btn('tab:canvas', ic('PenLine', 15) + '打开画布', 'mi')}${btn('page:skills', ic('Layers', 15) + 'SKILL 集成', 'mi')}</div>`
+        ? `<div class="pop attach">${centerBots.invites.available(session) ? `<button type="button" class="mi" data-ba="switch">${ic('Bot', 15)}${invited ? '更换 Bot' : '邀请 Bot'}${fill}<small>@</small></button>` : ''}${btn('tab:files', ic('File', 15) + '引用文件', 'mi')}${btn('nx:search', ic('Search', 15) + '快速查找' + fill + '<small>⌘ K</small>', 'mi')}${btn('page:skills', ic('Layers', 15) + 'SKILL 集成', 'mi')}</div>`
         : pop == 'tree'
           ? workspace.popup()
           : ''
@@ -540,13 +540,13 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     if (k == 'canvas') return `<div class="canvasview">${inlineShot()}</div>`
     if (k == 'chat')
       return `<div class="empty">${ic('MessageCircle', 21)}<b>临时聊天</b><input aria-label="临时聊天" placeholder="开始一段独立对话" value="${esc(extra)}" id="extra"></div>`
-    return `<div class="empty"><div class="addtools">${btn('pop:tools', ic('Plus', 17) + '添加页面' + down, 'quiet')}<div class="fl">${['terminal', 'files', 'preview', 'canvas', 'chat'].map((k) => ib('tab:' + k, tabs[k][0], tabs[k][1])).join('')}</div></div></div>`
+    return `<div class="empty"><div class="addtools">${btn('pop:tools', ic('Plus', 17) + '添加页面' + down, 'quiet')}<div class="fl">${['terminal', 'files', 'preview', 'chat'].map((k) => ib('tab:' + k, tabs[k][0], tabs[k][1])).join('')}</div></div></div>`
   }
   function panel() {
     const all = { ...tabs, linked: ['MessageSquare', esc(workspace.splitName())] }
     const tab = (k) =>
       `<div class="tab ${tool == k ? 'picked' : ''}">${btn('tab:' + k, ic(all[k][0], 14) + all[k][1], 'tabbtn')}${ib('close:' + k, 'X', '关闭' + all[k][1], 12)}</div>`
-    return `<section class="panel "><header class="tabstrip fl"><div class="tabflow fl" data-scroll="tabs">${tools.map(tab).join('')}</div>${ib('pop:tools', 'Plus', '添加页面', 16)}${fill}${ib('wide', wide ? 'Minimize' : 'Maximize', wide ? '退出全屏' : '全屏显示右栏', 15)}${ib('right', 'PanelRight', '收起右栏', 17)}</header>${pop == 'tools' ? `<div class="pop toolpop">${['terminal', 'files', 'preview', 'canvas', 'chat', 'diff'].map((k) => btn('tab:' + k, ic(tabs[k][0], 15) + tabs[k][1] + fill + (tools.includes(k) ? ic('Check', 13) : ''), 'mi')).join('')}</div>` : ''}${toolBody(tool)}</section>`
+    return `<section class="panel "><header class="tabstrip fl"><div class="tabflow fl" data-scroll="tabs">${tools.map(tab).join('')}</div>${ib('pop:tools', 'Plus', '添加页面', 16)}${fill}${ib('wide', wide ? 'Minimize' : 'Maximize', wide ? '退出全屏' : '全屏显示右栏', 15)}${ib('right', 'PanelRight', '收起右栏', 17)}</header>${pop == 'tools' ? `<div class="pop toolpop">${['terminal', 'files', 'preview', 'chat', 'diff'].map((k) => btn('tab:' + k, ic(tabs[k][0], 15) + tabs[k][1] + fill + (tools.includes(k) ? ic('Check', 13) : ''), 'mi')).join('')}</div>` : ''}${toolBody(tool)}</section>`
   }
 
   function screenshotPreset() {
