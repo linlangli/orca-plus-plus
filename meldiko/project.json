@@ -515,7 +515,7 @@
     },
     {
       "id": "pair-device",
-      "name": "配对 · 手机输入配对码",
+      "name": "配对 · Tailscale 扫码",
       "number": 37,
       "kind": "html",
       "src": "pages/collaboration/pair-device.html"

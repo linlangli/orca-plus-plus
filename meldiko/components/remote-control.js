@@ -206,7 +206,7 @@ function createRemoteControl(api) {
       <header class="fl ba-bar">${btn('open:workbench', ic('ArrowLeft', 15) + '返回会话', 'ba-link')}${ic('ChevronRight', 12, 'mut')}<span class="el">${esc(api.curr())}</span>${fill}
       ${action('theme', ic(data.theme === 'light' ? 'Sun' : 'Moon', 16), 'ib', '切换外观')}${ib('open:workbench', 'X', '关闭连接配置')}</header>
       <div class="ba-scroll" data-scroll="rx-devices"><div class="ba-wrap">
-      <div class="ba-heading fl">${ic('MonitorSmartphone', 20)}<h1>连接配置</h1>${fill}${action('pair', ic('Plus', 15) + '配对设备', 'contrast')}</div>
+      <div class="ba-heading fl">${ic('MonitorSmartphone', 20)}<h1>连接配置</h1>${fill}${action('pair', ic('Smartphone', 15) + '连接手机', 'contrast')}</div>
       ${path(h)}
       <div class="ba-sub fl">我的电脑${fill}<small>${devices.ids().length} 台</small></div>
       <div class="rx-table">${hosts
@@ -221,7 +221,7 @@ function createRemoteControl(api) {
         )
         .join('')}</div>
       <div class="ba-sub fl">移动设备${fill}${store().phones ? btn('open:mobile', '在手机上继续' + ic('ArrowUpRight', 13), 'ba-link') : ''}</div>
-      <div class="fl rx-mobile-row">${ic('Smartphone', 18, 'sub')}${store().phones ? stack(phoneName, '可查看会话、发送消息和处理审批') + fill + '<small class="green">' + dot() + '已配对</small>' + action('revoke', '解除配对', 'ba-link') : stack('尚未配对手机', '使用配对码连接') + fill + action('pair', '配对手机', 'ba-soft')}</div>
+      <div class="fl rx-mobile-row">${ic('Smartphone', 18, 'sub')}${store().phones ? stack(phoneName, store().pausedAccess ? '已暂停远程访问' : 'MacBook Pro · Tailscale 直连 · 18 ms') + fill + '<small class="green">' + dot() + '已配对</small>' + action('revoke', '解除配对', 'ba-link') : stack('尚未配对手机', '用手机相机扫描二维码') + fill + action('pair', '连接手机', 'ba-soft')}</div>
       ${rows.length ? `<div class="ba-sub fl">跨设备任务 <small>${rows.length}</small></div>${taskList(rows)}` : ''}
       </div></div></section>`
   }
@@ -232,18 +232,23 @@ function createRemoteControl(api) {
     error = ''
   }
   function pairView() {
-    const requested = layer === 'request'
-    return `<div class="rx-pair-head fl">${ic('Laptop', 22)}${stack('MacBook Pro', '本机')}${fill}${ic('ArrowRightLeft', 17, 'mut')}${fill}${ic('Smartphone', 21)}${stack(requested ? phoneName : '新设备', requested ? 'iOS' : '手机或电脑')}</div>
-      ${
-        requested
-          ? `<div class="rx-grant"><b>允许 ${phoneName} 远程控制？</b><p>此设备可以访问已连接的电脑、向 Agent 发送任务并处理执行审批。</p></div>`
-          : `<p>在另一台设备上打开 Nexus，输入下方配对码。</p>`
-      }
-      <div class="rx-digits" aria-label="配对码 ${code}">${code
+    const expiry = `<div class="fl rx-expiry">${ic('Clock3', 13)}<span data-expiry></span>${fill}${action('refresh', ic('RefreshCcw', 13) + '刷新二维码', 'ba-link')}</div>`
+    if (layer === 'request')
+      return `<div class="rx-pair-head fl">${ic('Smartphone', 22)}${stack(phoneName, 'iOS · Tailscale')}${fill}${ic('ArrowRight', 16, 'mut')}${fill}${ic('Laptop', 22)}${stack('MacBook Pro', '本机')}</div>
+      <p>核对手机上的六位数字。允许后，这台手机可查看本机会话、发送任务和审批命令。文件写入仍需在电脑确认。</p>
+      <div class="rx-digits">${code
         .split('')
         .map((v) => '<b>' + v + '</b>')
-        .join('')}</div>
-      <div class="fl rx-expiry">${ic('Clock3', 13)}<span data-expiry></span>${fill}${requested ? '' : action('refresh', ic('RefreshCcw', 13) + '换一组', 'ba-link')}</div>`
+        .join('')}</div>${expiry}`
+    if (layer === 'help')
+      return `<div class="ts-checks">
+      <div>${ic('CircleCheck', 18, 'green')}${stack('电脑已连接 Tailscale', 'MacBook Pro · 私网 HTTPS 已就绪')}</div>
+      <div>${ic('Smartphone', 18)}${stack('检查手机上的 Tailscale', '打开应用，登录同一私网，打开 VPN 开关。')}</div>
+      <div>${ic('ShieldCheck', 18)}${stack('检查访问权限', '若仍打不开，请让管理员允许手机访问这台电脑的 HTTPS 服务。')}</div></div>`
+    return `<div class="ts-ready fl">${dot()} Tailscale 已连接${fill}<small>MacBook Pro</small></div>
+      <div class="ts-qr">${img('pairDemo', 174)}</div>
+      <p class="ts-guide">手机连接同一 Tailscale 网络后，用相机扫码。<br>在电脑上核对并允许配对。</p>
+      ${expiry}`
   }
   function modal() {
     if (!layer) return ''
@@ -251,33 +256,55 @@ function createRemoteControl(api) {
       content = '',
       footer = ''
     if (layer === 'info') {
-      const rows = tasks().filter((t) => t[0] === target)
-      title = hostName(target)
+      title = '设备详情'
+      const link =
+        target === local
+          ? '本机'
+          : offline(target)
+            ? '离线'
+            : target === 2
+              ? 'Tailscale 中继 · DERP'
+              : 'Tailscale 直连'
+      content = `<div class="ts-details">${[
+        ['设备名称', esc(hostName(target))],
+        ['系统', labels[target] || 'Linux'],
+        ['连接方式', link],
+        ['延迟', target === local || offline(target) ? '—' : status(target)]
+      ]
+        .map(
+          ([key, value]) =>
+            '<div class="fl"><span>' + key + '</span>' + fill + '<b>' + value + '</b></div>'
+        )
+        .join('')}</div>`
+    } else if (layer === 'paused') {
+      title = '允许远程访问'
       content =
-        path(target) +
-        `<div class="rx-meta fl">${ic('PanelsTopLeft', 16, 'mut')}${stack(esc(where(target)[2]), esc(address(target)))}</div>${rows.length ? '<div class="ba-sub fl">进行中的任务</div>' + taskList(rows) : ''}`
-      footer =
-        (target !== local && !offline(target)
-          ? action('disconnect:' + target, '断开连接', 'ba-link')
-          : '') +
-        fill +
-        (offline(target)
-          ? action('retry:' + target, '重新连接', 'contrast')
-          : btn('host:' + target, target === api.host ? '返回会话' : '接着工作', 'contrast'))
+        '<p>开启后，已授权的设备可通过 Tailscale 私网访问本机。仅在私网内提供 HTTPS 服务。</p>'
+      footer = action('close', '取消', 'quiet') + action('enable', '允许并继续', 'contrast')
+    } else if (layer === 'disable') {
+      title = '暂停远程访问？'
+      content = '<p>已连接的设备将断开，保留已有配对和执行中的任务。</p>'
+      footer = action('close', '取消', 'quiet') + action('pause', '暂停访问', 'ba-danger')
     } else if (layer === 'revoke') {
       title = '解除与手机的配对？'
-      content = `<p>${phoneName} 将无法再控制这些电脑。正在执行的任务会继续运行。</p>`
+      content = `<p>${phoneName} 将无法再控制 MacBook Pro。正在执行的任务会继续运行。</p>`
       footer = action('close', '取消', 'quiet') + action('remove', '解除配对', 'ba-danger')
     } else {
       const request = layer === 'request'
-      title = request ? '确认配对' : '配对新设备'
+      title = request ? '确认配对' : layer === 'help' ? '扫码打不开？' : '连接手机'
       content = pairView()
       footer = request
         ? action('reject', '拒绝', 'quiet') + action('accept', '允许配对', 'contrast')
-        : `<span class="rx-wait fl">${ic('LoaderCircle', 13, 'blue spin')}等待新设备</span>${fill}${action('close', '取消', 'quiet')}`
+        : layer === 'help'
+          ? action('refresh', '重新检测', 'contrast')
+          : action('help', '扫码打不开？', 'ba-link') +
+            fill +
+            (duet
+              ? '<span class="rx-wait fl">示例二维码</span>'
+              : action('scan', '模拟扫码', 'contrast'))
     }
     return `<div class="ba-shade rx-shade"><section class="ba-sheet rx-dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header class="fl">${ic(layer === 'info' ? 'Monitor' : 'ShieldCheck', 17)}<b>${esc(title)}</b>${fill}${action('close', ic('X', 16), 'ib', '关闭')}</header>
-    <div class="ba-form">${content}</div><footer class="fl">${footer}</footer></section></div>`
+    <div class="ba-form">${content}</div>${footer ? `<footer class="fl">${footer}</footer>` : ''}</section></div>`
   }
   function approval(mobile = false) {
     const allowed = data.approval === '已允许',
@@ -432,12 +459,12 @@ function createRemoteControl(api) {
         const seconds = Math.max(0, Math.ceil((expires - Date.now()) / 1000))
         tip.textContent = seconds
           ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' 后过期'
-          : '已过期，请换一组'
+          : '已过期，请刷新二维码'
         if (!seconds) {
           clearInterval(clock)
-          if (layer === 'request') {
+          if (layer === 'request' || (layer === 'code' && !error)) {
             layer = 'code'
-            error = '配对码已过期'
+            error = '二维码已过期'
             render()
           }
         }
@@ -482,8 +509,8 @@ function createRemoteControl(api) {
       repaint,
       pairing: () => ({ code, error, layer, expires }),
       request(value) {
-        if (value !== code || Date.now() > expires) {
-          error = '配对码无效或已过期'
+        if (layer !== 'code' || value !== code || Date.now() >= expires) {
+          error = '请刷新电脑上的二维码'
           return
         }
         layer = 'request'
@@ -507,6 +534,7 @@ function createRemoteControl(api) {
       store().phones = false
       showCode()
       if (board === 'pair-confirm') layer = 'request'
+      if (store().pausedAccess) layer = 'paused'
     }
     if (duet) phone.preset()
   }
@@ -529,10 +557,23 @@ function createRemoteControl(api) {
       }
       return
     }
+    if (op === 'authorized') return api.go('devices')
+    if (op === 'access') layer = store().pausedAccess ? 'paused' : 'disable'
+    if (op === 'pause' || op === 'enable') {
+      store().pausedAccess = op === 'pause'
+      layer = ''
+      if (op === 'enable' && !store().phones) showCode()
+      toast(store().pausedAccess ? '远程访问已暂停' : '已允许远程访问')
+    }
+    if (op === 'help') layer = 'help'
+    if (op === 'scan' && layer === 'code' && Date.now() < expires) layer = 'request'
     if (op === 'pair') {
-      if (!manager || !duet) return api.go('pair-device')
+      if (!duet && main.parentElement.querySelector('[data-remote="pair-device"]'))
+        return api.go('pair-device')
       previousPair = store().phones
+      store().phones = false
       showCode()
+      if (store().pausedAccess) layer = 'paused'
     }
     if (op === 'theme') data.theme = data.theme === 'light' ? 'dark' : 'light'
     if (op === 'info') {
@@ -552,16 +593,17 @@ function createRemoteControl(api) {
     }
     if (op === 'retry') reconnect(i)
     if (op === 'close') {
-      if (['code', 'request'].includes(layer)) {
+      if (['code', 'request', 'help'].includes(layer)) {
         store().phones = previousPair
-        return api.go('devices')
+        layer = ''
+        if (manager && duet) return api.go('devices')
       }
       layer = ''
     }
     if (op === 'accept' && layer === 'request') {
       if (Date.now() >= expires) {
         layer = 'code'
-        error = '配对码已过期'
+        error = '二维码已过期'
       } else {
         store().phones = true
         layer = ''

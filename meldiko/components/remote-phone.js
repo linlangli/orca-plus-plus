@@ -35,12 +35,12 @@ function createRemotePhone(api) {
     sheet = '',
     host = 0,
     n = 0,
-    digits = '',
     followTail = false
   let drafts = {},
     recent = {}
   const key = () => host + '-' + n
-  const offline = () => status(host) === '离线'
+  let roaming = false
+  const offline = () => roaming || store().pausedAccess || status(host) === '离线'
   const tap = (id, contents, cl = '', label = '', disabled = false) =>
     action('phone:' + id, contents, cl, label, disabled)
   const bubble = (text) => '<div class="rx-bubble">' + esc(text) + '</div>'
@@ -149,8 +149,8 @@ function createRemotePhone(api) {
       .join('')
     const ongoing = live(host, n) || botBusy(n) || (!host && !n && !api.view().stopped)
     const val = drafts[key()] || ''
-    const reconnect = store().connecting === host
-    return `${offline() ? `<div class="rx-offline fl">${ic('CircleAlert', 14)}${reconnect ? '正在连接…' : '连接中断 · 草稿已保留'}${fill}${reconnect ? '' : action('retry:' + host, '重新连接', 'ba-link')}</div>` : ''}
+    const reconnect = roaming || store().connecting === host
+    return `${offline() ? `<div class="rx-offline fl">${ic('CircleAlert', 14)}${reconnect ? '正在重连 · 草稿已保留' : '连接中断 · 草稿已保留'}${fill}${reconnect ? '' : action('retry:' + host, '重新连接', 'ba-link')}</div>` : ''}
     <section class="rx-feed" data-scroll="rx-feed${key()}">
       <div class="rx-label fl">${ic('PanelsTopLeft', 14)}<span class="el">${esc(api.address(host, n))}</span></div>
       ${base}${latest}${blocked() ? '<small>该 Bot 暂不可用</small>' : ''}
@@ -203,35 +203,39 @@ function createRemotePhone(api) {
 
   function pair() {
     const { code, error, layer } = api.pairing()
-    const waiting = layer === 'request',
-      success = paired() && !layer
-    const name = success
-      ? '已连接 MacBook Pro'
-      : waiting
-        ? '等待电脑确认'
-        : !layer
-          ? '设备已断开'
-          : '输入配对码'
-    const blurb = success
-      ? '可以继续查看会话和处理任务。'
-      : waiting
-        ? '在 MacBook Pro 上核对配对码并允许。'
-        : !layer
-          ? '在电脑的连接配置中重新发起配对。'
-          : '在电脑端打开「连接配置」，选择「配对设备」。'
-    const digitsUI = `<label class="rx-digits">${Array.from({ length: 6 }, (_, j) => '<b>' + (waiting ? code[j] : digits[j] || '') + '</b>').join('')}${waiting ? '' : `<input id="rx-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="手机配对码" value="${digits}">`}</label>`
-    return `<div class="rx-enroll"><div class="fl">${ic('Smartphone', 24)}${ic('ArrowRightLeft', 18, 'mut')}${ic('Laptop', 26)}</div>
-    <h2>${name}</h2><p>${blurb}</p>
-    ${layer ? digitsUI : ''}
-    ${error ? '<small class="red">' + error + '</small>' : ''}
-    ${success ? tap('continue', '继续工作' + ic('ArrowRight', 16), 'contrast') : waiting ? '<div class="fl">' + ic('LoaderCircle', 16, 'blue spin') + '等待授权</div>' : !layer ? action('pair', '重新配对', 'contrast') : tap('request', '请求配对', 'contrast', '', digits.length !== 6) + tap('fill', '填入示例码', 'ba-link')}
-  </div>`
+    const waiting = layer === 'request'
+    const success = paired() && !layer
+    let title = '连接 MacBook Pro'
+    let copy = '在手机上打开 Tailscale，连接电脑所在的私网。然后用系统相机扫码。'
+    let next = tap('request', '模拟扫码' + ic('ArrowRight', 16), 'contrast')
+    if (success) {
+      title = '已连接 MacBook Pro'
+      copy = '下次打开自动连接。可在 Safari 分享菜单中选择「添加到主屏幕」。'
+      next = tap('continue', '进入会话' + ic('ArrowRight', 16), 'contrast')
+    } else if (waiting) {
+      title = '等待电脑确认'
+      copy = '请核对两端数字，在 MacBook Pro 上允许配对。'
+      next = `<div class="rx-digits">${code
+        .split('')
+        .map((v) => '<b>' + v + '</b>')
+        .join('')}</div>`
+    } else if (layer === 'help' || layer === 'paused') {
+      title = '等待私网连接'
+      copy = '电脑与手机都需要连接 Tailscale。准备好后在电脑上继续。'
+      next = ''
+    } else if (!layer) {
+      title = '设备已断开'
+      copy = '在执行电脑的设备菜单选择「连接手机」。'
+      next = action('pair', '重新配对', 'contrast')
+    }
+    return `<div class="rx-enroll"><div class="fl">${ic('Smartphone', 24)}${ic(success ? 'CircleCheck' : 'ArrowRightLeft', 18, success ? 'green' : 'mut')}${ic('Laptop', 26)}</div>
+    <h2>${title}</h2><p>${copy}</p>${error ? '<small class="red">' + error + '</small>' : ''}${next}</div>`
   }
   function view() {
     const enroll = pairing || !paired()
     const desk = api.view().host
     return `<div class="rx-duet-bar fl">${ic('Laptop', 17)}<b>MacBook Pro</b>${ic('ChevronRight', 13, 'mut')}${pairing ? '连接配置' : hostName(desk)}${fill}${pairing ? '' : btn('open:devices', ic('MonitorSmartphone', 15) + '连接配置', 'ba-link')}</div>
-   <div class="rx-duet-bar rx-phone-bar fl">${ic('Smartphone', 16)}<b>iPhone</b>${fill}${enroll ? (paired() ? '已配对' : '设备配对') : dot(offline() ? 'mut' : 'green') + hostName(host)}</div>
+   <div class="rx-duet-bar rx-phone-bar fl">${ic('Smartphone', 16)}<b>iPhone</b>${fill}${enroll ? (paired() ? '已配对' : '设备配对') : dot(offline() ? 'mut' : 'green') + (offline() ? '离线 · 草稿已保留' : host === 2 ? 'Tailscale 中继' : 'Tailscale 直连')}${enroll || offline() ? '' : tap('roam', '模拟换网', 'ba-link')}</div>
    <section class="rx-phone" aria-label="Nexus 手机端">${statusbar()}${enroll ? pair() : header() + (page === 'sessions' ? sessions() : conversation()) + api.banner(true) + popup()}<div class="rx-home"></div></section>`
   }
   function send() {
@@ -252,6 +256,15 @@ function createRemotePhone(api) {
   }
   function handle(op, v) {
     if (op === 'continue' && paired()) return api.go('mobile')
+    if (op === 'roam' && !offline()) {
+      roaming = true
+      repaint()
+      setTimeout(() => {
+        roaming = false
+        repaint()
+      }, 2400)
+      return
+    }
     if (op === 'send') return send()
     if (op === 'notify') {
       const j = Object.values(store().jobs)
@@ -276,8 +289,7 @@ function createRemotePhone(api) {
     if (op === 'approval') select(0, -2)
     if (op === 'host') select(+v, recent[v] ?? api.currentSession(+v))
     if (op === 'session') select(host, +v)
-    if (op === 'fill') digits = api.pairing().code
-    if (op === 'request') api.request(digits)
+    if (op === 'request') api.request(api.pairing().code)
     repaint()
   }
   function preset() {
@@ -311,10 +323,6 @@ function createRemotePhone(api) {
         send()
         return true
       }
-      if (e.target.id === 'rx-code') {
-        handle('request')
-        return true
-      }
     }
     return false
   }
@@ -335,13 +343,6 @@ function createRemotePhone(api) {
     if (input.id === 'rx-draft') {
       drafts[key()] = input.value
       after()
-    }
-    if (input.id === 'rx-code') {
-      digits = input.value = input.value.replace(/\D/g, '').slice(0, 6)
-      const error = main.querySelector('.rx-enroll .red')
-      if (error) error.hidden = true
-      input.parentElement.querySelectorAll('b').forEach((b, j) => (b.textContent = digits[j] || ''))
-      main.querySelector('[data-rx="phone:request"]').disabled = digits.length !== 6
     }
   })
   return { view, handle, preset, after, keydown }

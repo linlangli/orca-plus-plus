@@ -3,7 +3,7 @@
 **v0.1 · 2026-12-24 · 首版开发基线**  
 [产品需求](PRD.md) · [Orca 复用清单](ORCA-REUSE.md) · [设计画板](DESIGN-INDEX.md) · [依赖实测](#evidence) · [首轮验收](#m0)
 
-**采用同仓独立应用。桌面用 Electron + React，每台执行电脑运行一个独立的 Node.js 主机进程，手机用 Expo + React Native。三端共享 TypeScript 协议。** Nexus 自己实现工作台、任务编排和数据隔离，优先共用 Orca 的结构化 Agent、会话日志、进程管理和设备通信代码。
+**采用同仓独立应用。桌面用 Electron + React，每台执行电脑运行一个独立的 Node.js 主机进程，手机用 [Tailscale 私网 PWA](TAILSCALE.md)。三端共享 TypeScript 协议。** Nexus 自己实现工作台、任务编排和数据隔离，优先共用 Orca 的结构化 Agent、会话日志、进程管理和设备通信代码。
 
 判断架构是否成立，用一个场景检验。在电脑 A 上选择 B 的普通目录，开两个独立会话，在其中一个启动 Codex。关闭两台电脑上的工作台窗口后，只要 B 仍在运行且可达，已配对的手机就能打开待审批请求。重新打开 A，仍能看到原来的两个标签、同一轮执行记录和 B 上的文件变化。完成整条路径不需要运行 Orca 桌面应用。
 
@@ -21,7 +21,7 @@
 | 执行主机 | 独立 Node.js 24 进程，TypeScript 编译到 ESM，esbuild 分入口构建，`@orca/process-host` 管理子进程                | 以仓库[固定运行时](../src/shared/node-runtime/node-runtime-pin.ts) 24.22.3 为发包基线。按需载入执行器。终端经 node-pty，结构化会话优先用原生协议 |
 | 通信     | TypeScript + Zod 4，复用 Orca RPC 传输、配对和会话契约                                                          | 本机走 Unix socket 或 Windows 命名管道，远端走配对后的 WebSocket 和既有端到端加密会话。两者调用相同业务方法                                      |
 | 持久化   | SQLite，Node 内置 `node:sqlite` 与 Orca 的 [SyncDatabase](../src/main/sqlite/sync-database.ts)，版本化 SQL 迁移 | 每台主机本地写入。附件、补丁和大输出独立存放。凭据交给独立的安全存储。首版搜索使用可重建的本地索引                                               |
-| 手机     | Expo 58、React Native 0.88、TypeScript，沿用移动工程的 React 版本与独立依赖管理                                 | 共享协议、事件归并逻辑和适用的配对代码，单独实现触屏视图。手机只作控制端                                                                         |
+| 手机     | React、TypeScript、PWA、Tailscale Serve                                                                         | 共享协议、事件归并逻辑和适用的配对代码，单独实现触屏视图。手机只作控制端                                                                         |
 | 验证     | Vitest、Playwright/CDP、真实 CLI 与双设备场景                                                                   | 优先复用原模块回归用例。重点覆盖身份隔离、断线、并发、权限和持久化。桌面验证使用隐藏渲染器                                                       |
 
 版本取自[桌面工程](../package.json)、[移动工程](../mobile/package.json)和[运行时打包脚本](../config/scripts/orcad-distribution/prebuilds/build-orcad-node.mjs)。桌面与主机跟随仓库锁文件，移动端沿用[独立工作区约定](../pnpm-workspace.yaml)。发布时携带目标平台的主机运行时，避免依赖用户终端中的 Node 版本。
@@ -47,7 +47,7 @@ flowchart LR
     HB --> Data["会话日志与 Nexus 元数据"]
   end
   DA -->|配对 RPC| HB
-  Phone["手机控制端"] -->|配对 RPC| HB
+  Phone["手机 PWA"] -->|HTTPS / WSS| TS["Tailscale Serve"] -->|回环端口| HB
 ```
 
 ### 2.1 本机与远端的共同规则
@@ -56,7 +56,7 @@ flowchart LR
 2. **托管**　有运行任务、待审批、待恢复写入或已启用远程访问时，主机进程保持运行。关闭标签、窗口或控制端不会停止任务。仅本机使用且空闲时允许退出。远程常驻采用用户级托管，分别验证 macOS、Windows、Linux 的登录、退出和重启行为。显式停止主机前展示受影响任务。
 3. **切换**　A 的桌面主进程直接连 B。A 的本地主机不替 B 执行。保存 A 的视图后先读 B 仍在有效授权范围内的缓存，再核对设备权限、主机实例、协议版本和能力。授权有效并完成状态核对后才允许写入。切回 A 只切订阅和视图，B 继续运行。离线时保留草稿和已标记时间的只读快照。
 4. **归属**　所有命令绑定目标主机、资源 ID 与预期版本。接收事件时按 `hostId + 会话 ID + 订阅代次` 归位。迟到的 B 事件不能改变当前 A 的选中项。切换失败、休眠或凭据失效时不得改投本机。
-5. **移动端**　手机直接配对执行主机，不依赖 A 在线。设备分别保存选中项和未发草稿。待办和已提交消息由主机同步。局域网直连先交付，公网转发与系统推送作为可选通道，单独验证部署和授权。断线后以主机状态为准，通知不承载审批决定。
+5. **移动端**　手机直接配对执行主机，不依赖 A 在线。设备分别保存选中项和未发草稿。待办和已提交消息由主机同步。通过 Tailscale 私网接入，优先直连，区分中继回退与离线。系统推送单独验证。断线后以主机状态为准，通知不承载审批决定。
 
 ### 2.2 安全边界
 

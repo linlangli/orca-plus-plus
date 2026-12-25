@@ -438,3 +438,39 @@
   display: block;
   text-align: center;
 }
+#mock .ts-ready {
+  background: var(--shade);
+  border-radius: 10px;
+  padding: 12px;
+  gap: 8px;
+}
+#mock .ts-qr {
+  display: flex;
+  justify-content: center;
+  margin: 22px auto 15px;
+}
+#mock .ts-qr img {
+  border-radius: 12px;
+  image-rendering: pixelated;
+}
+#mock .ts-guide {
+  text-align: center;
+}
+#mock .ts-checks > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 18px 0;
+}
+#mock .ts-checks .stack small {
+  white-space: normal;
+  line-height: 1.65;
+}
+#mock .ts-details > div {
+  min-height: 38px;
+  color: var(--mut);
+}
+#mock .ts-details b {
+  color: var(--fg);
+  font-weight: 500;
+}

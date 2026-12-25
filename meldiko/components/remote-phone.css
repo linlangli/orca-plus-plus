@@ -430,16 +430,6 @@
 #mock .rx-enroll .rx-digits {
   margin: 0 auto 24px;
 }
-#mock .rx-digits:focus-within b:empty:not(b:empty + b) {
-  box-shadow: inset 0 0 0 1.5px var(--blue);
-}
-#mock .rx-digits input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-}
 #mock .rx-enroll .contrast {
   width: 100%;
   height: 46px;

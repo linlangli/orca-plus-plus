@@ -59,11 +59,11 @@ function createRemoteDevices(api, controls) {
       'beforeend',
       `<div class="pop hd-menu" role="menu" aria-label="设备管理">
       <div class="caption-label el">${esc(hosts[id][0])}</div>
-      ${remote ? option('edit-name', 'Pencil', '编辑名称') : ''}
+      ${option('edit-name', 'Pencil', '编辑名称')}
       ${option('info:' + id, 'Monitor', '设备详情')}
       ${remote ? option((lost ? 'retry:' : 'disconnect:') + id, lost ? 'RotateCw' : 'Link2', lost ? '重新连接' : '断开连接') : ''}
-      ${line}${option('add-host', 'Plus', '添加远程设备')}
-      ${remote ? option('delete-host', 'Trash2', '删除设备', 'hd-red') : ''}
+      ${remote ? '' : option('pair', 'Smartphone', '连接手机') + option('authorized', 'ShieldCheck', '已授权设备') + option('access', store().pausedAccess ? 'Link2' : 'Check', '允许远程访问')}
+      ${remote ? line + option('delete-host', 'Trash2', '移除远程设备', 'hd-red') : ''}
     </div>`
     )
     const popup = main.querySelector('.hd-menu')
@@ -106,9 +106,9 @@ function createRemoteDevices(api, controls) {
       : verify
         ? '核对配对信息'
         : remove
-          ? '删除设备'
+          ? '移除远程设备'
           : '编辑设备名称'
-    const commit = remove ? '确认删除' : add ? '下一步' : verify ? '模拟远端批准' : '保存'
+    const commit = remove ? '确认移除' : add ? '下一步' : verify ? '模拟远端批准' : '保存'
     const name = esc(draft)
     const identity =
       (verify || remove) &&
