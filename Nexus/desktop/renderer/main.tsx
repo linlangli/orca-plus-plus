@@ -93,6 +93,7 @@ function Workbench({ seed, alias, target, switchTo }: Route & { switchTo: Switch
           {sidebar && (
             <Sidebar
               key={snapshot?.hostId}
+              merge={setMerge}
               {...{
                 snapshot,
                 session,
@@ -192,7 +193,11 @@ function Workbench({ seed, alias, target, switchTo }: Route & { switchTo: Switch
               <Conversation
                 local={!alias}
                 ready={account.ready}
-                key={session.id === codexBotId ? snapshot.revision.split('.')[0] : session.id}
+                key={
+                  session.id === codexBotId || session.botAvatar !== undefined
+                    ? session.id + snapshot.revision.split('.')[0]
+                    : session.id
+                }
                 {...{ snapshot, session, online, refresh, jump, choose }}
               />
             ) : (

@@ -1,0 +1,134 @@
+import { useState } from 'react'
+import { ChevronDown, ChevronRight, Combine, Copy, MessageSquare, Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import type { Session, Snapshot } from '../../protocol'
+import { Actions, renameAction, type Action, type Rename } from './workbench-controls'
+import { Activity } from './session-activity'
+export function WorkspaceRow({
+  hostId,
+  workspace: w,
+  name,
+  items,
+  session,
+  row,
+  online,
+  addSession,
+  openWorkspace,
+  choose,
+  rename,
+  archive,
+  merge
+}: {
+  hostId: string
+  workspace: Snapshot['workspaces'][number]
+  name: string
+  items: Session[]
+  session?: Session
+  row: string
+  online: boolean
+  addSession: (id: string) => void
+  openWorkspace: (id: string) => void
+  choose: (id: string) => void
+  rename: Rename
+  archive: Action[]
+  merge: (s: Session) => void
+}) {
+  const key = `workspace.expanded.${hostId}.${w.id}`
+  const [expanded, setExpanded] = useState(() => localStorage.getItem(key) === '1')
+  function toggle(value: boolean) {
+    setExpanded(value)
+    localStorage.setItem(key, value ? '1' : '0')
+  }
+  const [copyError, failed] = useState(false)
+  const Chevron = expanded ? ChevronDown : ChevronRight
+  const add = { label: '新建会话', icon: <Plus />, run: () => addSession(w.id), disabled: !online }
+  const combine = (s: Session) => ({
+    label: '合并会话',
+    icon: <Combine />,
+    run: () => merge(s),
+    disabled: !online || items.length < 2
+  })
+  return (
+    <>
+      <Actions
+        actions={[
+          add,
+          {
+            label: expanded ? '收起会话' : '展开会话',
+            icon: <Chevron />,
+            run: () => toggle(!expanded)
+          },
+          ...(items.length > 1
+            ? [combine(items.find((s) => s.id === session?.id) ?? items[0])]
+            : []),
+          {
+            label: '复制路径',
+            icon: <Copy />,
+            run: () =>
+              void navigator.clipboard.writeText(w.path).then(
+                () => failed(false),
+                () => failed(true)
+              )
+          },
+          renameAction(rename, 'workspace', w.id, w.name),
+          ...archive
+        ]}
+      >
+        <div className="flex items-center pl-3">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="size-5 text-muted-foreground"
+            aria-label={`${expanded ? '收起' : '展开'}会话 · ${name}`}
+            aria-expanded={expanded}
+            onClick={() => toggle(!expanded)}
+          >
+            <Chevron />
+          </Button>
+          <Button
+            variant="ghost"
+            title={w.path}
+            className={row}
+            data-current={session?.workspaceId === w.id}
+            onClick={() => openWorkspace(w.id)}
+          >
+            <span className="truncate">{name}</span>
+            <span className="ml-auto flex items-center gap-1.5 text-2xs text-muted-foreground">
+              <Activity items={items} />
+              {items.length}
+            </span>
+          </Button>
+        </div>
+      </Actions>
+      {copyError && (
+        <p role="alert" className="text-xs text-destructive">
+          复制路径失败
+        </p>
+      )}
+      {expanded &&
+        items.map((s) => (
+          <Actions
+            key={s.id}
+            actions={[
+              { label: '打开会话', icon: <MessageSquare />, run: () => choose(s.id) },
+              add,
+              renameAction(rename, 'session', s.id, s.title),
+              combine(s)
+            ]}
+          >
+            <Button
+              variant="ghost"
+              className={`${row} w-full pl-10`}
+              data-current={s.id === session?.id}
+              onClick={() => choose(s.id)}
+              title={s.title}
+            >
+              <MessageSquare className="size-3.5 text-muted-foreground" />
+              <span className="truncate">{s.title}</span>
+              <Activity items={[s]} />
+            </Button>
+          </Actions>
+        ))}
+    </>
+  )
+}

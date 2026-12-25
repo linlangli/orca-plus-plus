@@ -271,7 +271,11 @@ export function Composer({
           </Button>
         )}
         <span className="truncate">
-          {session.id === codexBotId ? 'Bot 对话' : chat ? '独立聊天' : session.title}
+          {session.id === codexBotId || session.botAvatar !== undefined
+            ? 'Bot 对话'
+            : chat
+              ? '独立聊天'
+              : session.title}
         </span>
         <span className="ml-auto rounded-md bg-muted px-2 py-0.5">
           ›_　{local ? (routing.provider ? engine(routing.provider) : '未选择') : '远端主机'}

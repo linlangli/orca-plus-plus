@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Combine, History, Plus, X } from 'lucide-react'
+import { Pin, PinOff, Check, ChevronDown, Combine, History, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Session, Snapshot } from '../../protocol'
 import { Actions, IconButton, More, renameAction, type Rename } from './workbench-controls'
-import { Activity } from './sidebar'
+import { Activity } from './session-activity'
 
 function readList(key: string): string[] {
   try {
@@ -38,14 +38,22 @@ export function SessionTabs({
 }: Props) {
   const key = `tabs.${snapshot.hostId}.${current.workspaceId}`
   const [closed, setClosed] = useState(() => readList(`${key}.closed`))
+  const [pins, setPins] = useState(() => readList(`${key}.pins`))
+  function pin(id: string) {
+    const next = pins.includes(id) ? pins.filter((x) => x !== id) : [...pins, id]
+    localStorage.setItem(`${key}.pins`, JSON.stringify(next))
+    setPins(next)
+  }
   const [order, setOrder] = useState(() => readList(`${key}.order`))
   const selected = useRef<HTMLDivElement>(null)
   const sessions = snapshot.sessions.filter((s) => s.workspaceId === current.workspaceId)
   const byId = new Map(sessions.map((s) => [s.id, s]))
-  const tabs = Array.from(new Set([...order, ...byId.keys()])).flatMap((id) => {
-    const s = byId.get(id)
-    return s && (!closed.includes(id) || (!empty && id === current.id)) ? [s] : []
-  })
+  const tabs = Array.from(new Set([...order, ...byId.keys()]))
+    .flatMap((id) => {
+      const s = byId.get(id)
+      return s && (!closed.includes(id) || (!empty && id === current.id)) ? [s] : []
+    })
+    .sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id)))
   useEffect(() => {
     selected.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     if (!empty && closed.includes(current.id)) {
@@ -67,7 +75,18 @@ export function SessionTabs({
     }
   }
 
+  function hide(group: Session[], keep: Session) {
+    const next = [...new Set([...closed, ...group.map((s) => s.id)])]
+    localStorage.setItem(`${key}.closed`, JSON.stringify(next))
+    setClosed(next)
+    if (next.includes(current.id)) {
+      choose(keep.id)
+    }
+  }
   function reorder(id: string, target: string) {
+    if (pins.includes(id) !== pins.includes(target)) {
+      return
+    }
     const ids = tabs.map((s) => s.id)
     const start = ids.indexOf(id)
     const end = ids.indexOf(target)
@@ -83,18 +102,57 @@ export function SessionTabs({
   return (
     <>
       <div className="flex min-w-0 gap-1 overflow-x-auto">
-        {tabs.map((tab) => {
+        {tabs.map((tab, index) => {
           const active = tab.id === current.id
+          const pinned = pins.includes(tab.id)
+          const closable = tabs.filter((t) => !pins.includes(t.id) && t.id !== tab.id)
+          const left = tabs.slice(0, index).filter((t) => !pins.includes(t.id))
+          const right = tabs.slice(index + 1).filter((t) => !pins.includes(t.id))
           return (
             <Actions
               key={tab.id}
               actions={[
+                { label: '新建会话', icon: <Plus />, run: add, disabled: !online },
+                {
+                  label: pinned ? '取消固定' : '固定页签',
+                  icon: pinned ? <PinOff /> : <Pin />,
+                  run: () => pin(tab.id)
+                },
                 renameAction(rename, 'session', tab.id, tab.title),
                 {
                   label: '合并会话',
                   icon: <Combine />,
                   run: () => merge(tab),
                   disabled: !canMerge
+                },
+                {
+                  label: '关闭其他页签',
+                  icon: <X />,
+                  run: () => hide(closable, tab),
+                  disabled: !closable.length
+                },
+                {
+                  label: '关闭左侧页签',
+                  icon: <X />,
+                  run: () => hide(left, tab),
+                  disabled: !left.length
+                },
+                {
+                  label: '关闭右侧页签',
+                  icon: <X />,
+                  run: () => hide(right, tab),
+                  disabled: !right.length
+                },
+                {
+                  label: '恢复上次关闭的页签',
+                  icon: <History />,
+                  run: () => {
+                    const last = closed.at(-1)
+                    if (last) {
+                      choose(last)
+                    }
+                  },
+                  disabled: !closed.length
                 },
                 { label: '关闭页签', icon: <X />, run: () => close(tab) }
               ]}
@@ -118,6 +176,7 @@ export function SessionTabs({
                   aria-pressed={active}
                   onClick={() => choose(tab.id)}
                 >
+                  {pinned && <Pin className="size-3" />}
                   <Activity items={[tab]} />
                   {tab.sources.length > 0 && <Combine className="size-3.5 text-muted-foreground" />}
                   <span className="max-w-40 truncate">{tab.title}</span>

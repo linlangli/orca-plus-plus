@@ -6,20 +6,25 @@ import type { Session } from '../../protocol'
 import { busy, explain } from './session-state'
 
 export function useChatRemoval(hostId: string | undefined, refresh: () => void) {
-  const [target, setTarget] = useState<Session>()
-  function action(session: Session) {
+  const [target, setTarget] = useState<{ session: Session; destroy: boolean }>()
+  function action(session: Session, destroy = false) {
     return {
-      label: session.id === codexBotId ? '清空对话' : '删除',
+      label: destroy
+        ? '删除 Bot'
+        : session.id === codexBotId || session.botAvatar !== undefined
+          ? '清空对话'
+          : '删除',
       icon: <Trash2 />,
       destructive: true,
-      run: () => setTarget(session)
+      run: () => setTarget({ session, destroy })
     }
   }
   return {
     action,
     dialog: target && hostId && (
       <RemoveChat
-        session={target}
+        session={target.session}
+        destroy={target.destroy}
         hostId={hostId}
         close={() => setTarget(undefined)}
         refresh={refresh}
@@ -28,12 +33,14 @@ export function useChatRemoval(hostId: string | undefined, refresh: () => void) 
   }
 }
 function RemoveChat({
+  destroy,
   session,
   hostId,
   close,
   refresh
 }: {
   session: Session
+  destroy: boolean
   hostId: string
   close: () => void
   refresh: () => void
@@ -41,8 +48,8 @@ function RemoveChat({
   const ref = useRef<HTMLDialogElement>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
-  const bot = session.id === codexBotId
-  const title = bot ? '清空对话' : '删除聊天'
+  const bot = !destroy && (session.id === codexBotId || session.botAvatar !== undefined)
+  const title = destroy ? '删除 Bot' : bot ? '清空对话' : '删除聊天'
   const blocked = busy(session) || session.queue.items.length > 0
   useEffect(() => {
     ref.current?.showModal()
@@ -50,7 +57,9 @@ function RemoveChat({
   async function remove() {
     setPending(true)
     try {
-      await window.nexus.deleteChat(session.id, session.runId)
+      await (destroy
+        ? window.nexus.bot({ kind: 'remove', id: session.id, runId: session.runId })
+        : window.nexus.deleteChat(session.id, session.runId))
       localStorage.removeItem(`images.${hostId}.${session.id}`)
       localStorage.removeItem(`draft.${hostId}.${session.id}`)
       localStorage.removeItem(`scroll.${hostId}.${session.id}`)
@@ -80,7 +89,8 @@ function RemoveChat({
           '请先结束当前任务并处理排队消息。'
         ) : (
           <>
-            将删除「{session.title}」在 Nexus 中的聊天记录和本机草稿。
+            {destroy ? '将永久删除 Bot 配置及' : '将删除'}「{session.title}」在 Nexus
+            中的聊天记录和本机草稿。
             {bot ? 'Bot 和名称会保留。' : ''}此操作无法撤销。
           </>
         )}

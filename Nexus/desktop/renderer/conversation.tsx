@@ -1,5 +1,5 @@
 import { BranchContext, BranchDialog, type Branch } from './branch-dialog'
-import orbit from './orbit.png'
+import { BotPicture } from './bot-picture'
 import { codexBotId } from '../../protocol/bots'
 import {
   lazy,
@@ -72,7 +72,7 @@ export function Conversation({
   )
   const workspace = snapshot.workspaces.find((w) => w.id === session.workspaceId)
   const chat = workspace?.kind === 'chat'
-  const bot = session.id === codexBotId
+  const bot = session.id === codexBotId || session.botAvatar !== undefined
   const position = `scroll.${snapshot.hostId}.${session.id}`
   useLayoutEffect(() => {
     const el = scroll.current
@@ -225,7 +225,7 @@ export function Conversation({
             <div className="m-auto flex flex-col items-center gap-2 text-center">
               <div className="mb-1 rounded-2xl bg-muted p-3">
                 {bot ? (
-                  <img src={orbit} alt="" className="size-8" />
+                  <BotPicture session={session} large />
                 ) : chat ? (
                   <MessageSquare className="size-6" />
                 ) : (

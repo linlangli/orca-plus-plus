@@ -1,12 +1,15 @@
 import type { PeerEntry } from '../../protocol/peers'
+import { WorkspaceRow } from './workspace-row'
 import { useRailWidth } from './rail-width'
 import { useChatRemoval } from './chat-removal'
 import { codexBotId } from '../../protocol/bots'
-import { CodexBot } from './codex-bot'
+import { BotList } from './codex-bot'
 
 import { AccountFooter } from './account-footer'
 import { useState, lazy, Suspense } from 'react'
 import {
+  Pin,
+  PinOff,
   PanelLeft,
   ChevronDown,
   ChevronRight,
@@ -14,15 +17,13 @@ import {
   FolderOpen,
   FolderPlus,
   Layers,
-  LoaderCircle,
   MessageSquare,
   Plus,
-  Search,
-  ShieldCheck
+  Search
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Session, Snapshot } from '../../protocol'
-import { busy } from './session-state'
+import { Activity } from './session-activity'
 import { useWorkspaceArchive } from './workspace-archive'
 import { HostPicker, type SwitchHost } from './host-picker'
 import { Actions, IconButton, renameAction, type Rename } from './workbench-controls'
@@ -44,21 +45,12 @@ type Props = {
   openWorkspace: (id: string) => void
   addProject: (id?: string) => void
   addChat: (bot?: 'codex') => void
+  merge: (s: Session) => void
   addSession: (workspaceId: string) => void
   onSearch: () => void
   rename: Rename
   created: (id: string) => void
   account: { label: string; show: () => void }
-}
-
-export function Activity({ items }: { items: Session[] }) {
-  if (items.some((s) => s.status === 'approval')) {
-    return <ShieldCheck aria-label="等待审批" className="size-3.5 text-status-warning-foreground" />
-  }
-  if (items.some(busy)) {
-    return <LoaderCircle aria-label="执行中" className="size-3 animate-spin" />
-  }
-  return null
 }
 
 const row =
@@ -79,28 +71,50 @@ export function Sidebar({
   openWorkspace,
   addProject,
   addChat,
+  merge,
   addSession,
   onSearch,
   account,
   created,
   rename
 }: Props) {
+  const pinKey = `pins.${snapshot?.hostId}`
+  const [pinned, pin] = useState<string[]>(() => localStorage.getItem(pinKey)?.split(',') ?? [])
+  function pinAction(id: string) {
+    const active = pinned.includes(id)
+    return {
+      label: active ? '取消置顶' : '置顶',
+      icon: active ? <PinOff /> : <Pin />,
+      run: () => {
+        const list = active ? pinned.filter((x) => x !== id) : [id, ...pinned]
+        localStorage.setItem(pinKey, list.join(','))
+        pin(list)
+      }
+    }
+  }
+  const rank = (id: string) => (pinned.includes(id) ? pinned.indexOf(id) : Infinity)
+  const sort = (a: { id: string }, b: { id: string }) => rank(a.id) - rank(b.id)
   const rail = useRailWidth()
   const removal = useChatRemoval(snapshot?.hostId, refresh)
   const [creating, setCreating] = useState<Snapshot['projects'][number]>()
-  const [folded, setFolded] = useState<string[]>([])
+  const foldKey = `folded.${snapshot?.hostId}`
+  const [folded, fold] = useState<string[]>(() => localStorage.getItem(foldKey)?.split(',') ?? [])
+  function setFolded(ids: string[]) {
+    fold(ids)
+    localStorage.setItem(foldKey, ids.join(','))
+  }
   const online = !!snapshot && !failure
   const local = online && !alias
-  const expand = (id: string) => setFolded((v) => v.filter((item) => item !== id))
+  const expand = (id: string) => setFolded(folded.filter((item) => item !== id))
   const archive = useWorkspaceArchive(local ? snapshot : undefined, refresh, created, expand)
   const workspaces = Map.groupBy(snapshot?.workspaces ?? [], (w) => w.projectId)
   const sessions = Map.groupBy(snapshot?.sessions ?? [], (s) => s.workspaceId)
   const chatIds = new Set(snapshot?.workspaces.filter((w) => w.kind === 'chat').map((w) => w.id))
-  const bot = snapshot?.sessions.find((s) => s.id === codexBotId)
   const chats =
     snapshot?.sessions
-      .filter((s) => s.id !== codexBotId && chatIds.has(s.workspaceId))
-      .toReversed() ?? []
+      .filter((s) => s.botAvatar === undefined && s.id !== codexBotId && chatIds.has(s.workspaceId))
+      .toReversed()
+      .sort(sort) ?? []
   return (
     <aside
       style={{ width: rail.width }}
@@ -126,15 +140,9 @@ export function Sidebar({
         }}
       />
       <nav className="min-h-0 flex-1 overflow-auto">
-        <div className={heading}>Bots</div>
-        <CodexBot
-          online={online}
-          current={session?.id === codexBotId}
-          session={bot}
-          rename={rename}
-          clear={bot ? removal.action(bot) : undefined}
-          row={row}
-          open={() => (bot ? choose(bot.id) : addChat('codex'))}
+        <BotList
+          {...{ snapshot, online, local, session, rename, choose, row, heading, created, addChat }}
+          action={removal.action}
         />
         <div className={heading}>
           Chats
@@ -154,7 +162,11 @@ export function Sidebar({
         {chats.map((s) => (
           <Actions
             key={s.id}
-            actions={[renameAction(rename, 'session', s.id, s.title), removal.action(s)]}
+            actions={[
+              pinAction(s.id),
+              renameAction(rename, 'session', s.id, s.title),
+              removal.action(s)
+            ]}
           >
             <Button
               variant="ghost"
@@ -165,6 +177,7 @@ export function Sidebar({
             >
               <MessageSquare className="text-muted-foreground" />
               <span className="truncate">{s.title}</span>
+              {pinned.includes(s.id) && <Pin className="ml-auto size-3" />}
               <Activity items={[s]} />
             </Button>
           </Actions>
@@ -190,7 +203,7 @@ export function Sidebar({
             </div>
           )}
         </div>
-        {snapshot?.projects.map((project) => {
+        {snapshot?.projects.toSorted(sort).map((project) => {
           const closed = folded.includes(project.id)
           const dirs = workspaces.get(project.id) ?? []
           const add = () => {
@@ -203,6 +216,31 @@ export function Sidebar({
               <div className="group flex items-center">
                 <Actions
                   actions={[
+                    pinAction(project.id),
+                    {
+                      label: '收起其他项目',
+                      icon: <ChevronRight />,
+                      disabled: snapshot.projects.length < 2,
+                      run: () =>
+                        setFolded(
+                          snapshot.projects.filter((x) => x.id !== project.id).map((x) => x.id)
+                        )
+                    },
+                    ...(dirs.length
+                      ? [
+                          {
+                            label: dirs.some((w) => w.id === project.id)
+                              ? '新建主工作区会话'
+                              : '新建会话',
+                            icon: <Plus />,
+                            run: () => {
+                              expand(project.id)
+                              addSession((dirs.find((w) => w.id === project.id) ?? dirs[0]).id)
+                            },
+                            disabled: !online
+                          }
+                        ]
+                      : []),
                     ...(local
                       ? [
                           { label: '新建工作树', icon: <Layers />, run: add },
@@ -230,6 +268,7 @@ export function Sidebar({
                   >
                     <FolderIcon className="text-muted-foreground" />
                     <span className="truncate font-medium">{project.name}</span>
+                    {pinned.includes(project.id) && <Pin className="size-3" />}
                     {closed ? (
                       <ChevronRight className="size-3 text-muted-foreground" />
                     ) : (
@@ -249,36 +288,15 @@ export function Sidebar({
                 dirs.map((w) => {
                   const items = sessions.get(w.id) ?? []
                   return (
-                    <Actions
+                    <WorkspaceRow
+                      hostId={snapshot.hostId}
                       key={w.id}
-                      actions={[
-                        {
-                          label: '新建会话',
-                          icon: <Plus />,
-                          run: () => addSession(w.id),
-                          disabled: !online
-                        },
-                        renameAction(rename, 'workspace', w.id, w.name),
-                        ...archive.workspaceActions(w.id)
-                      ]}
-                    >
-                      <Button
-                        variant="ghost"
-                        title={w.path}
-                        className={`${row} w-full pl-6`}
-                        data-current={session?.workspaceId === w.id}
-                        onClick={() => openWorkspace(w.id)}
-                      >
-                        <Layers className="size-3.5 text-muted-foreground" />
-                        <span className="truncate">
-                          {w.id === project.id && w.name === project.name ? '主工作区' : w.name}
-                        </span>
-                        <span className="ml-auto flex items-center gap-1.5 text-2xs text-muted-foreground">
-                          <Activity items={items} />
-                          {items.length}
-                        </span>
-                      </Button>
-                    </Actions>
+                      workspace={w}
+                      name={w.id === project.id && w.name === project.name ? '主工作区' : w.name}
+                      {...{ items, session, row, addSession, openWorkspace, choose, rename, merge }}
+                      online={online && !snapshot.hasMore}
+                      archive={archive.workspaceActions(w.id)}
+                    />
                   )
                 })}
             </div>
