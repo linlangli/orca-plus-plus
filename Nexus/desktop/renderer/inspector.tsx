@@ -161,7 +161,7 @@ export function Inspector({
     <aside
       style={panel.full ? undefined : { width: rail.width }}
       aria-label="工作树预览"
-      className={`${panel.full ? 'absolute inset-0 z-20' : 'relative min-w-80'} flex shrink-0 flex-col border-l border-border bg-background`}
+      className={`${panel.full ? 'absolute inset-0 z-20' : 'relative min-w-80'} ${panel.open ? 'flex' : 'hidden'} shrink-0 flex-col border-l border-border bg-background`}
     >
       {!panel.full && rail.handle}
       <header
@@ -248,7 +248,7 @@ export function Inspector({
       )}
       {panel.tabs.includes('page') && (
         <PagePreview
-          visible={panel.current === 'page'}
+          visible={panel.open && panel.current === 'page'}
           storageKey={inspector.viewKey('page')}
           local={local}
         />
@@ -256,7 +256,7 @@ export function Inspector({
       {panel.tabs.includes('terminal') && files && directory && (
         <Suspense fallback={null}>
           <TerminalPanel
-            visible={panel.current === 'terminal'}
+            visible={panel.open && panel.current === 'terminal'}
             workspace={workspaceId}
             path={directory.path}
           />

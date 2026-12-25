@@ -233,7 +233,7 @@ function Workbench({ seed, alias, target, switchTo }: Route & { switchTo: Switch
             )}
           </section>
           {account.dialog}
-          {right && snapshot && (
+          {workspace && (right || inspector.panel.tabs.includes('page')) && snapshot && (
             <Inspector
               current={session?.id}
               key={workspace.id}
