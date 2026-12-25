@@ -23,17 +23,26 @@ export class ChatStore {
   }
   initialize() {
     this.db.exec(
-      'CREATE TABLE IF NOT EXISTS custom_bots(id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE, avatar TEXT NOT NULL,instructions TEXT NOT NULL)'
+      'CREATE TABLE IF NOT EXISTS custom_bots(id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE, avatar TEXT NOT NULL,instructions TEXT NOT NULL);CREATE TABLE IF NOT EXISTS bot_preferences(id TEXT PRIMARY KEY REFERENCES custom_bots(id) ON DELETE CASCADE,memory TEXT NOT NULL,disabled INTEGER NOT NULL)'
     )
   }
+  private preferences(id: string, settings: BotSettings) {
+    this.db
+      .prepare('INSERT OR REPLACE INTO bot_preferences VALUES(?,?,?)')
+      .run(id, settings.memory ?? '', Number(!!settings.disabled))
+  }
   prompt(id: string) {
+    const prefs = this.db.prepare('SELECT * FROM bot_preferences WHERE id=?').get(id)
+    if (prefs?.disabled) {
+      throw new Error('此 Bot 已停用，请先在管理页启用')
+    }
     const text = this.db
       .prepare(
         'SELECT instructions FROM custom_bots WHERE id=? UNION ALL SELECT instructions FROM branch_roles WHERE sessionId=?'
       )
       .get(id, id)?.instructions
-    return typeof text === 'string' && text
-      ? `当前 Bot 角色设定（沿用现有工具权限）：\n${text}\n\n本轮消息：\n`
+    return text || prefs?.memory
+      ? `当前 Bot 角色设定（沿用现有工具权限）：\n${String(text ?? '')}${prefs?.memory ? `\n专属记忆：${String(prefs.memory)}` : ''}\n\n本轮消息：\n`
       : undefined
   }
   read(id: string) {
@@ -45,11 +54,13 @@ export class ChatStore {
     if (!row) {
       throw new Error('Bot 不存在')
     }
-    return botSettings.parse(row)
+    const prefs = this.db.prepare('SELECT memory,disabled FROM bot_preferences WHERE id=?').get(id)
+    return botSettings.parse({ ...row, memory: prefs?.memory ?? '', disabled: !!prefs?.disabled })
   }
   update(id: string, settings: BotSettings) {
     transaction(this.db, () => {
       this.read(id)
+      this.preferences(id, settings)
       if (
         this.db
           .prepare(
@@ -84,6 +95,7 @@ export class ChatStore {
           this.db
             .prepare('INSERT INTO custom_bots VALUES(?,?,?)')
             .run(id, settings.avatar, settings.instructions)
+          this.preferences(id, settings)
         }
       } else if (settings) {
         throw new Error('Bot 已存在')

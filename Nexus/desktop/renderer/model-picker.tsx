@@ -107,7 +107,7 @@ export function ModelPicker({
   routing
 }: {
   session: Session
-  start: (choice: Selection) => Promise<void>
+  start?: (choice: Selection) => Promise<void>
   routing: ReturnType<typeof useRouting>
 }) {
   const { route, error, saving, save, open, setOpen, choice, setChoice, quotas } = routing
@@ -249,6 +249,7 @@ export function ModelPicker({
           disabled={
             saving ||
             locked ||
+            (fork && !start) ||
             !selected ||
             quotas[sourceOf(choice.profile)]?.status === 'signedOut'
           }
@@ -289,6 +290,7 @@ export function ModelPicker({
           <Button
             size="sm"
             disabled={
+              (fork && !start) ||
               !selected ||
               (selected.provider !== 'chatgpt' && selected.provider !== 'antigravity' && !model) ||
               saving ||
@@ -298,13 +300,13 @@ export function ModelPicker({
             onClick={async () => {
               if (fork) {
                 setOpen(false)
-                await start(choice)
+                await start?.(choice)
               } else if (await save(choice)) {
                 setOpen(false)
               }
             }}
           >
-            {fork ? '切换并继续' : '应用'}
+            {fork && !start ? '已绑定原账户' : fork ? '切换并继续' : '应用'}
           </Button>
         </div>
       </PopoverContent>

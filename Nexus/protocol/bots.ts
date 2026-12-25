@@ -14,6 +14,8 @@ export const botSettings = z.strictObject({
     .trim()
     .max(16)
     .refine((value) => Array.from(new Intl.Segmenter().segment(value)).length <= 1),
+  disabled: z.boolean().optional(),
+  memory: z.string().trim().max(4000).optional(),
   instructions: z.string().trim().max(4000)
 })
 export type BotSettings = z.infer<typeof botSettings>

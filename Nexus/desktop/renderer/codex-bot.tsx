@@ -1,7 +1,8 @@
 import { IconButton, Actions, renameAction, type Rename, type Action } from './workbench-controls'
 import { codexBotId } from '../../protocol/bots'
 import { Input } from '@/components/ui/input'
-import { Pencil, Plus, MessageSquare, ListFilter } from 'lucide-react'
+import { BotManager } from './bot-manager'
+import { Settings2, Pencil, Plus, MessageSquare, ListFilter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Snapshot, Session } from '../../protocol'
 import { busy } from './session-state'
@@ -44,10 +45,18 @@ export function BotList({
   const [status, select] = useState('all')
   const rank = (bot?: Session) =>
     pinned.includes(bot?.id ?? codexBotId) ? pinned.indexOf(bot?.id ?? codexBotId) : Infinity
-  const bots = [
-    snapshot?.sessions.find((s) => s.id === codexBotId),
-    ...(snapshot?.sessions.filter((s) => s.botAvatar !== undefined) ?? [])
-  ]
+  const [manager, manage] = useState(false)
+  const key = `bot-order.${snapshot?.hostId}`
+  const [sorted, sort] = useState<{ key: string; ids: string[] }>()
+  const order = sorted?.key === key ? sorted.ids : (localStorage.getItem(key)?.split(',') ?? [])
+  const position = (s?: Session) => {
+    const index = order.indexOf(s?.id ?? '')
+    return !s || s.id === codexBotId ? -1 : index === -1 ? Infinity : index
+  }
+  const custom = (snapshot?.sessions.filter((s) => s.botAvatar !== undefined) ?? []).sort(
+    (a, b) => position(a) - position(b)
+  )
+  const bots = [snapshot?.sessions.find((s) => s.id === codexBotId), ...custom]
     .sort((a, b) => rank(a) - rank(b))
     .filter(
       (b) =>
@@ -65,6 +74,11 @@ export function BotList({
       <div className={heading}>
         Bots
         <div className="flex items-center">
+          {local && snapshot && (
+            <IconButton label="管理 Bot" onClick={() => manage(true)}>
+              <Settings2 />
+            </IconButton>
+          )}
           <IconButton label="筛选 Bot" onClick={() => toggle(!filtering)}>
             <ListFilter />
           </IconButton>
@@ -117,6 +131,21 @@ export function BotList({
           ]}
         />
       ))}
+      {manager && local && (
+        <BotManager
+          bots={custom}
+          close={() => manage(false)}
+          choose={choose}
+          edit={(id) => {
+            manage(false)
+            edit({ id })
+          }}
+          reorder={(ids) => {
+            localStorage.setItem(key, ids.join(','))
+            sort({ key, ids })
+          }}
+        />
+      )}
       {editor && <BotEditor id={editor.id} close={() => edit(undefined)} created={created} />}
     </>
   )
@@ -164,9 +193,17 @@ function BotRow({
         <span className="truncate">{name}</span>
         <span className="ml-auto inline-flex items-center gap-1 text-2xs text-muted-foreground">
           <span
-            className={`size-1.5 rounded-full ${!online ? 'bg-muted-foreground' : waiting ? 'bg-status-warning-foreground' : 'bg-status-success'}`}
+            className={`size-1.5 rounded-full ${session?.botDisabled || !online ? 'bg-muted-foreground' : waiting ? 'bg-status-warning-foreground' : 'bg-status-success'}`}
           />
-          {!online ? '离线' : waiting ? '待审批' : session && busy(session) ? '运行中' : '空闲'}
+          {session?.botDisabled
+            ? '已停用'
+            : !online
+              ? '离线'
+              : waiting
+                ? '待审批'
+                : session && busy(session)
+                  ? '运行中'
+                  : '空闲'}
         </span>
       </Button>
     </Actions>

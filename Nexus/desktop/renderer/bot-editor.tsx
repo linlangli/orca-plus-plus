@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { explain } from './session-state'
 import { BotPicture } from './bot-picture'
-import { botSettings } from '../../protocol/bots'
+import { botSettings, type BotSettings } from '../../protocol/bots'
 export function BotEditor({
   id,
   close,
@@ -15,7 +15,11 @@ export function BotEditor({
   created: (id: string) => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  const [form, set] = useState({ name: '', avatar: '', instructions: '' })
+  const [form, set] = useState<BotSettings>({
+    name: '',
+    avatar: '',
+    instructions: ''
+  })
   const [ready, enable] = useState(!id)
   const [pending, wait] = useState(false)
   const [error, fail] = useState('')
@@ -121,6 +125,24 @@ export function BotEditor({
               onChange={(e) => set({ ...form, instructions: e.target.value })}
             />
           </label>
+          <label className="block">
+            专属记忆
+            <Textarea
+              className="mt-2"
+              maxLength={4000}
+              placeholder="仅发送给专属会话的模型，不复制到项目评审"
+              value={form.memory ?? ''}
+              onChange={(e) => set({ ...form, memory: e.target.value })}
+            />
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={!form.disabled}
+              onChange={(e) => set({ ...form, disabled: !e.target.checked })}
+            />
+            启用 Bot
+          </label>
           <p className="text-muted-foreground">指令随每轮消息发送。账户和模型在专属对话中选择。</p>
         </fieldset>
         {error && (
@@ -140,7 +162,12 @@ export function BotEditor({
                 void window.nexus
                   .bot({
                     kind: 'create',
-                    settings: { ...form, name: `${form.name.slice(0, 76)} 副本` }
+                    settings: {
+                      ...form,
+                      memory: '',
+                      disabled: false,
+                      name: `${form.name.slice(0, 76)} 副本`
+                    }
                   })
                   .then(
                     (r) => {

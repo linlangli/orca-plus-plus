@@ -194,6 +194,7 @@ export const snapshotSchema = z.object({
       remote: remoteRoute.optional(),
       hasCarry: z.boolean().optional(),
       roleName: z.string().max(80).optional(),
+      botDisabled: z.boolean().optional(),
       botAvatar: z.string().max(16).optional(),
       canSteer: z.boolean().optional(),
       canEdit: z.boolean(),
