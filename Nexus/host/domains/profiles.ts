@@ -115,6 +115,20 @@ export class Profiles {
     ) {
       throw new Error('账户名称已存在')
     }
+    if (action.kind === 'delete') {
+      if (!items.some((p) => p.id === action.id)) {
+        throw new Error('账户已删除或不存在')
+      }
+      const remaining = items.filter((p) => p.id !== action.id)
+      this.write(remaining, () => {
+        const home = this.directory(action.id)
+        rmSync(join(home, 'auth.json'), { force: true })
+        rmSync(join(home, '.gemini', 'antigravity-cli', 'antigravity-oauth-token'), { force: true })
+        rmSync(this.secretPath(action.id), { force: true })
+      })
+      this.agyCatalog.delete(action.id)
+      return remaining
+    }
     if ('id' in action) {
       const p = items.find((x) => x.id === action.id)
       if (!p) {
@@ -177,14 +191,18 @@ export class Profiles {
       }
       items.push(item)
     }
+    this.write(items)
+    return items
+  }
+  private write(items: ProfileInfo[], beforeCommit?: () => void) {
     const tmp = `${this.path}.${randomUUID()}`
     try {
       writeFileSync(tmp, JSON.stringify(items), { mode: 0o600, flag: 'wx' })
+      beforeCommit?.()
       renameSync(tmp, this.path)
     } finally {
       rmSync(tmp, { force: true })
     }
-    return items
   }
   key(profile: ProfileInfo) {
     const home = this.directory(profile.id)

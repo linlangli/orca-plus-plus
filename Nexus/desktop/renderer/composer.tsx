@@ -60,7 +60,7 @@ export function Composer({
     disabled ||
     images.loading ||
     (enqueue && !!images.urls.length) ||
-    (local && !routing.route) ||
+    (local && !routing.provider) ||
     routing.saving ||
     refs.pending ||
     !typed ||

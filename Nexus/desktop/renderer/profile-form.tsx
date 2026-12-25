@@ -13,7 +13,8 @@ export function ProfileForm({
   authorizing,
   login,
   save,
-  close
+  close,
+  remove
 }: {
   profile?: ProfileInfo
   account?: AccountState
@@ -22,6 +23,7 @@ export function ProfileForm({
   login: () => void
   save: (a: ProfileAction) => Promise<void>
   close: () => void
+  remove?: () => void
 }) {
   const [kind, setKind] = useState<ProfileInfo['provider']>(profile?.provider ?? 'chatgpt')
   const [error, setError] = useState('')
@@ -246,6 +248,18 @@ export function ProfileForm({
       )}
       {!authorizing && (
         <div className="flex justify-end gap-2">
+          {remove && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost-destructive"
+              className="mr-auto"
+              disabled={busy}
+              onClick={remove}
+            >
+              删除账户
+            </Button>
+          )}
           <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={close}>
             取消
           </Button>

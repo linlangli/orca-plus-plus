@@ -105,7 +105,9 @@ export function ModelPicker({
   const options =
     selected?.models.filter((m) => `${m.id} ${title(m.id)}`.toLowerCase().includes(needle)) ?? []
   const model = selected?.models.find((m) => m.id === choice.model)
-  const label = route?.profiles.find((p) => p.id === current?.profile)?.name
+  const label =
+    route?.profiles.find((p) => p.id === current?.profile)?.name ??
+    (current ? '账户已删除' : undefined)
   const fork = session.hasThread && choice.profile !== current?.profile
   const locked = busy(session) || !!session.queue.items.length
   return (

@@ -1,4 +1,6 @@
 import { Input } from '@/components/ui/input'
+import { explain } from './session-state'
+import { DeleteProfileConfirmation } from './delete-profile-confirmation'
 import { ProfileForm } from './profile-form'
 import { sourceOf, type ProfileInfo } from '../../protocol/profiles'
 import { AccountRow } from './account-row'
@@ -18,6 +20,8 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const sequence = useRef(0)
   const { profiles, refresh, pending, failed, update } = data
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [active, setActive] = useState('default')
   const [form, setForm] = useState<ProfileInfo | 'add'>()
   const state = data.accounts[sourceOf(active)]
@@ -105,6 +109,14 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
   }, [waiting, action])
 
   function close() {
+    if (deleting) {
+      return
+    }
+    if (confirmDelete) {
+      setConfirmDelete(false)
+      setError('')
+      return
+    }
     if (action === 'cancel') {
       return
     }
@@ -184,29 +196,39 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
         </Button>
       </header>
       {form ? (
-        <ProfileForm
-          profile={form === 'add' ? undefined : form}
-          account={state}
-          authorized={authorized && form !== 'add'}
-          authorizing={waiting || !!action}
-          login={() => void request('login')}
-          close={() => {
-            setError('')
-            setForm(undefined)
-          }}
-          save={async (a) => {
-            const list = await data.manage(a)
-            setForm(undefined)
-            if (a.kind === 'add' && !a.key) {
-              const id = list.at(-1)?.id
-              if (!id) {
-                throw new Error('未找到新增账户')
-              }
-              setActive(id)
-              await request('login', false, id)
+        <div hidden={confirmDelete}>
+          <ProfileForm
+            remove={
+              form !== 'add' && form.id !== 'default'
+                ? () => {
+                    setError('')
+                    setConfirmDelete(true)
+                  }
+                : undefined
             }
-          }}
-        />
+            profile={form === 'add' ? undefined : form}
+            account={state}
+            authorized={authorized && form !== 'add'}
+            authorizing={waiting || !!action}
+            login={() => void request('login')}
+            close={() => {
+              setError('')
+              setForm(undefined)
+            }}
+            save={async (a) => {
+              const list = await data.manage(a)
+              setForm(undefined)
+              if (a.kind === 'add' && !a.key) {
+                const id = list.at(-1)?.id
+                if (!id) {
+                  throw new Error('未找到新增账户')
+                }
+                setActive(id)
+                await request('login', false, id)
+              }
+            }}
+          />
+        </div>
       ) : (
         <div className="my-3 space-y-1">
           {!profiles.length && <p className="py-2 text-muted-foreground">正在读取账户…</p>}
@@ -227,6 +249,27 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
             />
           ))}
         </div>
+      )}
+      {confirmDelete && form && form !== 'add' && form.id !== 'default' && (
+        <DeleteProfileConfirmation
+          name={form.name}
+          deleting={deleting}
+          cancel={close}
+          confirm={async () => {
+            setError('')
+            setDeleting(true)
+            try {
+              await data.manage({ kind: 'delete', id: form.id })
+              setActive('default')
+              setForm(undefined)
+              setConfirmDelete(false)
+            } catch (reason) {
+              setError(explain(reason))
+            } finally {
+              setDeleting(false)
+            }
+          }}
+        />
       )}
       {action === 'login' && (
         <p role="status" className="mt-3 text-muted-foreground">

@@ -129,6 +129,16 @@ async function serve() {
         }
         return routing.query(journal, c.input)
       case 'profiles':
+        if (c.action.kind === 'delete') {
+          if (busy()) {
+            throw new Error('请等待主机任务和授权结束后再删除账户')
+          }
+          const list = routing.registry.change(c.action)
+          const account = accounts.get(c.action.id)
+          accounts.delete(c.action.id)
+          await account?.close()
+          return list
+        }
         if (c.action.kind === 'editApi' && busy()) {
           throw new Error('请等待主机任务结束再编辑 API 账户')
         }

@@ -71,7 +71,8 @@ export const profileAction = z.discriminatedUnion('kind', [
     key: secret.optional(),
     models: z.array(modelId).min(1).max(80)
   }),
-  z.strictObject({ kind: z.literal('rename'), id: profileId, name, icon })
+  z.strictObject({ kind: z.literal('rename'), id: profileId, name, icon }),
+  z.strictObject({ kind: z.literal('delete'), id: z.union([z.literal('secondary'), z.uuid()]) })
 ])
 export type ProfileAction = z.infer<typeof profileAction>
 export type ProfileInfo = z.infer<typeof profileInfo>
