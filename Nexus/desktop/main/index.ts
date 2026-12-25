@@ -1,4 +1,5 @@
 import { hostConnections } from './host-connections'
+import { mobileControl } from './mobile'
 import { workspaceTools } from './workspace-tools'
 import { isolatePreview } from './preview-policy'
 import { botAction, codexBotId } from '../../protocol/bots'
@@ -66,6 +67,9 @@ async function open() {
       return run(...args)
     })
   }
+  const mobile = mobileControl(request, connection)
+  win.once('closed', mobile.stop)
+  handle('mobile', (name, action) => mobile.control(String(name), action))
   handle('hosts', async () => manager.list())
   handle('managePeer', (input) => manager.run(input))
   handle('attention', async (name) => {

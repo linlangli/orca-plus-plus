@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link2, Monitor, Pencil, RotateCw, ShieldCheck, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { MobileAccess } from './mobile-access'
 import { Input } from '@/components/ui/input'
 import type { Pairing } from '../../protocol/peers'
 import type { HostEntry } from './attention-feed'
@@ -239,6 +240,7 @@ export function PeerDialog({
                 </p>
               </div>
             </div>
+            {kind === 'info' && <MobileAccess alias={alias} />}
             {kind === 'info' && tasks && (
               <dl className="grid select-text grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
                 <dt className="text-muted-foreground">主机名称</dt>

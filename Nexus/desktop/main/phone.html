@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Nexus · 手机控制</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font: 16px system-ui;
+    }
+    body {
+      margin: auto;
+      max-width: 44rem;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header,
+    footer {
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+    header {
+      padding-top: max(12px, env(safe-area-inset-top));
+    }
+    footer {
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    main {
+      flex: 1;
+      overflow: auto;
+      padding: 0 16px;
+    }
+    article,
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      line-height: 1.6;
+      margin: 12px 0;
+    }
+    small,
+    pre {
+      opacity: 0.75;
+      font: 13px system-ui;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    button,
+    select,
+    textarea {
+      font: inherit;
+      min-height: 42px;
+      border: 0;
+      border-radius: 12px;
+      padding: 8px;
+    }
+    select,
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    button {
+      padding-inline: 14px;
+    }
+    aside {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    aside > *:first-child {
+      flex: 1;
+      min-width: 0;
+    }
+    article.user,
+    textarea,
+    button,
+    select {
+      background: color-mix(in srgb, CanvasText 7%, Canvas);
+    }
+    article.user {
+      margin-left: 12%;
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+    button.primary {
+      background: CanvasText;
+      color: Canvas;
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+  </style>
+  <header>
+    <aside><strong id="host">Nexus</strong><small id="state">连接中</small></aside>
+    <aside>
+      <select aria-label="会话" id="sessions"></select
+      ><button id="add">新建</button>
+    </aside>
+  </header>
+  <main></main>
+  <footer>
+    <small role="alert"></small>
+    <section hidden>
+      <pre></pre>
+      <aside><button id="deny">拒绝</button><button id="allow">允许一次</button></aside>
+    </section>
+    <aside>
+      <textarea rows="2" placeholder="发送消息…" aria-label="消息"></textarea
+      ><button class="primary" id="send">发送</button><button id="stop" hidden>停止</button>
+    </aside>
+  </footer>
+  <script src="/phone.js"></script>
+</html>

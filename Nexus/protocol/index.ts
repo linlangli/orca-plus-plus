@@ -240,6 +240,10 @@ export type NexusBridge = {
   snapshot(after?: number, hostId?: string, known?: string): Promise<Snapshot | null>
   chooseFolder(projectId?: string): Promise<string | null>
   deleteChat(sessionId: string, runId: string | null): Promise<void>
+  mobile(
+    name: string,
+    action: 'start' | 'stop' | 'status'
+  ): Promise<{ name: string; url: string; expires: number; connected: boolean } | null>
   project(
     id: string,
     action: ProjectAction

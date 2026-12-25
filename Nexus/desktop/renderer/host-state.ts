@@ -16,7 +16,14 @@ export function useHost(alias: string, seed?: Snapshot) {
     confirmed.current ||= Date.now()
     let live = true
     let timer: number
+    let errors = 0
+    let polling = false
     async function poll() {
+      if (polling || !live) {
+        return
+      }
+      polling = true
+      window.clearTimeout(timer)
       let next = 1500
       try {
         const last = previous.current
@@ -41,6 +48,7 @@ export function useHost(alias: string, seed?: Snapshot) {
           remember(alias, previous.current)
           setSnapshot(previous.current)
         }
+        errors = 0
         confirmed.current = Date.now()
         setFailure('')
         const state = previous.current
@@ -50,6 +58,7 @@ export function useHost(alias: string, seed?: Snapshot) {
         }
       } catch (error) {
         if (live) {
+          next = Math.min(12000, 1500 * 2 ** Math.min(errors++, 3))
           const reason = explain(error)
           const cached = alias && previous.current && reason.includes('远程连接中断')
           if (alias && !cached) {
@@ -64,12 +73,25 @@ export function useHost(alias: string, seed?: Snapshot) {
           )
         }
       }
+      polling = false
       if (live) {
+        if (document.hidden && next > 0) {
+          next = Math.max(3000, next)
+        }
         timer = window.setTimeout(() => void poll(), next)
       }
     }
+    function resume() {
+      if (!document.hidden) {
+        void poll()
+      }
+    }
+    document.addEventListener('visibilitychange', resume)
+    window.addEventListener('online', resume)
     void poll()
     return () => {
+      document.removeEventListener('visibilitychange', resume)
+      window.removeEventListener('online', resume)
       live = false
       clearTimeout(timer)
     }
