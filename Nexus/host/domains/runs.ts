@@ -3,7 +3,7 @@ import { realpathSync, statSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 import type { Steer } from '../adapters/orca/codex-steer'
 import { runClaude } from '../adapters/orca/claude'
-import { runCodex } from '../adapters/orca/codex'
+import { runCodex, type AgentInput } from '../adapters/orca/codex'
 import type { Routing } from './routing'
 import type { Journal } from '../storage/journal'
 import { EditReviewService } from './edit-review'
@@ -97,7 +97,6 @@ export class Runs {
     images?: string[]
   ) {
     const { sessionId, controller } = run
-    const editable = target.canEdit
     const { signal } = controller
     let completed = false
     try {
@@ -107,24 +106,34 @@ export class Runs {
       const choice = this.routing.read(sessionId)
       const profile = this.routing.registry.get(choice.profile)
       const claude = profile.provider === 'anthropic'
+      const editable = target.canEdit || (claude && !target.chat)
       const runAgent = claude ? runClaude : runCodex
-      await runAgent({
-        key: this.routing.registry.key(profile),
-        endpoint: profile.endpoint,
-        images,
-        ...target,
-        home: this.routing.directory(choice.profile),
-        ...choice,
-        prompt: (target.context ?? '') + prompt,
-        tool:
-          editable && !claude
+      const cancelPending = () => {
+        if (!run.approval?.writing) {
+          this.dismiss(run, false)
+        }
+      }
+      const onEvent: AgentInput['onEvent'] = (type, text) => {
+        if (signal.aborted || !text || this.active.get(runId) !== run) {
+          return
+        }
+        for (const part of text.match(/.{1,8192}/gsu) ?? []) {
+          this.journal.event(sessionId, runId, type, part)
+        }
+      }
+      await runAgent(
+        {
+          key: this.routing.registry.key(profile),
+          endpoint: profile.endpoint,
+          images,
+          ...target,
+          home: this.routing.directory(choice.profile),
+          ...choice,
+          prompt: (target.context ?? '') + prompt,
+          tool: editable
             ? projectTool(
                 target.cwd,
-                (text) => {
-                  if (this.active.get(runId) === run && !signal.aborted) {
-                    this.journal.event(sessionId, runId, 'tool', text)
-                  }
-                },
+                (text) => onEvent('tool', text),
                 (edit) => {
                   if (choice.fullAccess && !choice.readOnly) {
                     return this.edits
@@ -140,24 +149,17 @@ export class Runs {
                 }
               )
             : undefined,
-        signal,
-        onReady: (steer) => {
-          run.steer = steer
+          signal,
+          onReady: (steer) => {
+            run.steer = steer
+          },
+          onThread: (id) => this.journal.thread(sessionId, runId, id, editable),
+          onEvent,
+          approve: (summary) => this.ask(runId, run, summary)
         },
-        onThread: (id) => this.journal.thread(sessionId, runId, id, editable && !claude),
-        onEvent: (type, text) => {
-          if (signal.aborted || !text) {
-            return
-          }
-          for (const part of text.match(/.{1,8192}/gsu) ?? []) {
-            this.journal.event(sessionId, runId, type, part)
-          }
-        },
-        approve: (summary) => this.ask(runId, run, summary)
-      })
-      if (signal.aborted) {
-        throw signal.reason
-      }
+        cancelPending
+      )
+      signal.throwIfAborted()
       this.journal.transition(sessionId, runId, 'idle', 'done', '已完成')
       completed = true
     } catch (error) {

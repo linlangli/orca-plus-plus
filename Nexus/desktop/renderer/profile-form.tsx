@@ -114,7 +114,7 @@ export function ProfileForm({
           <p className="text-muted-foreground">
             {kind === 'responses'
               ? '使用 Codex，接口需支持 /responses。'
-              : '使用本机 Claude Code，仅聊天，无项目工具。'}
+              : '使用本机 Claude Code，项目工具遵循会话权限。'}
             密钥保存在本机专用目录，消息将发往填写的地址。
           </p>
         </div>

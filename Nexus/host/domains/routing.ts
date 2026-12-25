@@ -104,9 +104,6 @@ export class Routing {
       throw new Error('请新建会话切换账户')
     }
     const profile = profiles.find((p) => p.id === choice.profile)
-    if (profile?.provider === 'anthropic' && choice.fullAccess) {
-      throw new Error('Claude Code 当前仅支持对话')
-    }
     if (profile && profile.provider !== 'chatgpt' && !choice.model) {
       throw new Error('请选择模型')
     }

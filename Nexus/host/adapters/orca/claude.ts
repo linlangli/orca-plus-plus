@@ -1,3 +1,4 @@
+import { claudeProject } from './claude-project'
 import { spawnProcess } from '@orca/process-host'
 import { forceTerminateProcessTree } from '@orca/process-host/process-tree-termination'
 import { join, delimiter } from 'node:path'
@@ -8,11 +9,21 @@ import { readRecord } from '../../../../src/main/codex/app-server/codex-item-fie
 import { codexEnvironment } from './codex-stdio'
 import type { AgentInput } from './codex'
 
-export async function runClaude(input: AgentInput): Promise<void> {
+export async function runClaude(input: AgentInput, cancelPending: () => void): Promise<void> {
   input.signal.throwIfAborted()
-  if (input.fullAccess) {
-    throw new Error('Claude Code 当前仅支持对话')
-  }
+  const lifetime = new AbortController()
+  const project =
+    !input.chat && input.tool
+      ? claudeProject({ ...input, signal: AbortSignal.any([input.signal, lifetime.signal]) })
+      : undefined
+  const init = randomUUID()
+  const mode = !project
+    ? '仅聊天'
+    : input.readOnly
+      ? '只读'
+      : input.fullAccess
+        ? '完全访问'
+        : '编辑需确认'
   if (!input.endpoint || !input.key || !input.model) {
     throw new Error('请配置 Claude Code 接口与模型')
   }
@@ -33,6 +44,14 @@ export async function runClaude(input: AgentInput): Promise<void> {
       '',
       '--strict-mcp-config',
       '--disable-slash-commands',
+      ...(project
+        ? [
+            '--allowedTools',
+            'mcp__nexus',
+            '--append-system-prompt',
+            'Use Nexus MCP tools for the selected workspace. Paths are relative to its root. Use browse for discovery. Use only the file tools to change files. Never bypass a denial.'
+          ]
+        : []),
       '--model',
       input.model,
       input.threadId ? '--resume' : '--session-id',
@@ -42,6 +61,7 @@ export async function runClaude(input: AgentInput): Promise<void> {
     env: {
       ...env,
       PATH: [env.PATH, join(homedir(), '.local', 'bin')].filter(Boolean).join(delimiter),
+      ENABLE_TOOL_SEARCH: 'false',
       CLAUDE_CONFIG_DIR: join(input.home, '.claude'),
       ANTHROPIC_API_KEY: input.key,
       ANTHROPIC_BASE_URL: input.endpoint,
@@ -78,6 +98,30 @@ export async function runClaude(input: AgentInput): Promise<void> {
       done.reject(new Error('Claude Code 未完成对话，请检查 CLI 版本和账户配置'))
     }
   })
+  function send(frame: unknown) {
+    if (!lifetime.signal.aborted && !input.signal.aborted && !child.stdin.writableEnded) {
+      child.stdin.write(`${JSON.stringify(frame)}\n`)
+    }
+  }
+  const outstanding = new Set<unknown>()
+  async function control(frame: Record<string, unknown>) {
+    const request = readRecord(frame.request)
+    const request_id = frame.request_id
+    if (project && request.subtype === 'mcp_message' && request.server_name === 'nexus') {
+      outstanding.add(request_id)
+      const mcp_response = await project.rpc(readRecord(request.message))
+      outstanding.delete(request_id)
+      send({
+        type: 'control_response',
+        response: { subtype: 'success', request_id, response: { mcp_response } }
+      })
+    } else {
+      send({
+        type: 'control_response',
+        response: { subtype: 'error', request_id, error: 'Unsupported control request' }
+      })
+    }
+  }
   createProviderRecordReader({
     stdout: child.stdout,
     onRejected: fail,
@@ -88,11 +132,29 @@ export async function runClaude(input: AgentInput): Promise<void> {
         if (input.signal.aborted) {
           return
         }
+        if (frame.type === 'control_cancel_request' && outstanding.has(frame.request_id)) {
+          return fail()
+        }
+        if (frame.type === 'control_request') {
+          void control(frame).catch(fail)
+          return
+        }
+        if (frame.type === 'control_response' && project) {
+          const response = readRecord(frame.response)
+          if (response.request_id === init) {
+            clearTimeout(timer)
+            if (response.subtype !== 'success') {
+              return fail()
+            }
+            send(user)
+          }
+          return
+        }
         if (frame.session_id && frame.session_id !== session) {
           return fail()
         }
         if (frame.type === 'system' && frame.subtype === 'init') {
-          input.onEvent('notice', `Claude Code · ${input.model} · 仅聊天`)
+          input.onEvent('notice', `Claude Code · ${input.model} · ${mode}`)
           started = true
         } else if (frame.type === 'stream_event') {
           const delta = readRecord(readRecord(frame.event).delta)
@@ -101,7 +163,7 @@ export async function runClaude(input: AgentInput): Promise<void> {
             input.onEvent('delta', delta.text)
           }
         } else if (frame.type === 'result') {
-          if (frame.is_error || frame.subtype !== 'success' || !started) {
+          if (frame.is_error || frame.subtype !== 'success' || !started || outstanding.size) {
             return fail()
           }
           if (!streamed && typeof frame.result === 'string') {
@@ -109,6 +171,7 @@ export async function runClaude(input: AgentInput): Promise<void> {
           }
           input.onThread(session)
           success = true
+          child.stdin.end()
         }
       } catch {
         fail()
@@ -120,10 +183,29 @@ export async function runClaude(input: AgentInput): Promise<void> {
     source: { type: 'base64', media_type: url.slice(5, url.indexOf(';')), data: url.split(',')[1] }
   }))
   content.push({ type: 'text', text: input.prompt })
-  child.stdin.end(`${JSON.stringify({ type: 'user', message: { role: 'user', content } })}\n`)
+  const user = { type: 'user', message: { role: 'user', content } }
+  const timer = project ? setTimeout(fail, 20000) : undefined
+  if (project) {
+    send({
+      type: 'control_request',
+      request_id: init,
+      request: {
+        subtype: 'initialize',
+        sdkMcpServers: ['nexus'],
+        sdkMcpServerConfigs: { nexus: { timeout: 480000 } }
+      }
+    })
+  } else {
+    send(user)
+    child.stdin.end()
+  }
   try {
     await done.promise
   } finally {
+    clearTimeout(timer)
+    lifetime.abort()
+    cancelPending()
     input.signal.removeEventListener('abort', abort)
+    await project?.drain()
   }
 }

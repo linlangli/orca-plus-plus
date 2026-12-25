@@ -195,14 +195,10 @@ export function Composer({
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           {images.button}
           {refs.button}
-          {claude ? (
-            <span className="text-xs">仅聊天</span>
-          ) : (
-            <AccessPicker
-              {...{ session, chat, local, routing, snapshot, choose, draft, perform }}
-              disabled={disabled || routing.saving || enqueue}
-            />
-          )}
+          <AccessPicker
+            {...{ session, chat, local, routing, snapshot, choose, draft, perform }}
+            disabled={disabled || routing.saving || enqueue}
+          />
           <div className="ml-auto min-w-0">
             {local && (
               <ModelPicker

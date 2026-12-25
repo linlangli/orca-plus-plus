@@ -149,7 +149,7 @@ export function ModelPicker({
               onClick={() => {
                 setQuery('')
                 setChoice({
-                  readOnly: p.provider === 'anthropic' ? true : current?.readOnly,
+                  readOnly: current?.readOnly,
                   fullAccess: p.id !== current?.profile ? false : current?.fullAccess,
                   profile: p.id,
                   model:

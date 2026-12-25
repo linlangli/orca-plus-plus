@@ -30,6 +30,7 @@ export function AccessPicker({
   const [automatic, setAutomatic] = useState(false)
   const current = routing.route?.current
   const folders = snapshot.workspaces.filter((w) => w.kind === 'folder')
+  const canEdit = session.canEdit || (!chat && routing.provider === 'anthropic')
   const label = chat
     ? '仅聊天'
     : !local
@@ -38,7 +39,7 @@ export function AccessPicker({
         ? '权限'
         : current.readOnly
           ? '只读'
-          : session.canEdit
+          : canEdit
             ? current.fullAccess
               ? '完全访问'
               : '编辑需确认'
@@ -174,7 +175,7 @@ export function AccessPicker({
                 size="sm"
                 variant="ghost"
                 className={row}
-                disabled={disabled || !current || (!session.canEdit && mode !== '只读')}
+                disabled={disabled || !current || (!canEdit && mode !== '只读')}
                 onClick={async () => {
                   if (
                     current &&
@@ -197,7 +198,7 @@ export function AccessPicker({
                 ? '任务和队列结束后可切换。'
                 : '完全访问无需审批即可执行命令、联网及读写工作树外的文件。'}
             </p>
-            {!session.canEdit && (
+            {!canEdit && (
               <Button
                 className={row}
                 size="sm"
