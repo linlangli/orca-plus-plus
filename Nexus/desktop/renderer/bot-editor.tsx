@@ -129,6 +129,34 @@ export function BotEditor({
           </p>
         )}
         <div className="flex justify-end gap-2">
+          {id && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={!ready || pending}
+              onClick={() => {
+                wait(true)
+                void window.nexus
+                  .bot({
+                    kind: 'create',
+                    settings: { ...form, name: `${form.name.slice(0, 76)} 副本` }
+                  })
+                  .then(
+                    (r) => {
+                      created(r.id)
+                      close()
+                    },
+                    (e) => {
+                      fail(explain(e))
+                      wait(false)
+                    }
+                  )
+              }}
+            >
+              复制为新 Bot
+            </Button>
+          )}
           <Button disabled={pending} type="button" variant="ghost" size="sm" onClick={close}>
             取消
           </Button>

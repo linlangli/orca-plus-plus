@@ -142,6 +142,8 @@ export function Sidebar({
       <nav className="min-h-0 flex-1 overflow-auto">
         <BotList
           {...{ snapshot, online, local, session, rename, choose, row, heading, created, addChat }}
+          pinAction={pinAction}
+          pinned={pinned}
           action={removal.action}
         />
         <div className={heading}>
@@ -285,7 +287,7 @@ export function Sidebar({
                 )}
               </div>
               {!closed &&
-                dirs.map((w) => {
+                dirs.toSorted(sort).map((w) => {
                   const items = sessions.get(w.id) ?? []
                   return (
                     <WorkspaceRow
@@ -295,7 +297,10 @@ export function Sidebar({
                       name={w.id === project.id && w.name === project.name ? '主工作区' : w.name}
                       {...{ items, session, row, addSession, openWorkspace, choose, rename, merge }}
                       online={online && !snapshot.hasMore}
-                      archive={archive.workspaceActions(w.id)}
+                      archive={[
+                        ...(w.id === project.id ? [] : [pinAction(w.id)]),
+                        ...archive.workspaceActions(w.id)
+                      ]}
                     />
                   )
                 })}

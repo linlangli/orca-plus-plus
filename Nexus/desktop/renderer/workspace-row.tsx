@@ -39,6 +39,8 @@ export function WorkspaceRow({
     setExpanded(value)
     localStorage.setItem(key, value ? '1' : '0')
   }
+  const pinKey = `${key}.pin`
+  const [pin, selectPin] = useState(() => localStorage.getItem(pinKey))
   const [copyError, failed] = useState(false)
   const Chevron = expanded ? ChevronDown : ChevronRight
   const add = { label: '新建会话', icon: <Plus />, run: () => addSession(w.id), disabled: !online }
@@ -90,7 +92,9 @@ export function WorkspaceRow({
             title={w.path}
             className={row}
             data-current={session?.workspaceId === w.id}
-            onClick={() => openWorkspace(w.id)}
+            onClick={() =>
+              pin && items.some((s) => s.id === pin) ? choose(pin) : openWorkspace(w.id)
+            }
           >
             <span className="truncate">{name}</span>
             <span className="ml-auto flex items-center gap-1.5 text-2xs text-muted-foreground">
@@ -106,29 +110,44 @@ export function WorkspaceRow({
         </p>
       )}
       {expanded &&
-        items.map((s) => (
-          <Actions
-            key={s.id}
-            actions={[
-              { label: '打开会话', icon: <MessageSquare />, run: () => choose(s.id) },
-              add,
-              renameAction(rename, 'session', s.id, s.title),
-              combine(s)
-            ]}
-          >
-            <Button
-              variant="ghost"
-              className={`${row} w-full pl-10`}
-              data-current={s.id === session?.id}
-              onClick={() => choose(s.id)}
-              title={s.title}
+        items
+          .slice()
+          .sort((a, b) => Number(b.id === pin) - Number(a.id === pin))
+          .map((s) => (
+            <Actions
+              key={s.id}
+              actions={[
+                { label: '打开会话', icon: <MessageSquare />, run: () => choose(s.id) },
+                add,
+                {
+                  label: pin === s.id ? '取消首选' : '设为首选会话',
+                  icon: <MessageSquare />,
+                  run: () => {
+                    const value = pin === s.id ? '' : s.id
+                    localStorage.setItem(pinKey, value)
+                    selectPin(value)
+                  }
+                },
+                renameAction(rename, 'session', s.id, s.title),
+                combine(s)
+              ]}
             >
-              <MessageSquare className="size-3.5 text-muted-foreground" />
-              <span className="truncate">{s.title}</span>
-              <Activity items={[s]} />
-            </Button>
-          </Actions>
-        ))}
+              <Button
+                variant="ghost"
+                className={`${row} w-full pl-10`}
+                data-current={s.id === session?.id}
+                onClick={() => choose(s.id)}
+                title={s.title}
+              >
+                <MessageSquare className="size-3.5 text-muted-foreground" />
+                <span className="truncate">
+                  {pin === s.id ? '★ ' : ''}
+                  {s.title}
+                </span>
+                <Activity items={[s]} />
+              </Button>
+            </Actions>
+          ))}
     </>
   )
 }
