@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { InsertDraft } from './tool-draft'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
@@ -149,6 +150,10 @@ export function TerminalPanel({
         <span className="max-w-1/2 truncate" title={status}>
           {status}
         </span>
+        <InsertDraft
+          label="插入选中的终端输出"
+          read={() => terminals.get(workspace)?.term.getSelection() ?? ''}
+        />
         <IconButton label="清屏" onClick={() => terminals.get(workspace)?.term.clear()}>
           <Eraser />
         </IconButton>

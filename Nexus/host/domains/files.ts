@@ -31,7 +31,7 @@ import {
   type FileQuery,
   type FileResult
 } from '../../protocol/files'
-import { readHeadBlob, readStatus, GitPreviewError } from './file-git'
+import { readIndexBlob, readHeadBlob, readStatus, GitPreviewError } from './file-git'
 
 async function list(root: string, path?: string): Promise<FileResult> {
   const directory = path ? await checkedPath(root, path) : root
@@ -133,24 +133,34 @@ async function changes(root: string): Promise<FileResult> {
       if (entries.length === maxEntries) {
         return { kind: 'changes', entries, truncated: true, isRepository }
       }
-      entries.push({ path, status: statusOf(record.slice(0, 2)) })
+      entries.push({
+        path,
+        staged: ![' ', '?'].includes(record[0]),
+        unstaged: record[1] !== ' ',
+        status: statusOf(record.slice(0, 2))
+      })
     }
   }
   return { kind: 'changes', entries, truncated: false, isRepository }
 }
 
-async function diff(root: string, path: string) {
+async function diff(root: string, path: string, scope?: 'index' | 'working') {
   checkPath(path)
   if (isMobileBinaryPath(path)) {
     throw new PreviewError('无法预览该文件的变更')
   }
-  const current = await read(root, path).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'ENOENT') {
-      return { content: '', redacted: false }
-    }
-    throw error
-  })
-  const previous = decodeText(await readHeadBlob(root, path))
+  const current =
+    scope === 'index'
+      ? decodeText(await readIndexBlob(root, path))
+      : await read(root, path).catch((error: NodeJS.ErrnoException) => {
+          if (error.code === 'ENOENT') {
+            return { content: '', redacted: false }
+          }
+          throw error
+        })
+  const previous = decodeText(
+    await (scope === 'working' ? readIndexBlob : readHeadBlob)(root, path)
+  )
   const patch = createTwoFilesPatch(
     path,
     path,
@@ -188,7 +198,7 @@ async function inspect(root: string, query: FileQuery): Promise<FileResult> {
       }
     }
     case 'diff':
-      return { kind: 'diff', ...(await diff(root, query.path)) }
+      return { kind: 'diff', ...(await diff(root, query.path, query.scope)) }
     case 'changes':
       return changes(root)
     case 'search':

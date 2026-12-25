@@ -11,13 +11,15 @@ export const fileQuery = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('search'), query: z.string().trim().min(1).max(256) }),
   z.strictObject({ kind: z.literal('read'), path }),
   z.strictObject({ kind: z.literal('changes') }),
-  z.strictObject({ kind: z.literal('diff'), path })
+  z.strictObject({ kind: z.literal('diff'), path, scope: z.enum(['index', 'working']).optional() })
 ])
 export type FileQuery = z.infer<typeof fileQuery>
 
 const entry = z.strictObject({ name: path, isDirectory: z.boolean() })
 const change = z.strictObject({
   path,
+  staged: z.boolean().optional(),
+  unstaged: z.boolean().optional(),
   status: z.enum(['added', 'deleted', 'modified', 'conflict'])
 })
 export type FileChange = z.infer<typeof change>

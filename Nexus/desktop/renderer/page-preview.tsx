@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { previewPartition, safePage } from '../../protocol/preview'
 import { isHttpDefaultLocalHostname } from '../../../src/shared/browser/navigation/http-default-local-host'
+import { InsertDraft } from './tool-draft'
 import { IconButton } from './workbench-controls'
 
 function address(text: string) {
@@ -156,6 +157,21 @@ export function PagePreview({
         <Button size="icon-sm" variant="ghost" type="submit" aria-label="访问页面">
           <ArrowRight />
         </Button>
+        {loaded && (
+          <InsertDraft
+            label="将页面链接插入草稿"
+            read={() => {
+              const source = guest.current?.getURL()
+              if (!source || !safePage(source)) {
+                return ''
+              }
+              const page = new URL(source)
+              page.search = ''
+              page.hash = ''
+              return page.href
+            }}
+          />
+        )}
         <IconButton label={phone ? '桌面宽度' : '手机宽度'} onClick={() => toggle(!phone)}>
           {phone ? <Monitor /> : <Smartphone />}
         </IconButton>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, FileText, FolderClosed, RefreshCw } from 'lucide-react'
+import { InsertDraft } from './tool-draft'
+import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import type { FileChange, FileQuery, FileResult } from '../../protocol/files'
 import { DocumentText, Notice } from './document-text'
@@ -33,6 +35,8 @@ function PanelContent({
   target?: PanelProps['target']
   navigate: (next: Query) => void
 }) {
+  const [filter, filterBy] = useState('')
+  const [scope, limit] = useState('all')
   const { drag } = useCitations()
   const [result, setResult] = useState<FileResult>()
   const [notice, setNotice] = useState('')
@@ -73,7 +77,9 @@ function PanelContent({
         )}
         <DocumentText
           source={
-            !result.redacted && query.kind === result.kind
+            !result.redacted &&
+            !(query.kind === 'diff' && query.scope) &&
+            query.kind === result.kind
               ? { path: query.path, file: result }
               : undefined
           }
@@ -92,53 +98,95 @@ function PanelContent({
   }
   const directory = query.kind === 'list' && query.path ? `${query.path}/` : ''
   return (
-    <div className="min-h-0 flex-1 overflow-auto px-2 py-1">
-      {result.kind === 'list'
-        ? result.entries.map(({ name, isDirectory }) => {
-            const Icon = isDirectory ? FolderClosed : FileText
-            return (
-              <Button
-                {...(!isDirectory && drag({ kind: 'read', path: directory + name }))}
-                key={name}
-                title={name}
-                variant="ghost-inset"
-                size="toolbar"
-                className="w-full justify-start font-normal"
-                onClick={() =>
-                  navigate({ kind: isDirectory ? 'list' : 'read', path: directory + name })
-                }
-              >
-                <Icon className="size-3.5 text-muted-foreground" />
-                <span className="truncate">{name}</span>
-              </Button>
-            )
-          })
-        : result.entries.map(({ path, status }) => {
-            const [label, color] = changeDetails[status]
-            const split = path.lastIndexOf('/')
-            return (
-              <Button
-                {...drag({ kind: 'diff', path })}
-                key={path}
-                title={path}
-                variant="ghost-inset"
-                size="toolbar"
-                className="w-full justify-start font-normal"
-                onClick={() => navigate({ kind: 'diff', path })}
-              >
-                <FileText className="size-3.5 text-muted-foreground" />
-                <span className="truncate">{path.slice(split + 1)}</span>
-                {split > 0 && (
-                  <span className="min-w-0 truncate text-2xs text-muted-foreground">
-                    {path.slice(0, split)}
-                  </span>
-                )}
-                <span className={`ml-auto shrink-0 text-2xs ${color}`}>{label}</span>
-              </Button>
-            )
-          })}
-      {result.truncated && <Notice>当前仅显示部分结果</Notice>}
-    </div>
+    <>
+      <div className="flex gap-1 px-2 pb-1">
+        <Input
+          className="h-7 min-w-0 text-xs"
+          aria-label="筛选文件"
+          placeholder={result.kind === 'list' ? '筛选当前目录' : '筛选变更路径'}
+          value={filter}
+          onChange={(e) => filterBy(e.target.value)}
+        />
+        {result.kind === 'changes' && (
+          <select
+            className="bg-background text-xs"
+            aria-label="变更范围"
+            value={scope}
+            onChange={(e) => limit(e.target.value)}
+          >
+            <option value="all">全部 · {result.entries.length}</option>
+            <option value="index">已暂存 · {result.entries.filter((e) => e.staged).length}</option>
+            <option value="working">
+              未暂存 · {result.entries.filter((e) => e.unstaged).length}
+            </option>
+          </select>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto px-2 py-1">
+        {result.kind === 'list'
+          ? result.entries
+              .filter((e) => e.name.toLowerCase().includes(filter.toLowerCase()))
+              .map(({ name, isDirectory }) => {
+                const Icon = isDirectory ? FolderClosed : FileText
+                return (
+                  <Button
+                    {...(!isDirectory && drag({ kind: 'read', path: directory + name }))}
+                    key={name}
+                    title={name}
+                    variant="ghost-inset"
+                    size="toolbar"
+                    className="w-full justify-start font-normal"
+                    onClick={() =>
+                      navigate({ kind: isDirectory ? 'list' : 'read', path: directory + name })
+                    }
+                  >
+                    <Icon className="size-3.5 text-muted-foreground" />
+                    <span className="truncate">{name}</span>
+                  </Button>
+                )
+              })
+          : result.entries
+              .filter(
+                (e) =>
+                  e.path.toLowerCase().includes(filter.toLowerCase()) &&
+                  (scope === 'all' || (scope === 'index' ? e.staged : e.unstaged))
+              )
+              .map(({ path, status, staged, unstaged }) => {
+                const [label, color] = changeDetails[status]
+                const split = path.lastIndexOf('/')
+                return (
+                  <Button
+                    {...(scope === 'all' && drag({ kind: 'diff', path }))}
+                    key={path}
+                    title={path}
+                    variant="ghost-inset"
+                    size="toolbar"
+                    className="w-full justify-start font-normal"
+                    onClick={() =>
+                      navigate({
+                        kind: 'diff',
+                        path,
+                        scope: scope === 'index' || scope === 'working' ? scope : undefined
+                      })
+                    }
+                  >
+                    <FileText className="size-3.5 text-muted-foreground" />
+                    <span className="truncate">{path.slice(split + 1)}</span>
+                    {split > 0 && (
+                      <span className="min-w-0 truncate text-2xs text-muted-foreground">
+                        {path.slice(0, split)}
+                      </span>
+                    )}
+                    <span className={`ml-auto shrink-0 text-2xs ${color}`}>
+                      {scope === 'all' && staged ? (unstaged ? '部分暂存 · ' : '已暂存 · ') : ''}
+                      {label}
+                    </span>
+                  </Button>
+                )
+              })}
+        {result.truncated && <Notice>当前仅显示部分结果</Notice>}
+      </div>
+    </>
   )
 }
 
@@ -147,6 +195,12 @@ export function FilePanel({ workspaceId, mode, target, viewKey }: PanelProps) {
     const saved = localStorage.getItem(viewKey) ?? ''
     const path = saved.slice(5)
     if (mode === 'changes') {
+      if (saved.startsWith('staged:')) {
+        return { kind: 'diff', scope: 'index', path: saved.slice(7) }
+      }
+      if (saved.startsWith('working:')) {
+        return { kind: 'diff', scope: 'working', path: saved.slice(8) }
+      }
       return path && saved.startsWith('diff:') ? { kind: 'diff', path } : { kind: 'changes' }
     }
     if (path && saved.startsWith('read:')) {
@@ -158,7 +212,13 @@ export function FilePanel({ workspaceId, mode, target, viewKey }: PanelProps) {
     if (query.kind === 'changes' || !query.path) {
       localStorage.removeItem(viewKey)
     } else {
-      localStorage.setItem(viewKey, `${query.kind}:${query.path}`)
+      const view =
+        query.kind === 'diff' && query.scope
+          ? query.scope === 'index'
+            ? 'staged'
+            : 'working'
+          : query.kind
+      localStorage.setItem(viewKey, `${view}:${query.path}`)
     }
     setQuery(query)
   }
@@ -191,8 +251,17 @@ export function FilePanel({ workspaceId, mode, target, viewKey }: PanelProps) {
         <span className="min-w-0 flex-1 truncate px-1 font-medium" title={title}>
           {title}
         </span>
+        {path && <InsertDraft label="插入相对路径" read={() => path} />}
         <span className="shrink-0 text-2xs text-muted-foreground">
-          {mode === 'changes' ? 'HEAD ↔ 本地' : '只读'}
+          {mode === 'changes'
+            ? query.kind === 'diff'
+              ? query.scope === 'index'
+                ? 'HEAD ↔ 暂存区'
+                : query.scope === 'working'
+                  ? '暂存区 ↔ 工作区'
+                  : 'HEAD ↔ 工作区'
+              : 'Git'
+            : '只读'}
         </span>
         <Button
           variant="ghost-muted"
@@ -204,6 +273,20 @@ export function FilePanel({ workspaceId, mode, target, viewKey }: PanelProps) {
           <RefreshCw className="size-3.5" />
         </Button>
       </header>
+      {query.kind === 'diff' && (
+        <div className="flex gap-1 px-2">
+          {([undefined, 'index', 'working'] as const).map((scope) => (
+            <Button
+              size="xs"
+              variant={scope === query.scope ? 'secondary' : 'ghost'}
+              key={scope ?? 'all'}
+              onClick={() => navigate({ ...query, scope })}
+            >
+              {scope === 'index' ? '已暂存' : scope ? '未暂存' : '全部'}
+            </Button>
+          ))}
+        </div>
+      )}
       <PanelContent
         key={JSON.stringify([query, revision])}
         workspaceId={workspaceId}

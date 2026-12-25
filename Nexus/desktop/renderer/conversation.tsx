@@ -1,3 +1,4 @@
+import { useDraftReceiver } from './tool-draft'
 import { BranchContext, BranchDialog, type Branch } from './branch-dialog'
 import { BotPicture } from './bot-picture'
 import { codexBotId } from '../../protocol/bots'
@@ -24,6 +25,7 @@ const api = window.nexus
 const EditDialog = lazy(async () => ({ default: (await import('./edit-dialog')).EditDialog }))
 
 export function Conversation({
+  primary = false,
   snapshot,
   session,
   online,
@@ -33,6 +35,7 @@ export function Conversation({
   choose,
   refresh
 }: {
+  primary?: boolean
   snapshot: Snapshot
   session: Session
   online: boolean
@@ -96,6 +99,18 @@ export function Conversation({
       return () => node.classList.remove('located')
     }
   }, [jump])
+  useDraftReceiver(primary, (value) => {
+    if (pending || !online) {
+      return '暂不可插入'
+    }
+    const next = draft ? `${draft}\n\n${value}` : value
+    if (next.length > 24000) {
+      return '内容过长'
+    }
+    change(next)
+    input.current?.focus()
+    return '已加入草稿'
+  })
   function change(text: string) {
     setDraft(text)
     if (text) {

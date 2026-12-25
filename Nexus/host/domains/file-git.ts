@@ -146,3 +146,22 @@ export async function readHeadBlob(root: string, path: string) {
   }
   return git(root, ['cat-file', 'blob', match[1]], false, maxFileBytes + 1)
 }
+
+export async function readIndexBlob(root: string, path: string) {
+  if (!(await repository(root))) {
+    throw new GitPreviewError('没有 Git 暂存区')
+  }
+  const entry = (await git(root, ['ls-files', '-s', '-z', '--', path])).toString()
+  if (!entry) {
+    return Buffer.alloc(0)
+  }
+  const match = /^100(?:644|755) ([a-f0-9]+) 0\t([^\0]+)\0$/.exec(entry)
+  if (!match || match[2] !== path) {
+    throw new GitPreviewError('请先解决冲突或选择普通文件')
+  }
+  const length = Number((await git(root, ['cat-file', '-s', match[1]])).toString())
+  if (!Number.isSafeInteger(length) || length > maxFileBytes) {
+    throw new GitPreviewError('暂存文件过大')
+  }
+  return git(root, ['cat-file', 'blob', match[1]], false, maxFileBytes + 1)
+}
