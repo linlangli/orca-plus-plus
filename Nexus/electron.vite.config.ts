@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 function entry(source: string) {
   return {
     build: {
+      externalizeDeps: false,
       rollupOptions: {
         input: resolve(source),
         output: { format: 'cjs' as const, entryFileNames: 'index.cjs' }
