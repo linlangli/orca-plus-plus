@@ -1,9 +1,9 @@
+import { privateDirectory } from './private-directory'
 import type { BotSettings } from '../../protocol/bots'
 import { randomBytes, randomUUID } from 'node:crypto'
 import {
   existsSync,
   lstatSync,
-  mkdirSync,
   mkdtempSync,
   renameSync,
   rmSync,
@@ -19,19 +19,13 @@ import { acquireOrcadInstanceLock, UnixSocketTransport } from '../adapters/orca/
 import { Journal } from '../storage/journal'
 import { Runs, folder } from '../domains/runs'
 import { DeliveryService } from '../domains/delivery'
-import { inspectFiles } from '../domains/files'
+import { inspectWorkspaceFiles } from './workspace-files'
 import { probeProvider } from '../domains/provider-probe'
 import { Routing } from '../domains/routing'
 import type { AccountClient } from '../domains/profiles'
 import { planWorktree, createWorktree } from '../domains/worktree'
 import type { startRemote } from '../../remote'
 
-function privateDirectory(path: string) {
-  mkdirSync(path, { recursive: true, mode: 0o700 })
-  if (!lstatSync(path).isDirectory()) {
-    throw new Error('Nexus 数据目录不能是符号链接')
-  }
-}
 async function serve() {
   process.umask(0o077)
   privateDirectory(root)
@@ -190,13 +184,15 @@ async function serve() {
       case 'rename':
         journal.rename(c.entity, c.id, c.title)
         return null
-      case 'files': {
-        const path = journal.fileRoot(c.workspaceId)
-        if (folder(path) !== path) {
-          throw new Error('工作目录已改变，请核对后重新打开')
+      case 'project': {
+        const result = journal.projects.manage(c.workspaceId, c.action)
+        if (result.sessionId) {
+          routing.initialize(journal, result.sessionId)
         }
-        return inspectFiles(path, c.query)
+        return result
       }
+      case 'files':
+        return inspectWorkspaceFiles(journal, c.workspaceId, c.query, device)
       case 'deliver':
       case 'send':
         if (authorizing()) {

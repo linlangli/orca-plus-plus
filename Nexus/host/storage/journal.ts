@@ -16,7 +16,9 @@ import { ChangeLog } from './change-log'
 import { setArchived } from './workspace-archive'
 
 export type MessageAttachments = { images?: string[]; refs?: Citation[] }
+import { ProjectStore } from './project-settings'
 export class Journal {
+  readonly projects: ProjectStore
   readonly hostId: string
   readonly changes: ChangeLog
   readonly links: SessionLinks
@@ -27,6 +29,7 @@ export class Journal {
   constructor(path: string) {
     const db = new Database(path)
     this.db = db
+    this.projects = new ProjectStore(db)
     this.chats = new ChatStore(db, () => {
       this.boot = randomUUID()
     })
@@ -39,6 +42,7 @@ export class Journal {
       this.hostId = transaction(this.db, () => {
         migrate(db, version)
         this.chats.initialize()
+        this.projects.initialize()
         this.links.initialize()
         this.changes.recover()
         this.queue.recover()
@@ -233,6 +237,7 @@ export class Journal {
         canEdit: row.kind === 'folder' && (!row.threadId || !!row.editTools),
         context: [
           row.threadId ? undefined : mergeContext(this.db, sessionId),
+          this.projects.prompt(sessionId),
           this.chats.prompt(sessionId)
         ]
           .filter(Boolean)

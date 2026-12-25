@@ -171,7 +171,7 @@ try {
     JSON.stringify({ kind: 'search', query: 'example' })
   ]
   assert.deepEqual((await local(...searchFile)).paths, ['example.md'])
-  await assert.rejects(peer(...searchFile), /本地/)
+  await assert.rejects(peer(...searchFile), /项目协作/)
   const op = randomUUID()
   assert.equal(await peer('send', a, 'alpha-only', op), op)
   assert.equal(await local('send', a, 'alpha-only', op), op)

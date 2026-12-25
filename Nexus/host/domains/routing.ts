@@ -72,6 +72,10 @@ export class Routing {
   private file(id: string) {
     return join(dirname(this.home), 'routes', `${z.uuid().parse(id)}.json`)
   }
+  execution(journal: Journal, id: string) {
+    const route = this.read(id)
+    return journal.projects.reviewer(id) ? { ...route, readOnly: true, fullAccess: false } : route
+  }
   read(id: string): Selection {
     const file = this.file(id)
     return existsSync(file)
@@ -109,20 +113,32 @@ export class Routing {
     }
     return id
   }
+  private lastRoutes = new Map<string, Selection>()
+  private generation = ''
   remote(snapshot: Snapshot | null) {
     if (!snapshot) {
       return null
     }
+    const stamp = snapshot.revision.split('.')[2]
+    if (this.generation !== stamp) {
+      this.lastRoutes.clear()
+      this.generation = stamp
+    }
+    const routes = new Map<string, Selection>()
     const accounts = new Map(this.registry.list().map((p) => [p.id, p]))
     const fallback = defaults(this.home)
     const chats = new Set(snapshot.workspaces.filter((w) => w.kind === 'chat').map((w) => w.id))
     for (const session of snapshot.sessions) {
       const file = this.file(session.id)
-      const choice = existsSync(file) ? this.read(session.id) : fallback
+      const choice =
+        this.lastRoutes.get(session.id) ?? (existsSync(file) ? this.read(session.id) : fallback)
+      if (choice !== fallback) {
+        routes.set(session.id, choice)
+      }
       const profile = accounts.get(choice.profile)
       const permission = chats.has(session.workspaceId)
         ? '仅聊天'
-        : choice.readOnly
+        : choice.readOnly || session.roleName
           ? '只读'
           : choice.fullAccess
             ? '完全访问'
@@ -139,6 +155,7 @@ export class Routing {
         unavailable: !profile || !!profile.disabled
       }
     }
+    this.lastRoutes = routes
     return snapshot
   }
   async resolve(journal: Journal, input: RouteRequest, busy: boolean) {
@@ -193,6 +210,16 @@ export class Routing {
   ): RouteState {
     const session = journal.queue.session(id)
     const current = existsSync(this.file(id)) ? this.read(id) : defaults(this.home)
+    if (journal.projects.reviewer(id)) {
+      current.readOnly = true
+      current.fullAccess = false
+      if (choice && !setDefault) {
+        if (choice.fullAccess) {
+          throw new Error('协作 Bot 仅可只读评审')
+        }
+        choice = { ...choice, readOnly: true }
+      }
+    }
     const profiles: RouteState['profiles'] = this.registry
       .list()
       .filter((p) => !p.disabled)

@@ -31,6 +31,9 @@ export function AccessPicker({
   const current = routing.route?.current
   const folders = snapshot.workspaces.filter((w) => w.kind === 'folder')
   const canEdit = session.canEdit || (!chat && routing.provider === 'anthropic')
+  if (session.roleName && !chat) {
+    return <span className="px-2 text-xs text-muted-foreground">只读评审</span>
+  }
   const label = chat
     ? '仅聊天'
     : !local

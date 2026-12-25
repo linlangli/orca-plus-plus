@@ -27,7 +27,9 @@ import {
   type ProfileInfo
 } from './profiles'
 export const impact = z.array(z.object({ title: z.string(), queued: z.number() }))
+import { projectAction, type ProjectSettings, type ProjectAction } from './project'
 const local = [
+  z.strictObject({ method: z.literal('project'), workspaceId: id, action: projectAction }),
   z.strictObject({ method: z.literal('bot'), action: botAction }),
   z.strictObject({ method: z.literal('impact'), profile: profileId }),
   z.strictObject({ method: z.literal('probeProvider'), input: providerProbe }),
@@ -51,7 +53,7 @@ const local = [
     path: z.string().min(1).max(4096),
     projectId: id.optional()
   }),
-  z.strictObject({ method: z.literal('files'), workspaceId: id, query: fileQuery }),
+
   z.strictObject({ method: z.literal('shutdown') }),
   z.strictObject({ method: z.literal('offer') }),
   z.strictObject({ method: z.literal('devices') }),
@@ -60,6 +62,7 @@ const local = [
 ] as const
 
 const controls = [
+  z.strictObject({ method: z.literal('files'), workspaceId: id, query: fileQuery }),
   z.strictObject({ method: z.literal('review'), target: reviewTarget }),
   z.strictObject({
     method: z.literal('confirm'),
@@ -138,7 +141,7 @@ export const snapshotSchema = z.object({
   eventCursor: z.number().int().nonnegative(),
   hostId: id,
   hostName: z.string(),
-  projects: z.array(z.object({ id, name: z.string() })),
+  projects: z.array(z.object({ id, name: z.string(), sharedFiles: z.boolean().optional() })),
   archived: z.array(
     z.object({
       id,
@@ -237,6 +240,10 @@ export type NexusBridge = {
   snapshot(after?: number, hostId?: string, known?: string): Promise<Snapshot | null>
   chooseFolder(projectId?: string): Promise<string | null>
   deleteChat(sessionId: string, runId: string | null): Promise<void>
+  project(
+    id: string,
+    action: ProjectAction
+  ): Promise<{ settings: ProjectSettings; sessionId?: string }>
   bot(action: BotAction): Promise<{ id: string; settings?: BotSettings }>
   newChat(bot?: 'codex'): Promise<string>
   branchHistory(id: string): Promise<string>

@@ -24,6 +24,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home, local, localEndpoint } from '../../client/local'
 import { impact, imageInputs, entity } from '../../protocol'
+import { projectAction } from '../../protocol/project'
 import { fileQuery, fileResult } from '../../protocol/files'
 import { mergeInput } from '../../protocol/merge'
 
@@ -215,8 +216,14 @@ async function open() {
       title: String(title)
     })
   )
+  handle('project', (name, id, action) =>
+    request(localOnly(name), {
+      method: 'project',
+      workspaceId: String(id),
+      action: projectAction.parse(action)
+    })
+  )
   handle('files', async (name, id, query) => {
-    localOnly(name)
     return fileResult.parse(
       await request(name, {
         method: 'files',

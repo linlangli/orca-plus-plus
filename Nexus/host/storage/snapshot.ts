@@ -23,7 +23,12 @@ export function readSnapshot(
   }
   const queues = queue.views()
   const sources = allMergeSources(db)
-  const projects = db.prepare('SELECT id,name FROM projects ORDER BY rowid').all()
+  const projects = db
+    .prepare(
+      'SELECT id,name,(SELECT shareFiles FROM project_preferences WHERE projectId=projects.id) AS shareFiles FROM projects ORDER BY rowid'
+    )
+    .all()
+    .map(({ id, name, shareFiles }) => ({ id, name, sharedFiles: shareFiles ? true : undefined }))
   const workspaces = db
     .prepare(
       `SELECT id,kind,projectId,name,CASE WHEN kind='folder' THEN path ELSE '' END AS path FROM workspaces WHERE archived=0 ORDER BY rowid`

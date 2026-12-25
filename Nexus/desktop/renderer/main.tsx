@@ -135,6 +135,7 @@ function Workbench({ seed, alias, target, switchTo }: Route & { switchTo: Switch
                 snapshot &&
                 (folder ? (
                   <SessionTabs
+                    invite={alias ? undefined : () => inspector.open('project')}
                     beside={inspector.beside}
                     key={session.workspaceId}
                     {...{ snapshot, online, choose, merge: setMerge, rename, empty, closeLast }}
@@ -192,6 +193,7 @@ function Workbench({ seed, alias, target, switchTo }: Route & { switchTo: Switch
               </div>
             ) : session && snapshot ? (
               <Conversation
+                primary
                 local={!alias}
                 ready={account.ready}
                 key={
@@ -233,12 +235,13 @@ function Workbench({ seed, alias, target, switchTo }: Route & { switchTo: Switch
             )}
           </section>
           {account.dialog}
-          {workspace && (right || inspector.panel.tabs.includes('page')) && snapshot && (
+          {workspace && inspector.mounted && snapshot && (
             <Inspector
               current={session?.id}
               key={workspace.id}
               workspaceId={workspace.id}
-              files={folder && !alias}
+              created={created}
+              files={folder}
               {...{ inspector, snapshot, online, refresh, choose }}
               ready={account.ready}
               local={!alias}
@@ -258,7 +261,7 @@ function Workbench({ seed, alias, target, switchTo }: Route & { switchTo: Switch
                   choose(id, sequence)
                 }}
                 onFile={(id, target) => {
-                  if (!alias && workspace?.id === id) {
+                  if (workspace?.id === id) {
                     inspector.open('files', target)
                   }
                 }}

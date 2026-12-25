@@ -1,6 +1,7 @@
+import { ProjectPanel } from './project-panel'
 import { useRailWidth } from './rail-width'
 import { PagePreview } from './page-preview'
-import { lazy, Suspense, useState, useRef, useEffect } from 'react'
+import { lazy, Suspense, useRef, useEffect } from 'react'
 import {
   Globe,
   SquareTerminal,
@@ -12,6 +13,7 @@ import {
   Minimize2,
   PanelRight,
   Plus,
+  Users,
   X
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -23,80 +25,10 @@ import { SideChat } from './side-chat'
 const TerminalPanel = lazy(async () => ({
   default: (await import('./terminal-panel')).TerminalPanel
 }))
-type Mode = 'files' | 'changes' | 'chat' | 'terminal' | 'page' | 'session'
-type Target = { path: string; line?: number; column?: number }
-type Panel = {
-  tabs: Mode[]
-  current?: Mode
-  open: boolean
-  full: boolean
-  target?: Target
-  revision?: number
-}
-
-function restore(key: string): Panel {
-  const saved = localStorage.getItem(key)?.split(',') ?? []
-  const tabs = saved
-    .slice(2)
-    .filter(
-      (s): s is Mode =>
-        s === 'files' ||
-        s === 'changes' ||
-        s === 'chat' ||
-        s === 'terminal' ||
-        s === 'page' ||
-        s === 'session'
-    )
-  return {
-    open: saved[0] === 'open',
-    full: false,
-    current: tabs.find((s) => s === saved[1]) ?? tabs[0],
-    tabs
-  }
-}
-
-export function useInspector(hostId?: string, workspaceId?: string) {
-  const key = `panel.${hostId}.${workspaceId}`
-  const [state, setState] = useState<{ key: string; panel: Panel }>()
-  const panel = state?.key === key ? state.panel : restore(key)
-  function update(change: Partial<Panel>) {
-    const next = { ...panel, ...change }
-    setState({ key, panel: next })
-    localStorage.setItem(key, [next.open ? 'open' : 'closed', next.current, ...next.tabs].join(','))
-  }
-  const viewKey = (mode: Mode) => `${key}.${mode}`
-  function beside(id: string) {
-    localStorage.setItem(viewKey('session'), id)
-    open('session')
-  }
-  function open(mode: Mode, target?: Target) {
-    if (target) {
-      localStorage.setItem(viewKey(mode), `read:${target.path}`)
-    }
-    update({
-      open: true,
-      current: mode,
-      tabs: panel.tabs.includes(mode) ? panel.tabs : [...panel.tabs, mode],
-      ...(target && { target, revision: (panel.revision ?? 0) + 1 })
-    })
-  }
-  function close(mode: Mode) {
-    localStorage.removeItem(viewKey(mode))
-    sessionStorage.removeItem(viewKey(mode))
-    if (mode === 'terminal' && workspaceId) {
-      void import('./terminal-panel').then((m) => m.closeTerminal(workspaceId))
-    }
-    const tabs = panel.tabs.filter((m) => m !== mode)
-    const current =
-      panel.current === mode
-        ? tabs[Math.min(panel.tabs.indexOf(mode), tabs.length - 1)]
-        : panel.current
-    update({ tabs, current, ...(mode === 'files' && { target: undefined }) })
-  }
-  return { panel, open, close, update, viewKey, beside }
-}
-
+import { useInspector, type Mode } from './inspector-state'
+export { useInspector }
 const modes = [
+  { mode: 'project', label: '项目协作', Icon: Users },
   { mode: 'terminal', label: '终端', Icon: SquareTerminal },
   { mode: 'page', label: '页面', Icon: Globe },
   { mode: 'session', label: '并排会话', Icon: Columns2 },
@@ -114,6 +46,7 @@ export function Inspector({
   local,
   ready,
   refresh,
+  created,
   choose
 }: {
   workspaceId: string
@@ -125,6 +58,7 @@ export function Inspector({
   local: boolean
   ready: () => boolean
   refresh: () => void
+  created: (id: string) => void
   choose: (id: string) => void
 }) {
   const { panel, open, close, update } = inspector
@@ -148,9 +82,11 @@ export function Inspector({
   const actions = modes
     .filter(
       ({ mode }) =>
-        (mode === 'session'
-          ? directory?.kind === 'folder'
-          : files || mode === 'chat' || mode === 'page') && !panel.tabs.includes(mode)
+        (mode === 'project' || mode === 'terminal'
+          ? local && files
+          : mode === 'session'
+            ? directory?.kind === 'folder'
+            : files || mode === 'chat' || mode === 'page') && !panel.tabs.includes(mode)
     )
     .map(({ mode, label, Icon }) => ({
       label,
@@ -246,6 +182,16 @@ export function Inspector({
           </div>
         </div>
       )}
+      {panel.tabs.includes('project') && local && files && (
+        <div className={panel.current === 'project' ? 'flex min-h-0 flex-1' : 'hidden'}>
+          <ProjectPanel
+            snapshot={snapshot}
+            workspace={workspaceId}
+            current={current}
+            created={created}
+          />
+        </div>
+      )}
       {panel.tabs.includes('page') && (
         <PagePreview
           visible={panel.open && panel.current === 'page'}
@@ -253,7 +199,7 @@ export function Inspector({
           local={local}
         />
       )}
-      {panel.tabs.includes('terminal') && files && directory && (
+      {panel.tabs.includes('terminal') && local && files && directory && (
         <Suspense fallback={null}>
           <TerminalPanel
             visible={panel.open && panel.current === 'terminal'}
@@ -278,13 +224,21 @@ export function Inspector({
       {panel.tabs.map((mode) =>
         mode !== 'files' && mode !== 'changes' ? null : (
           <div key={mode} className={panel.current === mode ? 'min-h-0 flex-1' : 'hidden'}>
-            <FilePanel
-              viewKey={inspector.viewKey(mode)}
-              key={mode === 'files' ? panel.revision : 0}
-              workspaceId={workspaceId}
-              mode={mode}
-              target={mode === 'files' ? panel.target : undefined}
-            />
+            {!local &&
+            (!online ||
+              !snapshot.projects.some((p) => p.id === directory?.projectId && p.sharedFiles)) ? (
+              <p className="p-3 text-xs text-muted-foreground">
+                {online ? '请在执行主机的「项目协作」中允许远程读取此项目' : '等待主机恢复连接'}
+              </p>
+            ) : (
+              <FilePanel
+                viewKey={inspector.viewKey(mode)}
+                key={mode === 'files' ? panel.revision : 0}
+                workspaceId={workspaceId}
+                mode={mode}
+                target={mode === 'files' ? panel.target : undefined}
+              />
+            )}
           </div>
         )
       )}
