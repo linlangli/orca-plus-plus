@@ -247,6 +247,18 @@ export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switc
                   <ChevronsUpDown className="size-3.5 text-muted-foreground" />
                 </Button>
               </PopoverTrigger>
+              {!!menu.access.pending.length && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() =>
+                    show({ kind: 'access', entry: entries.find((row) => !row.alias) ?? entries[0] })
+                  }
+                >
+                  <ShieldCheck />
+                  配对请求
+                </Button>
+              )}
               {!!pending.length && (
                 <Button
                   variant="ghost"

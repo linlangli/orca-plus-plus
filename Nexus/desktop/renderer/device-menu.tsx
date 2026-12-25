@@ -1,5 +1,15 @@
+import { useAccess } from './trusted-devices'
 import { useEffect, useState } from 'react'
-import { Link2, Monitor, Pencil, RotateCw, Smartphone, Trash2 } from 'lucide-react'
+import {
+  Link2,
+  Network,
+  ShieldCheck,
+  Monitor,
+  Pencil,
+  RotateCw,
+  Smartphone,
+  Trash2
+} from 'lucide-react'
 import type { HostEntry } from './attention-feed'
 import type { PeerView } from './peer-dialog'
 import { explain } from './session-state'
@@ -9,6 +19,7 @@ type Mobile = Awaited<ReturnType<typeof window.nexus.mobile>>
 const nameKey = 'nexus.localDeviceName'
 
 export function useDeviceMenu(show: (view: PeerView) => void) {
+  const access = useAccess()
   const [localName, setLocalName] = useState(() => localStorage.getItem(nameKey) || '')
   const [mobile, setMobile] = useState<Mobile>(null)
   const [busy, setBusy] = useState(false)
@@ -78,6 +89,24 @@ export function useDeviceMenu(show: (view: PeerView) => void) {
       { label: '编辑名称', icon: <Pencil />, run: run('rename') },
       { label: '设备详情', icon: <Monitor />, run: run('info') }
     ]
+    if (!entry.alias) {
+      const enabled = access.state?.enabled
+      if (!access.state?.managed) {
+        items.push({
+          label: enabled ? '暂停远程访问' : '允许远程访问',
+          icon: <Network />,
+          disabled: access.busy,
+          run: () => {
+            void access.run({ kind: 'toggle', enabled: !enabled }).then((result) => {
+              if (!result || result.error || result.enabled || result.outdated) {
+                show({ kind: 'access', entry })
+              }
+            })
+          }
+        })
+      }
+      items.push({ label: '已授权设备', icon: <ShieldCheck />, run: run('access') })
+    }
     if (mobile?.name === entry.alias) {
       items.push({ label: '手机连接信息', icon: <Smartphone />, run: run('mobile') })
     }
@@ -98,5 +127,5 @@ export function useDeviceMenu(show: (view: PeerView) => void) {
     }
     return items
   }
-  return { actions, displayName, renameLocal, mobile, stopMobile, error }
+  return { access, actions, displayName, renameLocal, mobile, stopMobile, error }
 }

@@ -14,6 +14,7 @@ export const peerAction = z.discriminatedUnion('kind', [
     name: peerName,
     offer: z.string().trim().min(1).max(1024)
   }),
+  z.strictObject({ kind: z.literal('connect'), address: z.string().trim().min(1).max(254) }),
   z.strictObject({ kind: z.literal('check'), id: z.uuid() }),
   z.strictObject({ kind: z.literal('cancel'), id: z.uuid() }),
   z.strictObject({ kind: z.literal('rename'), name: peerName, next: peerName }),
@@ -23,4 +24,4 @@ export const peerAction = z.discriminatedUnion('kind', [
 ])
 export type PeerAction = z.infer<typeof peerAction>
 export type PeerEntry = { name: string; paused: boolean }
-export type Pairing = { deviceId: string; code: string; expires: number }
+export type Pairing = { deviceId: string; code: string; expires: number; name?: string }

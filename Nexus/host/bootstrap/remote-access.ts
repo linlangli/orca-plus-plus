@@ -1,0 +1,141 @@
+import { existsSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { nexusPort, type AccessState, type NetworkControl } from '../../protocol/tailnet'
+import { tailnet } from '../../remote/tailscale'
+import { startRemote } from '../../remote/listener'
+import { DeviceAccess } from '../../remote/device-access'
+
+export function remoteAccess(
+  root: string,
+  dispatch: Parameters<typeof startRemote>[0]['dispatch']
+) {
+  const marker = join(root, 'tailscale-enabled')
+  const bind = process.env.NEXUS_BIND
+  let enabled = !bind && existsSync(marker)
+  let current: Awaited<ReturnType<typeof startRemote>> | undefined
+  let address: string | undefined
+  let error: string | undefined
+  let peers = new Map<string, string>()
+  let timer: NodeJS.Timeout | undefined
+  let queue = Promise.resolve()
+  function serial<T>(run: () => Promise<T>) {
+    const next = queue.then(run)
+    queue = next.then(
+      () => undefined,
+      () => undefined
+    )
+    return next
+  }
+  async function stop() {
+    const previous = current
+    current = undefined
+    address = undefined
+    peers.clear()
+    await previous?.close()
+  }
+  async function sync() {
+    if (!enabled) {
+      return
+    }
+    try {
+      const network = await tailnet()
+      if (address !== network.self.address) {
+        await stop()
+      }
+      peers = new Map(network.peers.map((p) => [p.address, p.name]))
+      if (!current) {
+        current = await startRemote({
+          root,
+          bind: network.self.address,
+          port: nexusPort,
+          dispatch,
+          peerName: (ip) => peers.get(ip)
+        })
+        address = network.self.address
+      }
+      error = undefined
+    } catch (reason) {
+      await stop()
+      error =
+        reason instanceof Error && reason.message.includes('Tailscale')
+          ? reason.message
+          : '无法开启访问，请检查 Tailscale 和端口 47821 是否可用。'
+    }
+  }
+  function registry() {
+    const dir = join(root, 'pairing')
+    return existsSync(dir) ? new DeviceAccess(dir) : undefined
+  }
+  function state(): AccessState {
+    const devices = current?.devices() ?? registry()?.describe() ?? []
+    return {
+      managed: !!bind,
+      enabled,
+      address,
+      error,
+      devices: devices.filter((d) => d.status === 'paired' || (current && d.status === 'pending'))
+    }
+  }
+  return {
+    get enabled() {
+      return enabled
+    },
+    get current() {
+      return current
+    },
+    async start() {
+      if (bind) {
+        current = await startRemote({
+          root,
+          bind,
+          port: Number(process.env.NEXUS_PORT || 0),
+          dispatch
+        })
+        address = bind
+      } else {
+        timer = setInterval(() => {
+          if (enabled) {
+            void serial(sync)
+          }
+        }, 15000)
+        timer.unref()
+        if (enabled) {
+          void serial(sync)
+        }
+      }
+    },
+    close() {
+      clearInterval(timer)
+      return serial(stop)
+    },
+    control(action: NetworkControl) {
+      return serial(async () => {
+        if (action.kind === 'toggle') {
+          if (bind) {
+            throw new Error('请先关闭命令行启动的监听服务')
+          }
+          if (action.enabled && !enabled) {
+            writeFileSync(marker, '1', { mode: 0o600, flag: 'wx' })
+          } else if (!action.enabled) {
+            rmSync(marker, { force: true })
+          }
+          enabled = action.enabled
+          error = undefined
+          await (enabled ? sync() : stop())
+        } else if (action.kind === 'approve') {
+          if (!current) {
+            throw new Error('请先开启远程访问')
+          }
+          await current.approve(action.deviceId)
+        } else if (action.kind === 'revoke') {
+          const access = current ?? registry()
+          if (!access) {
+            throw new Error('未找到设备')
+          }
+          await access.revoke(action.deviceId)
+        }
+        return state()
+      })
+    }
+  }
+}

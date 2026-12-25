@@ -9,13 +9,20 @@ import {
   REMOTE_RUNTIME_MAX_INBOUND_REQUEST_JSON_BYTES,
   serializeRemoteRuntimePayload
 } from '../../src/shared/remote-runtime/remote-runtime-memory-limits'
-import { type Credential, decodeCredential, encodeCredential } from './credential'
+import { type Credential, isTailnet, decodeCredential, encodeCredential } from './credential'
 
-function exchange(remote: Credential, request: unknown): Promise<unknown> {
+type Pool = { send?: (payload: string) => Promise<unknown>; close?: () => void; closed?: boolean }
+function exchange(remote: Credential, request: unknown, pool?: Pool): Promise<unknown> {
   const payload = serializeRemoteRuntimePayload(
     request,
     REMOTE_RUNTIME_MAX_INBOUND_REQUEST_JSON_BYTES
   )
+  if (pool?.closed) {
+    throw new Error('设备已断开')
+  }
+  if (pool?.send) {
+    return pool.send(payload)
+  }
   const handshake = createPairedE2EEClientHandshake({
     framing: 'v2',
     transport: 'direct',
@@ -30,6 +37,10 @@ function exchange(remote: Credential, request: unknown): Promise<unknown> {
       handshakeTimeout: 5000,
       maxPayload: REMOTE_RUNTIME_MAX_WEBSOCKET_FRAME_BYTES
     })
+    const reuse = pool && !pool.close ? pool : undefined
+    if (reuse) {
+      reuse.close = () => ws.terminate()
+    }
     let stage: 'hello' | 'auth' | 'response' = 'hello'
     let unavailable = false
     const timeout = setTimeout(() => {
@@ -37,6 +48,10 @@ function exchange(remote: Credential, request: unknown): Promise<unknown> {
       ws.terminate()
     }, 20_000)
     ws.once('close', () => {
+      if (reuse) {
+        delete reuse.send
+        delete reuse.close
+      }
       clearTimeout(timeout)
       reject(
         new Error(
@@ -85,6 +100,18 @@ function exchange(remote: Credential, request: unknown): Promise<unknown> {
         const data = parseRemoteRuntimeJsonText(text)
         if (data && typeof data === 'object' && 'ok' in data && data.ok === true) {
           resolve('result' in data ? data.result : undefined)
+          if (reuse && !reuse.closed && 'persistent' in data && data.persistent === true) {
+            timeout.refresh()
+            reuse.send = (next) =>
+              new Promise((ok, fail) => {
+                delete reuse.send
+                resolve = ok
+                reject = fail
+                timeout.refresh()
+                ws.send(handshake.channel.sealText(next))
+              })
+            return
+          }
         } else {
           reject(new Error('主机未确认请求，请核对主机状态'))
         }
@@ -118,4 +145,18 @@ export function remoteIdentity(connection: string) {
 
 export async function callRemote(connection: string, request: unknown): Promise<unknown> {
   return exchange(decodeCredential(connection, 'connection'), request)
+}
+
+export function remoteSession(connection: string) {
+  const remote = decodeCredential(connection, 'connection')
+  const pool: Pool | undefined = isTailnet(remote.host) ? {} : undefined
+  return {
+    call: async (request: unknown) => exchange(remote, request, pool),
+    close: () => {
+      if (pool) {
+        pool.closed = true
+        pool.close?.()
+      }
+    }
+  }
 }

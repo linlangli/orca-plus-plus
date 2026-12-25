@@ -1,3 +1,4 @@
+import { invite, pairingStatus } from './computers'
 import { linkSync, lstatSync, unlinkSync, writeFileSync } from 'node:fs'
 import { connectCredential, connectPeer, peerFile, peers } from '../../client/peers'
 import { pairRemote, remoteIdentity } from '../../remote/client'
@@ -12,7 +13,7 @@ function available(name: string) {
 
 export class PeerManager {
   readonly paused = new Set<string>()
-  private pending?: { name: string; credential: string; identity: Pairing }
+  private pending?: { automatic: boolean; name: string; credential: string; identity: Pairing }
 
   constructor(private invalidate: (name: string) => void) {}
 
@@ -27,13 +28,18 @@ export class PeerManager {
         '请检查邀请和设备名称，名称限 48 个字，可包含中英文、数字、空格、短横线和下划线'
       )
     }
-    const action = result.data
+    const action = result.data.kind === 'connect' ? await invite(result.data.address) : result.data
     if (action.kind === 'pair') {
       available(action.name)
       const expires = Date.now() + 120000
       const credential = await pairRemote(action.offer)
-      const identity = { ...remoteIdentity(credential), expires }
-      this.pending = { name: action.name, credential, identity }
+      const identity = { ...remoteIdentity(credential), expires, name: action.name }
+      this.pending = {
+        automatic: result.data.kind === 'connect',
+        name: action.name,
+        credential,
+        identity
+      }
       return identity
     }
     if ('id' in action) {
@@ -42,12 +48,25 @@ export class PeerManager {
         throw new Error('配对请求已失效，请获取新邀请')
       }
       if (action.kind === 'cancel') {
+        if (pending.automatic) {
+          void pairingStatus(pending.credential, 'cancel')
+        }
         this.pending = undefined
         return null
       }
       if (Date.now() >= pending.identity.expires) {
         this.pending = undefined
         throw new Error('等待超时，请获取新邀请')
+      }
+      if (pending.automatic) {
+        const status = await pairingStatus(pending.credential, 'status')
+        if (status === 'pending') {
+          return pending.identity
+        }
+        if (status === 'denied') {
+          this.pending = undefined
+          throw new Error('对方已拒绝配对，请确认后重试')
+        }
       }
       try {
         await connectCredential(pending.credential)

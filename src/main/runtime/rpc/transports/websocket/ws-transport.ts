@@ -141,6 +141,10 @@ export class WebSocketTransport implements RpcTransport {
     }
   }
 
+  peerAddressOf(ws: WebSocket): string | undefined {
+    return this.peers.get(ws)?.socket.remoteAddress
+  }
+
   peerSourceOf(ws: WebSocket): DirectSocketSource {
     return this.peers.get(ws)?.source ?? { transport: 'direct' }
   }

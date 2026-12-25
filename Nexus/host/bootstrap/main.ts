@@ -25,7 +25,7 @@ import { probeProvider } from '../domains/provider-probe'
 import { Routing } from '../domains/routing'
 import type { AccountClient } from '../domains/profiles'
 import { planWorktree, createWorktree } from '../domains/worktree'
-import type { startRemote } from '../../remote'
+import { remoteAccess } from './remote-access'
 
 async function serve() {
   process.umask(0o077)
@@ -57,7 +57,15 @@ async function serve() {
     endpoint: socket,
     kind: windows ? 'named-pipe' : 'unix'
   })
-  let remote: Awaited<ReturnType<typeof startRemote>> | undefined
+  const access = remoteAccess(root, async (deviceId, value) => {
+    if (
+      z.strictObject({ version: z.literal(version), method: z.literal('hello') }).safeParse(value)
+        .success
+    ) {
+      return { ok: true, result: journal.hostId }
+    }
+    return respond(value, deviceId)
+  })
   let closing = false
   let requested = false
   const allowed = (device?: string) =>
@@ -65,9 +73,7 @@ async function serve() {
     !requested &&
     !authorizing() &&
     (device === undefined ||
-      networking()
-        .devices()
-        .some((d) => d.deviceId === device && d.status === 'paired'))
+      !!access.current?.devices().some((d) => d.deviceId === device && d.status === 'paired'))
   const delivery = new DeliveryService(journal, runs, routing, allowed)
   function openChat(id: string, settings?: BotSettings) {
     const dir = join(chats, id)
@@ -88,7 +94,7 @@ async function serve() {
       ...[...accounts.values()].map((a) => a.close()),
       Promise.allSettled(creating),
       transport.stop(),
-      remote?.close()
+      access.close()
     ])
     if (socketRoot) {
       rmdirSync(socketRoot)
@@ -98,10 +104,10 @@ async function serve() {
   }
 
   function networking() {
-    if (!remote) {
+    if (!access.current) {
       throw new Error('未启用远程连接')
     }
-    return remote
+    return access.current
   }
 
   async function dispatch(value: unknown, device?: string) {
@@ -123,6 +129,13 @@ async function serve() {
       throw new Error('请在执行主机本地进行此操作')
     }
     switch (c.method) {
+      case 'network': {
+        const result = await access.control(c.action)
+        if (c.action.kind === 'revoke') {
+          journal.queue.revoked(c.action.deviceId)
+        }
+        return result
+      }
       case 'attention':
         return journal.attention()
       case 'routing':
@@ -255,31 +268,14 @@ async function serve() {
     const bind = process.env.NEXUS_BIND
     if (!bind && process.env.NEXUS_AUTO_STARTED === '1') {
       setInterval(() => {
-        if (busy()) {
+        if (busy() || access.enabled) {
           lastCall = Date.now()
         } else if (Date.now() - lastCall > 300_000) {
           void shutdown()
         }
       }, 30_000).unref()
     }
-    if (bind) {
-      const { startRemote } = await import('../../remote')
-      remote = await startRemote({
-        root,
-        bind,
-        port: Number(process.env.NEXUS_PORT || 0),
-        dispatch: async (deviceId, value) => {
-          if (
-            z
-              .strictObject({ version: z.literal(version), method: z.literal('hello') })
-              .safeParse(value).success
-          ) {
-            return { ok: true, result: journal.hostId }
-          }
-          return respond(value, deviceId)
-        }
-      })
-    }
+    await access.start()
     const tmp = join(root, `${token}.tmp`)
     writeFileSync(tmp, JSON.stringify({ hostId: journal.hostId, version, token, socket }), {
       mode: 0o600,
@@ -287,7 +283,7 @@ async function serve() {
     })
     renameSync(tmp, metadata)
     process.stdout.write(
-      `${JSON.stringify({ ready: true, hostId: journal.hostId, port: remote?.port })}\n`
+      `${JSON.stringify({ ready: true, hostId: journal.hostId, port: access.current?.port })}\n`
     )
     process.once('SIGINT', () => void shutdown())
     process.once('SIGTERM', () => void shutdown())

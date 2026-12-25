@@ -98,7 +98,15 @@ function createRemoteDevices(api, controls) {
   }
   function modal() {
     if (!stage) return ''
-    const add = stage === 'add-host'
+    if (stage === 'add-host') {
+      return `<div class="ba-shade hd-shade"><section class="ba-sheet rx-dialog hd-sheet" role="dialog" aria-label="添加远程设备">
+      <header class="fl">${ic('Monitor', 17)}<b>添加远程设备</b>${fill}${action('hd-close', ic('X', 16), 'ib', '关闭')}</header>
+      <div class="ba-form"><div class="fl ts-ready">${ic('CircleCheck', 16, 'green')}Tailscale 已连接${fill}${action('discover', ic('RefreshCcw', 15), 'ib', '刷新')}</div>
+      <p>在目标电脑右键本机，开启「允许远程访问」。</p>
+      ${devices().names.includes('Build Server') ? '<p>暂无可添加的电脑</p>' : `<div class="fl hd-identity">${ic('Monitor', 18)}${stack('Build Server', 'Linux · 100.85.21.4')}${fill}${action('connect', '连接', 'contrast')}</div>`}
+      </div><footer class="fl">${action('address', '手动输入地址', 'ba-link')}${fill}${action('legacy', '使用邀请', 'ba-link')}</footer></section></div>`
+    }
+    const add = stage === 'legacy' || stage === 'address'
     const verify = stage === 'verify-host'
     const remove = stage === 'delete-host'
     const title = add
@@ -124,9 +132,13 @@ function createRemoteDevices(api, controls) {
         '<p>在远端核对请求来自 MacBook Pro，确认两端校验码一致后再批准。配对后可查看项目、发送消息和处理审批。</p><div class="hd-code">348  216</div><small class="mut" data-hd-time></small>'
     } else {
       content = `<label class="ba-field">设备名称<input id="hd-name" maxlength="32" autocomplete="off" placeholder="例如：工作室主机" value="${name}"></label>`
-      content += add
-        ? `<label class="ba-field"><span class="fl">一次性邀请${fill}${action('example-host', '填入示例', 'ba-link')}</span><input id="hd-invite" autocomplete="off" placeholder="粘贴远端 Nexus 生成的邀请" value="${esc(invitation)}"></label><p>设计预览仅使用示例邀请，请勿粘贴真实凭据。</p>`
-        : '<p>仅更改本机显示的名称。</p>'
+      if (stage === 'address')
+        content =
+          '<label class="ba-field">Tailscale 地址<input id="hd-name" value="build-server" /></label>'
+      else
+        content += add
+          ? `<label class="ba-field"><span class="fl">一次性邀请${fill}${action('example-host', '填入示例', 'ba-link')}</span><input id="hd-invite" autocomplete="off" placeholder="粘贴远端 Nexus 生成的邀请" value="${esc(invitation)}"></label><p>设计预览仅使用示例邀请，请勿粘贴真实凭据。</p>`
+          : '<p>仅更改本机显示的名称。</p>'
     }
     return `<div class="ba-shade hd-shade"><section class="ba-sheet rx-dialog hd-sheet" role="dialog" aria-modal="true" aria-label="${title}">
       <header class="fl">${ic(remove ? 'Trash2' : verify ? 'ShieldCheck' : add ? 'Monitor' : 'Pencil', 17)}<b>${title}</b>${fill}${action('hd-close', ic('X', 16), 'ib', '关闭')}</header>
@@ -160,12 +172,17 @@ function createRemoteDevices(api, controls) {
       render()
       return toast('已从本机删除设备')
     }
+    if (stage === 'address') {
+      draft = 'Build Server'
+      expires = Date.now() + 120000
+      return open('verify-host')
+    }
     if (stage !== 'verify-host') {
       draft = main.querySelector('#hd-name').value.trim()
       if (!draft || /[<>&"']/u.test(draft)) return warn('请输入有效的设备名称')
       if (ids().some((i) => i !== target && hosts[i][0].toLowerCase() === draft.toLowerCase()))
         return warn('设备名称已存在，请换一个名称')
-      if (stage === 'add-host') {
+      if (stage === 'legacy') {
         invitation = main.querySelector('#hd-invite').value.trim()
         if (invitation !== example) return warn('请点击「填入示例」使用预览邀请')
         expires = Date.now() + 120000
@@ -181,7 +198,13 @@ function createRemoteDevices(api, controls) {
     open('')
   }
   function run(op, id) {
-    if (op === 'manage') {
+    if (op === 'connect') {
+      draft = 'Build Server'
+      expires = Date.now() + 120000
+      open('verify-host')
+    } else if (op === 'discover') toast('已刷新设备列表')
+    else if (op === 'address' || op === 'legacy') open(op)
+    else if (op === 'manage') {
       menu(id, main.querySelector(`[data-device="${id}"]`))
     } else if (['edit-name', 'delete-host', 'add-host'].includes(op)) {
       target = op === 'add-host' ? null : selected

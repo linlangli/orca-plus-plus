@@ -10,6 +10,7 @@ import type { E2EEAuthenticatedDevice } from '../../src/main/runtime/rpc/server/
 const OFFER_TTL = 120_000
 
 export type RemoteDevice = {
+  name: string
   deviceId: string
   status: 'invited' | 'pending' | 'paired'
   code?: string
@@ -20,14 +21,14 @@ function expired(row: DeviceEntry): boolean {
 }
 
 export class DeviceAccess extends DeviceRegistry {
-  issue() {
+  issue(name = 'Nexus') {
     const expiredIds = this.listDevices()
       .filter(expired)
       .map((row) => row.deviceId)
     if (expiredIds.length) {
       this.removeDevices(new Set(expiredIds))
     }
-    return this.addDevice('Nexus', 'runtime', 'network', [], { offerTtlMs: OFFER_TTL })
+    return this.addDevice(name, 'runtime', 'network', [], { offerTtlMs: OFFER_TTL })
   }
 
   describe(): RemoteDevice[] {
@@ -36,6 +37,7 @@ export class DeviceAccess extends DeviceRegistry {
       .map((row) => {
         const code = (row.ticket ? row.exchangeTokenHash : row.tokenHash)?.slice(0, 12)
         return {
+          name: row.name,
           deviceId: row.deviceId,
           status: row.ticket ? (row.exchangeTokenHash ? 'pending' : 'invited') : 'paired',
           ...(code ? { code } : {})

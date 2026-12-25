@@ -1,3 +1,4 @@
+import { networkControl, type NetworkControl, type AccessState, type Computer } from './tailnet'
 import type { TerminalOutput, TerminalRequest } from './terminal'
 import { botAction, type BotAction, type BotSettings } from './bots'
 import type { Pairing, PeerAction, PeerEntry } from './peers'
@@ -36,6 +37,7 @@ import {
 } from './project'
 import { workAction, type WorkAction, type WorkResult } from './workbench'
 const local = [
+  z.strictObject({ method: z.literal('network'), action: networkControl }),
   z.strictObject({ method: z.literal('work'), workspaceId: id, action: workAction }),
   z.strictObject({ method: z.literal('organize'), id, action: libraryAction }),
   z.strictObject({ method: z.literal('project'), workspaceId: id, action: projectAction }),
@@ -247,6 +249,9 @@ export type NexusBridge = {
   review(target: ReviewTarget): Promise<EditReview>
   confirm(target: ReviewTarget, stamp: string): Promise<ReviewResult>
   hosts(): Promise<PeerEntry[]>
+  network(action: NetworkControl): Promise<AccessState>
+  discover(): Promise<Computer[]>
+  computer(alias: string): Promise<Computer | null>
   managePeer(action: PeerAction): Promise<Pairing | null>
   attention(alias: string): Promise<Attention>
   selectHost(name: string): void

@@ -1,13 +1,25 @@
+import { setTimeout as delay } from 'node:timers/promises'
+import { networkControl } from '../../protocol/tailnet'
+import { attentionSchema } from '../../protocol/attention'
+import { local, localEndpoint } from '../../client/local'
 import { connectHost } from './connect-host'
 import { PeerManager } from './peer-manager'
 import { connectPeer } from '../../client/peers'
 import type { Command } from '../../protocol'
 
 export function hostConnections() {
-  type Connection = Awaited<ReturnType<typeof connectHost>>
+  type Connection = Awaited<ReturnType<typeof connectHost>> & { close?: () => void }
   const offline = new Set<string>()
   const connections = new Map<string, Promise<Connection>>()
-  const manager = new PeerManager((name) => connections.delete(name))
+  function invalidate(name: string) {
+    const previous = connections.get(name)
+    connections.delete(name)
+    void previous?.then(
+      (client) => client.close?.(),
+      () => undefined
+    )
+  }
+  const manager = new PeerManager(invalidate)
   function connection(name: unknown) {
     if (typeof name !== 'string') {
       throw new Error('请先选择设备')
@@ -17,7 +29,7 @@ export function hostConnections() {
     }
     let promise = connections.get(name)
     if (!promise) {
-      promise = (name ? connectPeer(name) : connectHost()).catch((error) => {
+      promise = (name ? connectPeer(name, true) : connectHost()).catch((error) => {
         connections.delete(name)
         throw error
       })
@@ -46,10 +58,54 @@ export function hostConnections() {
         (command.method === 'snapshot' || command.method === 'attention') &&
         typeof name === 'string'
       ) {
-        connections.delete(name)
+        invalidate(name)
       }
       throw error
     }
   }
-  return { manager, connection, request }
+  async function network(input: unknown) {
+    const action = networkControl.parse(input)
+    if (action.kind === 'upgrade') {
+      const target = localEndpoint()
+      const outdated = await local({ method: 'network', action: { kind: 'status' } }, target).then(
+        () => false,
+        (e: Error) => e.message.includes('协议版本')
+      )
+      if (!outdated) {
+        throw new Error('后台服务已更新，请刷新')
+      }
+      const unmanaged = await local({ method: 'devices' }, target).then(
+        () => false,
+        (e: Error) => e.message === '未启用远程连接'
+      )
+      if (!unmanaged) {
+        throw new Error('请先关闭命令行启动的监听服务')
+      }
+      await local({ method: 'shutdown' }, target)
+      invalidate('')
+      await delay(300)
+      return request('', { method: 'network', action: { kind: 'toggle', enabled: true } })
+    }
+    try {
+      return await request('', { method: 'network', action })
+    } catch (reason) {
+      if (reason instanceof Error && reason.message.includes('协议版本')) {
+        return { outdated: true, managed: false, enabled: false, devices: [] }
+      }
+      throw reason
+    }
+  }
+  async function attention(name: unknown) {
+    const target = name === '' ? localEndpoint() : await connection(name)
+    const result = attentionSchema.parse(
+      await ('socket' in target
+        ? local({ method: 'attention' }, target)
+        : request(name, { method: 'attention' }))
+    )
+    if (result.hostId !== target.hostId) {
+      throw new Error('主机标识不匹配')
+    }
+    return result
+  }
+  return { manager, connection, request, attention, network }
 }

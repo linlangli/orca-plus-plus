@@ -1,3 +1,4 @@
+import { computer, discover } from './computers'
 import { hostConnections } from './host-connections'
 import { mobileControl } from './mobile'
 import { workspaceTools } from './workspace-tools'
@@ -15,7 +16,6 @@ import {
 import { routeRequest, routeState } from '../../protocol/routing'
 import { delivery } from '../../protocol/delivery'
 import { citations } from '../../protocol/citations'
-import { attentionSchema } from '../../protocol/attention'
 import { accountState, accountAction } from '../../protocol/account'
 import { worktreeInput, worktreePlan } from '../../protocol/worktree'
 import { reviewTarget, editReview, reviewResult } from '../../protocol/edits'
@@ -23,7 +23,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { home, local, localEndpoint } from '../../client/local'
+import { home } from '../../client/local'
 import { impact, imageInputs, entity } from '../../protocol'
 import { workAction, workResult } from '../../protocol/workbench'
 import { libraryAction } from '../../protocol/library'
@@ -56,7 +56,7 @@ async function open() {
   })
   configureWindow(win)
   isolatePreview(win)
-  const { manager, connection, request } = hostConnections()
+  const { manager, connection, request, attention, network } = hostConnections()
   function handle(channel: string, run: (...args: unknown[]) => Promise<unknown>) {
     ipcMain.handle(`nexus:${channel}`, (event, ...args: unknown[]) => {
       if (
@@ -72,20 +72,12 @@ async function open() {
   const mobile = mobileControl(request, connection)
   win.once('closed', mobile.stop)
   handle('mobile', (name, action) => mobile.control(String(name), action))
+  handle('discover', discover)
+  handle('computer', (alias) => computer(String(alias)))
+  handle('network', network)
   handle('hosts', async () => manager.list())
   handle('managePeer', (input) => manager.run(input))
-  handle('attention', async (name) => {
-    const target = name === '' ? localEndpoint() : await connection(name)
-    const result = attentionSchema.parse(
-      await ('socket' in target
-        ? local({ method: 'attention' }, target)
-        : request(name, { method: 'attention' }))
-    )
-    if (result.hostId !== target.hostId) {
-      throw new Error('主机标识不匹配')
-    }
-    return result
-  })
+  handle('attention', attention)
   function localOnly(name: unknown) {
     if (name !== '') {
       throw new Error('此操作仅允许在执行主机本地完成')

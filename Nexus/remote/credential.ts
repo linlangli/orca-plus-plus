@@ -3,6 +3,10 @@ import { z } from 'zod'
 import { classifyNetworkSource } from '../../src/main/runtime/rpc/transports/websocket/source-admission/network-source-class'
 import { isExchangeDeviceToken } from '../../src/shared/remote-runtime/pairing/ticket-exchange-contract'
 
+export function isTailnet(ip: string | undefined) {
+  return !!ip && isIPv4(ip) && classifyNetworkSource(ip) === 'tailnet'
+}
+
 export function isLocalAddress(ip: string | undefined): ip is string {
   if (!ip || !isIPv4(ip)) {
     return false
@@ -13,7 +17,7 @@ export function isLocalAddress(ip: string | undefined): ip is string {
 
 const credential = z.strictObject({
   kind: z.enum(['offer', 'connection']),
-  host: z.string().refine(isLocalAddress),
+  host: z.string().refine((ip) => isLocalAddress(ip) || isTailnet(ip)),
   port: z.number().int().min(1).max(65535),
   key: z
     .base64()

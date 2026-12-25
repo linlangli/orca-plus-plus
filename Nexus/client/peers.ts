@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync } from 'nod
 import { join } from 'node:path'
 import { z } from 'zod'
 import { version, type Command } from '../protocol'
-import { callRemote } from '../remote/client'
+import { callRemote, remoteSession } from '../remote/client'
 import { home, resultOf } from './local'
 import { restrictWindowsPathSync } from '../../src/shared/secure-storage/secure-path-windows-acl'
 
@@ -36,20 +36,26 @@ export function peerFile(name: string) {
   }
   return join(dir, `${name}.peer`)
 }
-export async function connectPeer(name: string) {
+export async function connectPeer(name: string, persistent = false) {
   const file = peerFile(name)
   if (!lstatSync(file).isFile()) {
     throw new Error('设备凭据无效')
   }
-  return connectCredential(readFileSync(file, 'utf8'))
+  return connectCredential(readFileSync(file, 'utf8'), persistent)
 }
-export async function connectCredential(connection: string) {
-  const hostId = z
-    .uuid()
-    .parse(resultOf(await callRemote(connection, { method: 'hello', version })))
-  return {
-    hostId,
-    call: async (command: Command) =>
-      resultOf(await callRemote(connection, { hostId, version, command }))
+export async function connectCredential(connection: string, persistent = false) {
+  const session = persistent
+    ? remoteSession(connection)
+    : { call: (request: unknown) => callRemote(connection, request), close: () => {} }
+  try {
+    const hostId = z.uuid().parse(resultOf(await session.call({ method: 'hello', version })))
+    return {
+      hostId,
+      close: session.close,
+      call: async (command: Command) => resultOf(await session.call({ hostId, version, command }))
+    }
+  } catch (error) {
+    session.close()
+    throw error
   }
 }

@@ -9,18 +9,19 @@ import { WebSocketTransport } from '../../src/main/runtime/rpc/transports/websoc
 import { ExchangePairingTicketParamsSchema } from '../../src/shared/remote-runtime/pairing/ticket-exchange-contract'
 import { serializeRemoteRuntimePayload } from '../../src/shared/remote-runtime/remote-runtime-memory-limits'
 import { parseRemoteRuntimeJsonText } from '../../src/shared/remote-runtime/requests/remote-runtime-request-frames'
-import { encodeCredential, isLocalAddress } from './credential'
+import { encodeCredential, isLocalAddress, isTailnet } from './credential'
 import { DeviceAccess } from './device-access'
 
 type RemoteOptions = {
   root: string
   bind: string
   port: number
+  peerName?: (ip: string) => string | undefined
   dispatch: (deviceId: string, request: unknown) => Promise<unknown>
 }
 
-export async function startRemote({ root, bind, port, dispatch }: RemoteOptions) {
-  if (!isLocalAddress(bind)) {
+export async function startRemote({ root, bind, port, peerName, dispatch }: RemoteOptions) {
+  if (peerName ? !isTailnet(bind) : !isLocalAddress(bind)) {
     throw new Error('请指定本机的局域网或回环 IPv4 地址')
   }
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
@@ -41,12 +42,36 @@ export async function startRemote({ root, bind, port, dispatch }: RemoteOptions)
     host: bind,
     port,
     requirePinnedPort: true,
-    sourceGuard: { admit: isLocalAddress }
+    sourceGuard: {
+      admit: peerName ? (ip) => !!ip && isTailnet(ip) && !!peerName(ip) : isLocalAddress
+    }
   })
 
+  const requests = new Map<string, { ip: string; expires: number }>()
+  function offer(name = 'Nexus', ip?: string) {
+    const { token, deviceId } = registry.issue(name)
+    if (ip) {
+      for (const [id, item] of requests) {
+        if (item.expires < Date.now()) {
+          requests.delete(id)
+        }
+      }
+      requests.set(deviceId, { ip, expires: Date.now() + 120000 })
+    }
+    return encodeCredential({
+      kind: 'offer',
+      host: bind,
+      port: transport.resolvedPort,
+      key: keypair.publicKeyB64,
+      deviceId,
+      token
+    })
+  }
+  const invitations = new Map<string, number>()
   type Channel = {
     session: DesktopMobileE2EEV2Session
     device?: E2EEAuthenticatedDevice
+    timer: NodeJS.Timeout
     used?: boolean
   }
   const channels = new WeakMap<WebSocket, Channel>()
@@ -60,11 +85,55 @@ export async function startRemote({ root, bind, port, dispatch }: RemoteOptions)
     if (!row.ticket) {
       registry.current(device)
     }
-    return serializeRemoteRuntimePayload({ ok: true, result })
+    return serializeRemoteRuntimePayload({
+      ok: true,
+      result,
+      persistent: !!peerName && !row.ticket
+    })
   }
 
   function accept(message: string, reply: (s: string) => void, ws: WebSocket) {
     const state = channels.get(ws)
+    if (peerName && !state) {
+      const address = transport.peerAddressOf(ws)
+      const name = address && peerName(address)
+      if (!address || !name) {
+        return ws.terminate()
+      }
+      if (message === 'nexus:discover') {
+        return reply('nexus:1')
+      }
+      const check = /^nexus:(status|cancel):([a-f0-9-]{36})$/.exec(message)
+      if (check) {
+        const id = check[2]
+        const item = requests.get(id)
+        if (!item || item.ip !== address || item.expires < Date.now()) {
+          return reply('unknown')
+        }
+        const row = registry.describe().find((device) => device.deviceId === id)
+        if (check[1] === 'cancel' && row?.status === 'pending') {
+          registry.revoke(id)
+          return reply('cancelled')
+        }
+        return reply(row?.status ?? 'denied')
+      }
+      if (message === 'nexus:invite') {
+        const now = Date.now()
+        for (const [ip, expiry] of invitations) {
+          if (expiry <= now) {
+            invitations.delete(ip)
+          }
+        }
+        if (
+          invitations.has(address) ||
+          registry.describe().filter((r) => r.status !== 'paired').length >= 32
+        ) {
+          return ws.terminate()
+        }
+        invitations.set(address, now + 5000)
+        return reply(offer(name, address))
+      }
+    }
     if (!state) {
       const session = DesktopMobileE2EEV2Session.create({
         hello: parseRemoteRuntimeJsonText(message),
@@ -74,8 +143,8 @@ export async function startRemote({ root, bind, port, dispatch }: RemoteOptions)
       if (!session) {
         return ws.terminate()
       }
-      channels.set(ws, { session })
       const timer = setTimeout(() => ws.terminate(), 30_000)
+      channels.set(ws, { session, timer })
       ws.once('close', () => clearTimeout(timer))
       return reply(JSON.stringify(session.ready))
     }
@@ -110,6 +179,10 @@ export async function startRemote({ root, bind, port, dispatch }: RemoteOptions)
       .catch(() => '{"ok":false}')
       .then((result) => {
         if (ws.readyState === ws.OPEN) {
+          if (peerName) {
+            state.used = false
+            state.timer.refresh()
+          }
           reply(session.sealText(result))
         }
       })
@@ -135,17 +208,7 @@ export async function startRemote({ root, bind, port, dispatch }: RemoteOptions)
 
   return {
     port: transport.resolvedPort,
-    async offer() {
-      const { token, deviceId } = registry.issue()
-      return encodeCredential({
-        kind: 'offer',
-        host: bind,
-        port: transport.resolvedPort,
-        key: keypair.publicKeyB64,
-        deviceId,
-        token
-      })
-    },
+    offer: async () => offer(),
     devices: () => registry.describe(),
     async approve(deviceId: string) {
       registry.accept(deviceId)
