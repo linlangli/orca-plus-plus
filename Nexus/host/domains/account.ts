@@ -24,6 +24,7 @@ const plans = new Map([
   ['prolite', 'Pro Lite'],
   ['promax', 'Pro Max'],
   ['business', 'Business'],
+  ['self_serve_business_prolite', 'Business'],
   ['team', 'Team'],
   ['enterprise', 'Enterprise'],
   ['edu', 'Edu']
