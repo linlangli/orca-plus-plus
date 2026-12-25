@@ -105,6 +105,7 @@ export function claudeProject(input: AgentInput) {
       return reply('Tool unavailable in this session.', false)
     }
     try {
+      const start = Date.now()
       const args = params.arguments
       await checkRoot(input.cwd)
       input.signal.throwIfAborted()
@@ -122,10 +123,14 @@ export function claudeProject(input: AgentInput) {
                 ? `文件变更 · ${query.path}`
                 : '文件变更 · Git'
         input.onEvent('tool', redactString(label))
-        return reply(JSON.stringify(await inspectFiles(input.cwd, query)))
+        const output = await inspectFiles(input.cwd, query)
+        input.onEvent('tool', `完成 · ${Date.now() - start} ms`)
+        return reply(JSON.stringify(output))
       }
       const result = await input.tool(name, args)
-      if (!result.success) {
+      if (result.success) {
+        input.onEvent('tool', `完成 · ${Date.now() - start} ms`)
+      } else {
         input.onEvent(
           'tool',
           redactString(`失败 · ${String(readRecord(args).path)}\n${result.text}`)

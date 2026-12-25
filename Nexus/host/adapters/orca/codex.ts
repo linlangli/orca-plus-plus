@@ -1,3 +1,4 @@
+import { readCodexContextUsage } from './codex-catalog.mjs'
 import { codexPermissions } from './codex-permissions'
 import { realpathSync } from 'node:fs'
 import { redactString } from '../../../../src/shared/observability/redactor'
@@ -6,32 +7,13 @@ import {
   readString
 } from '../../../../src/main/codex/app-server/codex-item-field-readers'
 import { startCodexServer } from './codex-stdio'
-import { createSteer, type Steer } from './codex-steer'
+import { createSteer } from './codex-steer'
 import { planTrace, toolTrace } from './codex-tool-trace'
-import { projectTools, type ProjectTool } from '../../domains/project-tools'
+import { projectTools } from '../../domains/project-tools'
 
 type Frame = Record<string, unknown>
-export type AgentInput = {
-  key?: string
-  endpoint?: string
-  images?: string[]
-  cwd: string
-  home: string
-  model?: string
-  effort?: string
-  prompt: string
-  chat: boolean
-  fullAccess?: boolean
-  readOnly?: boolean
-  tool?: ProjectTool
-  threadId?: string
-  signal: AbortSignal
-  onThread: (id: string) => void
-  onReady: (steer: Steer) => void
-  onEvent: (type: 'delta' | 'tool' | 'notice', text: string) => void
-  approve: (summary: string) => Promise<boolean>
-}
-
+import type { AgentInput } from './agent-input'
+export type { AgentInput } from './agent-input'
 export async function runCodex(input: AgentInput): Promise<void> {
   input.signal.throwIfAborted()
   const policy = codexPermissions(input)
@@ -134,7 +116,11 @@ export async function runCodex(input: AgentInput): Promise<void> {
     )
   }
 
+  let context: string | undefined
   function finish(turn: Frame) {
+    if (context) {
+      input.onEvent('notice', context)
+    }
     if (turn.status === 'completed') {
       rpc.settle()
     } else {
@@ -238,6 +224,14 @@ export async function runCodex(input: AgentInput): Promise<void> {
     ) {
       approvalId = undefined
       return rpc.settle(new Error('Codex 已撤回审批，请核对任务状态'))
+    }
+    if (method === 'thread/tokenUsage/updated' && (!params.turnId || params.turnId === turnId)) {
+      const used = readCodexContextUsage(params, Date.now())?.used
+      context =
+        used?.kind === 'report'
+          ? `上下文 · ${used.usedTokens} / ${used.windowTokens} Tokens · 剩余 ${Math.max(0, 100 - used.percentage)}%`
+          : undefined
+      return
     }
     if (params.turnId !== turnId) {
       return

@@ -1,3 +1,4 @@
+import { agyTrace } from './agy-trace'
 import { AgyEdits } from './agy-edits'
 import type { TextChange } from '../../storage/change-log'
 import { spawnProcess } from '@orca/process-host'
@@ -40,6 +41,7 @@ export async function agySession(
     stdio: 'pipe',
     detached: process.platform !== 'win32'
   })
+  const calls = new Map<string, number>()
   let sequence = 0
   let sessionId = ''
   let providerError: string | undefined
@@ -185,28 +187,9 @@ export async function agySession(
     }
     if (u.sessionUpdate === 'tool_call' || u.sessionUpdate === 'tool_call_update') {
       void edits?.update(u)
-      const details = Array.isArray(u.content)
-        ? u.content.map((v) => readRecord(readRecord(v).content).text).filter(Boolean)
-        : []
-      const status =
-        u.status === 'completed'
-          ? '完成'
-          : u.status === 'failed'
-            ? '失败'
-            : u.kind === 'execute'
-              ? '执行命令'
-              : u.kind === 'read'
-                ? '读取文件'
-                : u.kind === 'edit'
-                  ? '文件变更'
-                  : 'Antigravity'
-      if (u.title || details.length || u.status === 'completed' || u.status === 'failed') {
-        input.onEvent(
-          'tool',
-          redactString(
-            [[status, u.title].filter(Boolean).join(' · '), ...details].join('\n')
-          ).slice(0, 64000)
-        )
+      const trace = agyTrace(u, calls, input.cwd)
+      if (trace) {
+        input.onEvent('tool', trace)
       }
     }
   }

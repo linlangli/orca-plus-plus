@@ -1,3 +1,4 @@
+import { contextTokensFromUsage } from '../../../../src/shared/agent-session/conversation-context/agent-session-context-usage'
 import { claudeProject } from './claude-project'
 import { spawnProcess } from '@orca/process-host'
 import { forceTerminateProcessTree } from '@orca/process-host/process-tree-termination'
@@ -52,6 +53,7 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
             'Use Nexus MCP tools for the selected workspace. Paths are relative to its root. Use browse for discovery. Use only the file tools to change files. Never bypass a denial.'
           ]
         : []),
+      ...(input.effort ? ['--effort', input.effort] : []),
       '--model',
       input.model,
       input.threadId ? '--resume' : '--session-id',
@@ -71,6 +73,7 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
     detached: process.platform !== 'win32'
   })
   const done = Promise.withResolvers<void>()
+  let lastContext = 0
   let streamed = false,
     started = false,
     success = false
@@ -162,12 +165,27 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
             streamed = true
             input.onEvent('delta', delta.text)
           }
+        } else if (frame.type === 'assistant') {
+          const usage = readRecord(readRecord(frame.message).usage)
+          const count = (v: unknown) => (typeof v === 'number' && v > 0 ? v : 0)
+          const tokens = contextTokensFromUsage({
+            inputTokens: count(usage.input_tokens),
+            cacheCreationInputTokens: count(usage.cache_creation_input_tokens),
+            cacheReadInputTokens: count(usage.cache_read_input_tokens),
+            outputTokens: count(usage.output_tokens)
+          })
+          if (tokens) {
+            lastContext = tokens
+          }
         } else if (frame.type === 'result') {
           if (frame.is_error || frame.subtype !== 'success' || !started || outstanding.size) {
             return fail()
           }
           if (!streamed && typeof frame.result === 'string') {
             input.onEvent('delta', frame.result)
+          }
+          if (lastContext) {
+            input.onEvent('notice', `上下文 · 最近请求输入 ${lastContext} Tokens`)
           }
           input.onThread(session)
           success = true
