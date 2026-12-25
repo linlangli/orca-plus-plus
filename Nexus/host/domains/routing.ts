@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, rmSync 
 import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
+import { Profiles } from './profiles'
 import { selection, effort, type Selection, type RouteState } from '../../protocol/routing'
 import type { Journal } from '../storage/journal'
 
@@ -41,9 +42,12 @@ function defaults(home: string): Selection {
   return { profile: 'default', model, effort: level.success ? level.data : undefined }
 }
 export class Routing {
-  constructor(private readonly home: string) {}
+  readonly registry: Profiles
+  constructor(private readonly home: string) {
+    this.registry = new Profiles(home)
+  }
   directory(profile: Selection['profile']) {
-    return profile === 'default' ? this.home : join(dirname(this.home), 'codex-secondary')
+    return this.registry.directory(profile)
   }
   private file(id: string) {
     return join(dirname(this.home), 'routes', `${z.uuid().parse(id)}.json`)
@@ -54,16 +58,39 @@ export class Routing {
       ? selection.parse(JSON.parse(readFileSync(file, 'utf8')))
       : { profile: 'default' }
   }
-  options(journal: Journal, id: string, choice?: Selection): RouteState {
+  query(journal: Journal, input: { sessionId: string; choice?: Selection; providers?: boolean }) {
+    const state = this.options(journal, input.sessionId, input.choice)
+    if (input.providers) {
+      return state
+    }
+    return {
+      current: state.current,
+      profiles: state.profiles
+        .filter((p) => p.id === 'default' || p.id === 'secondary')
+        .map(({ id, name, models }) => ({ id, name, models }))
+    }
+  }
+  private options(journal: Journal, id: string, choice?: Selection): RouteState {
     const session = journal.queue.session(id)
     const current = existsSync(this.file(id)) ? this.read(id) : defaults(this.home)
-    const profiles: RouteState['profiles'] = [
-      { id: 'default', name: '个人', models: models(this.home) }
-    ]
-    const secondary = this.directory('secondary')
-    if (existsSync(join(secondary, 'auth.json'))) {
-      profiles.push({ id: 'secondary', name: '托管', models: models(secondary) })
-    }
+    const profiles: RouteState['profiles'] = this.registry
+      .list()
+      .filter((p) => !p.archived || p.id === current.profile)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        provider: p.provider,
+        models:
+          p.provider === 'chatgpt'
+            ? models(this.directory(p.id))
+            : p.models
+                .map((id) => ({
+                  id,
+                  levels:
+                    p.provider === 'responses' ? (['low', 'medium', 'high', 'xhigh'] as const) : []
+                }))
+                .map((m) => ({ ...m, levels: [...m.levels] }))
+      }))
     if (!choice) {
       return { current, profiles }
     }
@@ -77,6 +104,12 @@ export class Routing {
       throw new Error('请新建会话切换账户')
     }
     const profile = profiles.find((p) => p.id === choice.profile)
+    if (profile?.provider === 'anthropic' && choice.fullAccess) {
+      throw new Error('Claude Code 当前仅支持对话')
+    }
+    if (profile && profile.provider !== 'chatgpt' && !choice.model) {
+      throw new Error('请选择模型')
+    }
     const model = profile?.models.find((m) => m.id === choice.model)
     const unchanged =
       choice.profile === current.profile &&

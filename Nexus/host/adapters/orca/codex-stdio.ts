@@ -7,7 +7,7 @@ import { readRecord } from '../../../../src/main/codex/app-server/codex-item-fie
 
 type Frame = Record<string, unknown>
 
-function codexEnvironment(home: string): NodeJS.ProcessEnv {
+export function codexEnvironment(home: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {}
   for (const key of [
     'PATH',
@@ -67,7 +67,7 @@ function codexEnvironment(home: string): NodeJS.ProcessEnv {
   }
 }
 
-export function startCodexServer(home: string, onMessage: (frame: Frame) => void) {
+export function startCodexServer(home: string, onMessage: (frame: Frame) => void, key?: string) {
   const child = spawnProcess({
     program: 'codex',
     args: [
@@ -79,7 +79,7 @@ export function startCodexServer(home: string, onMessage: (frame: Frame) => void
       'analytics.enabled=false'
     ],
     cwd: home,
-    env: codexEnvironment(home),
+    env: { ...codexEnvironment(home), ...(key ? { NEXUS_PROVIDER_KEY: key } : {}) },
     stdio: 'pipe',
     detached: process.platform !== 'win32'
   })

@@ -1,3 +1,5 @@
+import { sourceOf } from '../../protocol/profiles'
+import { windowLabel } from './quota-badge'
 import { AccountData } from './account-data'
 import { useContext, useState } from 'react'
 import { ChevronDown, RefreshCw, UserRound } from 'lucide-react'
@@ -12,10 +14,13 @@ function Quota() {
     return null
   }
   const { pending, refresh, failed } = data
-  const accounts = (['usage', 'secondary'] as const).flatMap((source) => {
-    const account = data.accounts[source]
-    return account ? [{ source, account }] : []
-  })
+  const accounts = data.profiles
+    .filter((p) => !p.archived)
+    .flatMap(({ id, name }) => {
+      const source = sourceOf(id)
+      const account = data.accounts[source]
+      return account ? [{ source, account, name }] : []
+    })
   return (
     <>
       <div className="flex items-center justify-between px-2 text-xs font-medium">
@@ -32,7 +37,7 @@ function Quota() {
       </div>
       {failed && <p className="px-2 text-status-warning-foreground">部分额度未更新</p>}
       {!accounts.length && <p className="p-2 text-xs text-muted-foreground">正在查询…</p>}
-      {accounts.map(({ source, account: a }) => {
+      {accounts.map(({ source, account: a, name }) => {
         if (source === 'secondary' && a.status === 'signedOut') {
           return null
         }
@@ -44,21 +49,32 @@ function Quota() {
               ? '暂无数据'
               : a.status === 'unavailable'
                 ? '连接失败'
-                : a.label
+                : a.status === 'external'
+                  ? '未提供额度'
+                  : a.label
         return (
           <div key={source} className="flex items-center gap-3 px-2 py-2 text-xs">
             <span className="min-w-0 flex-1">
               <span className="block font-medium">
-                {source === 'secondary' ? '托管' : '个人'} · {signedIn ? a.detail : 'Codex'}
+                {name} · {a.status === 'external' || signedIn ? a.detail : 'Codex'}
               </span>
               <span className="mt-1 block truncate text-muted-foreground">{a.label}</span>
             </span>
-            <span className="text-right">
-              <span className="rounded-md bg-foreground/10 px-2 py-1">{limit}</span>
-              {signedIn && a.minutes && (
-                <span className="mt-1 block text-2xs text-muted-foreground">
-                  {a.minutes === 10080 ? '每周' : `${a.minutes / 60} 小时`}
-                </span>
+            <span className="flex shrink-0 flex-col items-end gap-1">
+              {signedIn && a.limits?.length ? (
+                a.limits.map((w) => (
+                  <span
+                    key={w.minutes ?? w.reset}
+                    className="rounded-md bg-foreground/10 px-2 py-1"
+                    title={
+                      w.reset ? `${new Date(w.reset * 1000).toLocaleString()} 重置` : undefined
+                    }
+                  >
+                    {windowLabel(w.minutes)} · {w.remaining}%
+                  </span>
+                ))
+              ) : (
+                <span className="rounded-md bg-foreground/10 px-2 py-1">{limit}</span>
               )}
             </span>
           </div>
@@ -101,7 +117,7 @@ export function AccountFooter({
             <PopoverContent
               side="top"
               align="start"
-              className="z-50 w-56 rounded-xl bg-popover p-1.5"
+              className="z-50 max-h-96 overflow-y-auto w-56 rounded-xl bg-popover p-1.5"
             >
               <p className="truncate px-2 py-2 text-xs text-muted-foreground" title={account.label}>
                 {account.label}
@@ -129,7 +145,7 @@ export function AccountFooter({
             <PopoverContent
               side="top"
               align="start"
-              className="z-50 w-72 rounded-2xl bg-popover p-2"
+              className="z-50 max-h-96 overflow-y-auto w-72 rounded-2xl bg-popover p-2"
             >
               <Quota />
             </PopoverContent>

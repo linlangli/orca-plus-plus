@@ -1,6 +1,8 @@
 import { codexBotId } from '../../protocol/bots'
 import { configureWindow, windowFrame } from './window-policy'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { connectHost } from './connect-host'
+import { profileAction, profileId, profileInfo } from '../../protocol/profiles'
 import { routeRequest, routeState } from '../../protocol/routing'
 import { delivery } from '../../protocol/delivery'
 import { citations } from '../../protocol/citations'
@@ -9,14 +11,12 @@ import { accountState, accountAction, deviceLoginUrl } from '../../protocol/acco
 import { worktreeInput, worktreePlan } from '../../protocol/worktree'
 import { reviewTarget, editReview, reviewResult } from '../../protocol/edits'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { setTimeout as delay } from 'node:timers/promises'
-import { spawnProcess } from '@orca/process-host'
 import { connectPeer, peers } from '../../client/peers'
 import { home, local, localEndpoint } from '../../client/local'
-import { entity, snapshotSchema, type Command } from '../../protocol'
+import { imageInputs, entity, snapshotSchema, type Command } from '../../protocol'
 import { fileQuery, fileResult } from '../../protocol/files'
 import { mergeInput } from '../../protocol/merge'
 
@@ -29,52 +29,6 @@ mkdirSync(data, { recursive: true, mode: 0o700 })
 app.setName('Nexus')
 app.setPath('userData', data)
 app.setPath('sessionData', data)
-
-async function connectHost() {
-  async function connect() {
-    const target = localEndpoint()
-    await local({ method: 'snapshot', after: Number.MAX_SAFE_INTEGER }, target)
-    return { hostId: target.hostId, call: (command: Command) => local(command, target) }
-  }
-  try {
-    return await connect()
-  } catch {
-    const runtime = join(
-      __dirname,
-      '../runtime',
-      process.platform === 'win32' ? 'node.exe' : 'node'
-    )
-    const program = existsSync(runtime) ? runtime : process.env.npm_node_execpath
-    if (!program) {
-      throw new Error('请先运行 pnpm --filter nexus package:host')
-    }
-    const child = spawnProcess({
-      program,
-      args: [join(__dirname, '../host.mjs')],
-      detached: true,
-      stdio: 'ignore',
-      env: { ...process.env, NEXUS_HOME: home, NEXUS_AUTO_STARTED: '1' }
-    })
-    let failure: Error | undefined
-    child.once('error', (error) => {
-      failure = error
-    })
-    child.unref()
-    const deadline = Date.now() + 10000
-    while (Date.now() < deadline) {
-      await delay(100)
-      if (failure) {
-        throw failure
-      }
-      try {
-        return await connect()
-      } catch {
-        continue
-      }
-    }
-    throw new Error('无法连接 Nexus Host，请检查主机进程和数据目录')
-  }
-}
 
 async function open() {
   const file = join(__dirname, '../renderer/index.html')
@@ -155,14 +109,31 @@ async function open() {
       await request(localOnly(name), { method: 'routing', input: routeRequest.parse(input) })
     )
   )
-  handle('account', async (name, action) =>
+  handle('profiles', async (name, action) => {
+    const parsed = profileAction.safeParse(action)
+    if (!parsed.success) {
+      throw new Error('请检查账户名称、模型 ID 和接口地址，外部地址需使用 HTTPS')
+    }
+    return profileInfo
+      .array()
+      .parse(await request(localOnly(name), { method: 'profiles', action: parsed.data }))
+  })
+  handle('account', async (name, action, profile) =>
     accountState.parse(
-      await request(localOnly(name), { method: 'account', action: accountAction.parse(action) })
+      await request(localOnly(name), {
+        method: 'account',
+        action: accountAction.parse(action),
+        profile: profileId.optional().parse(profile)
+      })
     )
   )
-  handle('openLogin', async (name) => {
+  handle('openLogin', async (name, profile) => {
     const data = accountState.parse(
-      await request(localOnly(name), { method: 'account', action: 'status' })
+      await request(localOnly(name), {
+        method: 'account',
+        action: 'status',
+        profile: profileId.optional().parse(profile)
+      })
     )
     if (data.status !== 'pending' || data.url !== deviceLoginUrl) {
       throw new Error('登录请求已失效，请重新登录')
@@ -273,11 +244,12 @@ async function open() {
       action: delivery.parse(action)
     })
   )
-  handle('send', async (name, sessionId, prompt, refs, id) => {
+  handle('send', async (name, sessionId, prompt, refs, id, images) => {
     await request(name, {
       method: 'send',
       sessionId: String(sessionId),
       prompt: String(prompt),
+      images: imageInputs.optional().parse(images),
       citations: citations.optional().parse(refs),
       operationId: typeof id === 'string' ? id : randomUUID()
     })

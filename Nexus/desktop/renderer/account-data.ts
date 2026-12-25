@@ -1,10 +1,13 @@
 import { createContext, useCallback, useEffect, useRef, useState } from 'react'
 import type { AccountState } from '../../protocol/account'
 
-type Source = 'usage' | 'secondary'
+import { sourceOf, type ProfileInfo, type ProfileAction } from '../../protocol/profiles'
+type Source = string
 type Accounts = Partial<Record<Source, AccountState>>
 const lifetime = 5 * 60_000
 export function useAccountData(hostId?: string) {
+  const [profiles, setProfiles] = useState<ProfileInfo[]>([])
+  const [revision, setRevision] = useState(0)
   const [data, setData] = useState<{
     hostId?: string
     accounts: Accounts
@@ -14,7 +17,7 @@ export function useAccountData(hostId?: string) {
   const request = useRef({ hostId, expires: 0, pending: false })
   const accounts = data.hostId === hostId ? data.accounts : {}
   const refresh = useCallback(
-    (force = true) => {
+    (force = true, known?: ProfileInfo[]) => {
       if (!hostId) {
         return
       }
@@ -32,7 +35,7 @@ export function useAccountData(hostId?: string) {
       }))
       const load = async (source: Source) => {
         const state = await window.nexus
-          .account(source)
+          .account('usage', source === 'usage' ? 'default' : source)
           .catch((): AccountState => ({ status: 'unavailable', label: '查询失败' }))
         if (request.current !== task) {
           return
@@ -47,30 +50,66 @@ export function useAccountData(hostId?: string) {
           }
         })
       }
-      void Promise.all([load('usage'), load('secondary')]).then(() => {
+      void (async () => {
+        const list = known ?? (await window.nexus.profiles({ kind: 'list' }))
         if (request.current !== task) {
           return
         }
-        task.pending = false
-        task.expires = Date.now() + lifetime
-        setData((last) => ({ ...last, pending: false }))
-      })
+        setProfiles(list)
+        const queue = list.map((p) => sourceOf(p.id))
+        const worker = async () => {
+          while (queue.length && request.current === task) {
+            await load(queue.shift()!)
+          }
+        }
+        await Promise.all(Array.from({ length: Math.min(3, queue.length) }, worker))
+      })()
+        .catch(() => {
+          if (request.current === task) {
+            setData((last) => ({ ...last, failed: ['usage'] }))
+          }
+        })
+        .then(() => {
+          if (request.current !== task) {
+            return
+          }
+          task.pending = false
+          task.expires = Date.now() + lifetime
+          setData((last) => ({ ...last, pending: false }))
+        })
     },
     [hostId]
   )
-  const update = (state: AccountState) => {
+  const update = (state: AccountState, source = 'usage') => {
     request.current = { hostId, expires: Date.now() + lifetime, pending: false }
     setData((last) => ({
       hostId,
-      accounts: { ...last.accounts, usage: state },
+      accounts: { ...last.accounts, [source]: state },
       pending: false,
       failed: []
     }))
     if (state.status === 'signedIn') {
+      setRevision((v) => v + 1)
       refresh()
     }
   }
-  const waiting = accounts.usage?.status === 'pending'
+  const waiting = Object.values(accounts).some((a) => a?.status === 'pending')
+  async function manage(action: ProfileAction) {
+    const list = await window.nexus.profiles(action)
+    setProfiles(list)
+    setRevision((v) => v + 1)
+    request.current = { hostId, expires: 0, pending: false }
+    if (action.kind === 'add') {
+      const profile = list.at(-1)
+      if (!profile) {
+        throw new Error('未找到新增账户')
+      }
+      update({ status: 'signedOut', label: '未登录' }, sourceOf(profile.id))
+    } else {
+      refresh(true, list)
+    }
+    return list
+  }
   useEffect(() => {
     if (!hostId || waiting) {
       return
@@ -86,6 +125,9 @@ export function useAccountData(hostId?: string) {
   }, [hostId, waiting, refresh])
   return {
     accounts,
+    profiles,
+    manage,
+    revision,
     refresh,
     update,
     pending: data.pending,

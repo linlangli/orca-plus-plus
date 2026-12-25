@@ -8,8 +8,7 @@ export const effortLabels = {
   ultra: '超高'
 }
 export const effort = z.enum(['low', 'medium', 'high', 'xhigh', 'max', 'ultra'])
-const model = z.string().regex(/^[a-zA-Z0-9._-]{1,96}$/)
-const profile = z.enum(['default', 'secondary'])
+import { modelId as model, profileId as profile, provider } from './profiles'
 export const selection = z.strictObject({
   profile,
   readOnly: z.boolean().optional(),
@@ -18,12 +17,17 @@ export const selection = z.strictObject({
   effort: effort.optional()
 })
 export type Selection = z.infer<typeof selection>
-export const routeRequest = z.strictObject({ sessionId: z.uuid(), choice: selection.optional() })
+export const routeRequest = z.strictObject({
+  sessionId: z.uuid(),
+  choice: selection.optional(),
+  providers: z.boolean().optional()
+})
 export const routeState = z.strictObject({
   current: selection,
   profiles: z.array(
     z.strictObject({
       id: profile,
+      provider,
       name: z.string().max(80),
       models: z.array(z.object({ id: model, levels: z.array(effort) }))
     })

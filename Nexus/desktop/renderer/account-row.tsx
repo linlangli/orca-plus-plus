@@ -8,7 +8,7 @@ export function AccountRow({
   action,
   stale
 }: {
-  source: '个人' | '托管'
+  source: string
   state?: AccountState
   stale: boolean
   action?: AccountAction
@@ -21,7 +21,7 @@ export function AccountRow({
     state?.status === 'signedIn'
       ? state.detail
       : state?.status === 'external'
-        ? '外部配置'
+        ? state.detail
         : undefined
   const status =
     action === 'login'
@@ -32,18 +32,23 @@ export function AccountRow({
           ? '正在检查'
           : stale
             ? '更新失败'
-            : connected
-              ? '已连接'
-              : state?.status === 'pending'
-                ? '等待授权'
-                : state?.status === 'signedOut'
-                  ? '未登录'
-                  : '连接失败'
+            : state?.status === 'external'
+              ? '已配置'
+              : connected
+                ? '已连接'
+                : state?.status === 'pending'
+                  ? '等待授权'
+                  : state?.status === 'signedOut'
+                    ? '未登录'
+                    : '连接失败'
   return (
-    <div className="flex items-center gap-3 py-3">
-      <div className="flex w-9 shrink-0 flex-col items-center gap-0.5 text-2xs text-muted-foreground">
+    <div className="flex min-w-0 flex-1 items-center gap-2 py-3">
+      <div
+        title={source}
+        className="flex w-12 shrink-0 flex-col items-center gap-0.5 text-2xs text-muted-foreground"
+      >
         <Icon className="size-4" />
-        {source}
+        <span className="max-w-full truncate">{source}</span>
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-settings-detail font-medium" title={label}>

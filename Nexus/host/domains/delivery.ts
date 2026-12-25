@@ -79,15 +79,36 @@ export class DeliveryService {
     }
   }
 
-  send(sessionId: string, id: string, prompt: string, items: Citation[] = [], device?: string) {
+  send(
+    sessionId: string,
+    id: string,
+    prompt: string,
+    items: Citation[] = [],
+    device?: string,
+    images?: string[]
+  ) {
     if (!items.length) {
-      return this.runs.send(sessionId, id, prompt)
+      return this.runs.send(
+        sessionId,
+        id,
+        images?.length ? `${prompt}\n📎 图片 × ${images.length}` : prompt,
+        prompt,
+        undefined,
+        images
+      )
     }
     const state = this.queue.session(sessionId)
     return this.track(
       this.resolve(state, items, device).then((prefix) => {
         this.authorize(device)
-        return this.runs.send(sessionId, id, userText(prompt, items), prefix + prompt)
+        return this.runs.send(
+          sessionId,
+          id,
+          userText(prompt, items) + (images?.length ? `\n📎 图片 × ${images.length}` : ''),
+          prefix + prompt,
+          undefined,
+          images
+        )
       })
     )
   }

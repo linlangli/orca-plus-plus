@@ -183,16 +183,30 @@ function attempt(directory: string, login: boolean, usage: boolean) {
               'account/rateLimits/read',
               {},
               (limits) => {
-                const window = readRecord(readRecord(limits.rateLimits).primary)
-                const used = window.usedPercent
+                const rate = readRecord(
+                  readRecord(limits.rateLimitsByLimitId).codex ?? limits.rateLimits
+                )
+                const windows = [rate.primary, rate.secondary].flatMap((value) => {
+                  const w = readRecord(value)
+                  if (typeof w.usedPercent !== 'number') {
+                    return []
+                  }
+                  return [
+                    {
+                      remaining: Math.max(0, Math.min(100, 100 - w.usedPercent)),
+                      minutes:
+                        typeof w.windowDurationMins === 'number' ? w.windowDurationMins : undefined,
+                      reset: typeof w.resetsAt === 'number' ? w.resetsAt : undefined
+                    }
+                  ]
+                })
+                const plan = plans.get(String(rate.planType))
                 finish({
                   ...account,
-                  remaining:
-                    typeof used === 'number' ? Math.max(0, Math.min(100, 100 - used)) : undefined,
-                  minutes:
-                    typeof window.windowDurationMins === 'number'
-                      ? window.windowDurationMins
-                      : undefined
+                  detail: plan ? `ChatGPT ${plan}` : account.detail,
+                  remaining: windows[0]?.remaining,
+                  minutes: windows[0]?.minutes,
+                  limits: windows
                 })
               },
               () => finish(account)

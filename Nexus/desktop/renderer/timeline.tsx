@@ -6,6 +6,7 @@ import {
   Command,
   FileDiff,
   FileText,
+  Pencil,
   Globe,
   ListChecks,
   Loader2,
@@ -28,6 +29,8 @@ const icons = new Map([
   ['执行命令', Terminal],
   ['搜索', Search],
   ['列出文件', ListChecks],
+  ['执行计划', ListChecks],
+  ['文件变更', FileDiff],
   ['网页搜索', Globe],
   ['MCP', Wrench]
 ])
@@ -181,6 +184,7 @@ const TraceRow = memo(
 )
 
 function Model({ text, live }: { text: string; live: boolean }) {
+  const [agent, ...detail] = text.split(' · ')
   return (
     <div className="mt-4 mb-3 flex items-center gap-2 text-xs text-muted-foreground">
       <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-muted">
@@ -193,8 +197,8 @@ function Model({ text, live }: { text: string; live: boolean }) {
           <Command className="size-3.5" />
         )}
       </span>
-      <span className="font-medium text-foreground">Codex</span>
-      <span className="truncate">{text.slice('Codex · '.length)}</span>
+      <span className="font-medium text-foreground">{agent}</span>
+      <span className="truncate">{detail.join(' · ')}</span>
     </div>
   )
 }
@@ -202,9 +206,11 @@ function Model({ text, live }: { text: string; live: boolean }) {
 export const Timeline = memo(function Timeline({
   events,
   review,
+  reuse,
   active = false
 }: {
   events: Entry[]
+  reuse?: (text: string) => void
   review?: (target: ReviewTarget) => void
   active?: boolean
 }) {
@@ -221,10 +227,24 @@ export const Timeline = memo(function Timeline({
         <div
           key={sequence}
           data-sequence={sequence}
-          className="ml-auto mt-6 mb-4 w-fit max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 leading-relaxed whitespace-pre-wrap text-foreground select-text"
+          className="group relative ml-auto mt-6 mb-4 w-fit max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 leading-relaxed whitespace-pre-wrap text-foreground select-text"
         >
           {type === 'steer' && <span className="mr-2 text-xs text-muted-foreground">补充</span>}
           {text}
+          <div className="absolute right-0 top-full flex items-center rounded-md bg-background opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+            <CopyText text={text} label="复制消息" />
+            {reuse && (
+              <Button
+                size="xs"
+                variant="ghost-muted"
+                title="将文字放回输入框"
+                aria-label="重新编辑文字"
+                onClick={() => reuse(text.replace(/\n📎 图片 × \d+$/, ''))}
+              >
+                <Pencil className="size-3.5" />
+              </Button>
+            )}
+          </div>
         </div>
       )
     }
@@ -241,7 +261,7 @@ export const Timeline = memo(function Timeline({
         </div>
       )
     }
-    if (type === 'notice' && text.startsWith('Codex · ')) {
+    if (type === 'notice' && /^(Codex|Claude Code) · /.test(text)) {
       return <Model key={sequence} text={text} live={live} />
     }
     const Icon =

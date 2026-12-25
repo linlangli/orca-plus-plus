@@ -8,14 +8,29 @@ import { accountAction, type AccountAction, type AccountState } from './account'
 import { worktreeInput, worktreePlan, type WorktreeInput, type WorktreePlan } from './worktree'
 import { reviewTarget, type ReviewTarget, type EditReview, type ReviewResult } from './edits'
 
+export const imageInputs = z
+  .array(
+    z
+      .string()
+      .max(720000)
+      .regex(/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/)
+  )
+  .max(4)
+  .refine((a) => a.join('').length <= 760000)
 export const version = 1
 const id = z.uuid()
 export const entity = z.enum(['project', 'workspace', 'session'])
 export type Entity = z.infer<typeof entity>
 import { routeRequest, type RouteState, type Selection } from './routing'
+import { profileAction, profileId, type ProfileAction, type ProfileInfo } from './profiles'
 const local = [
+  z.strictObject({ method: z.literal('profiles'), action: profileAction }),
   z.strictObject({ method: z.literal('routing'), input: routeRequest }),
-  z.strictObject({ method: z.literal('account'), action: accountAction }),
+  z.strictObject({
+    method: z.literal('account'),
+    action: accountAction,
+    profile: profileId.optional()
+  }),
   z.strictObject({ method: z.literal('planWorktree'), input: worktreeInput }),
   z.strictObject({ method: z.literal('archive'), workspaceId: id, archived: z.boolean() }),
   z.strictObject({
@@ -68,6 +83,7 @@ const controls = [
     sessionId: id,
     prompt: messageText,
     operationId: id,
+    images: imageInputs.optional(),
     citations: citations.optional()
   }),
   z.strictObject({ method: z.literal('deliver'), sessionId: id, action: delivery }),
@@ -82,7 +98,7 @@ export const remoteCommands = z.discriminatedUnion('method', controls).refine((c
   if (c.method === 'deliver' && 'citations' in c.action) {
     return !c.action.citations.length
   }
-  return c.method !== 'send' || !c.citations?.length
+  return c.method !== 'send' || (!c.citations?.length && !c.images?.length)
 })
 export const commands = z.discriminatedUnion('method', [...controls, ...local])
 export type Command = z.input<typeof commands>
@@ -172,8 +188,9 @@ export type Session = Snapshot['sessions'][number]
 export type EventType = (typeof eventTypes)[number]
 export type NexusBridge = {
   routing(sessionId: string, choice?: Selection): Promise<RouteState>
-  account(action: AccountAction): Promise<AccountState>
-  openLogin(): Promise<void>
+  profiles(action: ProfileAction): Promise<ProfileInfo[]>
+  account(action: AccountAction, profile?: string): Promise<AccountState>
+  openLogin(profile?: string): Promise<void>
   planWorktree(input: WorktreeInput): Promise<WorktreePlan>
   archive(workspaceId: string, archived: boolean): Promise<string | null>
   createWorktree(input: WorktreeInput, expected: WorktreePlan): Promise<string>
@@ -194,7 +211,8 @@ export type NexusBridge = {
     sessionId: string,
     prompt: string,
     citations?: Citation[],
-    operationId?: string
+    operationId?: string,
+    images?: string[]
   ): Promise<void>
   deliver(sessionId: string, action: Delivery): Promise<number>
   stop(runId: string): Promise<void>

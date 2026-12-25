@@ -1,0 +1,188 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import {
+  profileInfo,
+  profileId,
+  type ProfileInfo,
+  type ProfileAction
+} from '../../protocol/profiles'
+import { readCodexTopLevelModelProvider } from '../../../src/main/codex/structured/launch/codex-model-provider-config'
+
+import type { Command } from '../../protocol'
+import { Account } from './account'
+export class Profiles {
+  account(
+    c: Extract<Command, { method: 'account' }>,
+    accounts: Map<string, Account>,
+    busy: boolean
+  ) {
+    const id = c.action === 'secondary' ? 'secondary' : (c.profile ?? 'default')
+    if (c.action === 'secondary' && !existsSync(join(this.directory(id), 'auth.json'))) {
+      return { status: 'signedOut', label: '未登录' }
+    }
+    const p = this.get(id)
+    if (p.provider !== 'chatgpt') {
+      return {
+        status: 'external',
+        label: new URL(p.endpoint!).host,
+        detail: p.provider === 'anthropic' ? 'Claude Code' : 'Responses API'
+      }
+    }
+    if (c.action === 'login' && busy) {
+      throw new Error('请等待本机任务结束后再登录')
+    }
+    let account = accounts.get(id)
+    if (!account) {
+      account = new Account(this.directory(id))
+      accounts.set(id, account)
+    }
+    return account.run(c.action).then((state) => {
+      if (c.profile === undefined && state.status === 'signedIn') {
+        return {
+          status: state.status,
+          label: state.label,
+          detail: state.detail,
+          minutes: state.minutes,
+          remaining: state.remaining
+        }
+      }
+      return state
+    })
+  }
+
+  constructor(private readonly home: string) {}
+  directory(id: string) {
+    profileId.parse(id)
+    return id === 'default' ? this.home : join(dirname(this.home), `codex-${id}`)
+  }
+  private secretPath(id: string) {
+    return join(dirname(this.home), `provider-${profileId.parse(id)}.key`)
+  }
+  private get path() {
+    return join(dirname(this.home), 'profiles.json')
+  }
+  list(): ProfileInfo[] {
+    const items: ProfileInfo[] = existsSync(this.path)
+      ? profileInfo.array().parse(JSON.parse(readFileSync(this.path, 'utf8')))
+      : []
+    for (const [id, name] of [
+      ['default', '个人'],
+      ['secondary', '托管']
+    ]) {
+      if (
+        !items.some((p) => p.id === id) &&
+        (id === 'default' || existsSync(join(this.directory(id), 'auth.json')))
+      ) {
+        items.push({ id, name, provider: 'chatgpt', archived: false, models: [] })
+      }
+    }
+    return items
+  }
+  get(id: string) {
+    const item = this.list().find((p) => p.id === id)
+    if (!item) {
+      throw new Error('账户不可用，请刷新账户列表')
+    }
+    return item
+  }
+  change(action: ProfileAction) {
+    const items = this.list()
+    if (action.kind === 'list') {
+      return items
+    }
+    if (
+      'name' in action &&
+      items.some((p) => p.name === action.name && (!('id' in action) || action.id !== p.id))
+    ) {
+      throw new Error('账户名称已存在')
+    }
+    if ('id' in action) {
+      const p = items.find((x) => x.id === action.id)
+      if (!p) {
+        throw new Error('账户不存在')
+      }
+      if (action.kind === 'editApi') {
+        if (p.provider === 'chatgpt') {
+          throw new Error('账户类型不支持 API 密钥')
+        }
+        if (action.key) {
+          const file = this.secretPath(p.id)
+          const tmp = `${file}.${randomUUID()}`
+          try {
+            writeFileSync(tmp, action.key, { mode: 0o600, flag: 'wx' })
+            renameSync(tmp, file)
+          } finally {
+            rmSync(tmp, { force: true })
+          }
+        }
+        p.models = [...new Set(action.models)]
+        p.name = action.name
+      } else if (action.kind === 'rename') {
+        p.name = action.name
+      } else {
+        if (p.id === 'default') {
+          throw new Error('个人主账户不能隐藏')
+        }
+        p.archived = action.archived
+      }
+    } else {
+      const id = randomUUID()
+      const home = this.directory(id)
+      mkdirSync(home, { mode: 0o700 })
+      const item: ProfileInfo = {
+        id,
+        name: action.name,
+        provider: action.provider,
+        archived: false,
+        models: []
+      }
+      if (action.kind === 'addApi') {
+        item.endpoint = new URL(action.endpoint).href.replace(/\/+$/, '')
+        item.models = [...new Set(action.models)]
+        writeFileSync(this.secretPath(id), action.key, { mode: 0o600, flag: 'wx' })
+        if (action.provider === 'responses') {
+          const config = [
+            `model = ${JSON.stringify(item.models[0])}`,
+            'model_provider = "nexus"',
+            '[shell_environment_policy]',
+            'exclude = ["NEXUS_PROVIDER_KEY"]',
+            '[model_providers.nexus]',
+            'name = "Nexus"',
+            'wire_api = "responses"',
+            `base_url = ${JSON.stringify(item.endpoint)}`,
+            'env_key = "NEXUS_PROVIDER_KEY"',
+            'requires_openai_auth = false',
+            ''
+          ].join('\n')
+          writeFileSync(join(home, 'config.toml'), config, { mode: 0o600, flag: 'wx' })
+        }
+      }
+      items.push(item)
+    }
+    const tmp = `${this.path}.${randomUUID()}`
+    try {
+      writeFileSync(tmp, JSON.stringify(items), { mode: 0o600, flag: 'wx' })
+      renameSync(tmp, this.path)
+    } finally {
+      rmSync(tmp, { force: true })
+    }
+    return items
+  }
+  key(profile: ProfileInfo) {
+    const home = this.directory(profile.id)
+    if (profile.provider === 'chatgpt') {
+      return
+    }
+    if (profile.provider === 'responses') {
+      const config = readFileSync(join(home, 'config.toml'), 'utf8')
+      if (
+        readCodexTopLevelModelProvider(config) !== 'nexus' ||
+        !config.includes(`base_url = ${JSON.stringify(profile.endpoint)}\n`)
+      ) {
+        throw new Error('账户端点已改变，请重新配置')
+      }
+    }
+    return readFileSync(this.secretPath(profile.id), 'utf8')
+  }
+}

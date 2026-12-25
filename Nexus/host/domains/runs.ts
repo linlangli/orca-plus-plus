@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { realpathSync, statSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 import type { Steer } from '../adapters/orca/codex-steer'
+import { runClaude } from '../adapters/orca/claude'
 import { runCodex } from '../adapters/orca/codex'
 import type { Routing } from './routing'
 import type { Journal } from '../storage/journal'
@@ -70,14 +71,21 @@ export class Runs {
     }
     return run.steer(id, text, accepted)
   }
-  send(sessionId: string, runId: string, prompt: string, input = prompt, queueVersion?: number) {
+  send(
+    sessionId: string,
+    runId: string,
+    prompt: string,
+    input = prompt,
+    queueVersion?: number,
+    images?: string[]
+  ) {
     const target = this.journal.begin(sessionId, runId, prompt, queueVersion)
     if (!target) {
       return runId
     }
     const run: ActiveRun = { controller: new AbortController(), sessionId }
     this.active.set(runId, run)
-    run.completion = this.execute(runId, run, target, input)
+    run.completion = this.execute(runId, run, target, input, images)
     return runId
   }
 
@@ -85,7 +93,8 @@ export class Runs {
     runId: string,
     run: ActiveRun,
     target: NonNullable<ReturnType<Journal['begin']>>,
-    prompt: string
+    prompt: string,
+    images?: string[]
   ) {
     const { sessionId, controller } = run
     const editable = target.canEdit
@@ -96,42 +105,46 @@ export class Runs {
         throw new Error('工作目录已改变，请核对后重新打开')
       }
       const choice = this.routing.read(sessionId)
-      await runCodex({
+      const profile = this.routing.registry.get(choice.profile)
+      const claude = profile.provider === 'anthropic'
+      const runAgent = claude ? runClaude : runCodex
+      await runAgent({
+        key: this.routing.registry.key(profile),
+        endpoint: profile.endpoint,
+        images,
         ...target,
         home: this.routing.directory(choice.profile),
-        readOnly: choice.readOnly,
-        fullAccess: choice.fullAccess,
-        model: choice.model,
-        effort: choice.effort,
+        ...choice,
         prompt: (target.context ?? '') + prompt,
-        tool: editable
-          ? projectTool(
-              target.cwd,
-              (text) => {
-                if (this.active.get(runId) === run && !signal.aborted) {
-                  this.journal.event(sessionId, runId, 'tool', text)
+        tool:
+          editable && !claude
+            ? projectTool(
+                target.cwd,
+                (text) => {
+                  if (this.active.get(runId) === run && !signal.aborted) {
+                    this.journal.event(sessionId, runId, 'tool', text)
+                  }
+                },
+                (edit) => {
+                  if (choice.fullAccess && !choice.readOnly) {
+                    return this.edits
+                      .applyAutomatic(runId, edit, signal, () => {
+                        run.saving = true
+                      })
+                      .finally(() => {
+                        run.saving = false
+                      })
+                  }
+                  const verb = { create: '新增', delete: '删除', modify: '修改' }[operation(edit)]
+                  return this.ask(runId, run, `${verb}文件 · ${edit.path}`, edit)
                 }
-              },
-              (edit) => {
-                if (choice.fullAccess && !choice.readOnly) {
-                  return this.edits
-                    .applyAutomatic(runId, edit, signal, () => {
-                      run.saving = true
-                    })
-                    .finally(() => {
-                      run.saving = false
-                    })
-                }
-                const verb = { create: '新增', delete: '删除', modify: '修改' }[operation(edit)]
-                return this.ask(runId, run, `${verb}文件 · ${edit.path}`, edit)
-              }
-            )
-          : undefined,
+              )
+            : undefined,
         signal,
         onReady: (steer) => {
           run.steer = steer
         },
-        onThread: (id) => this.journal.thread(sessionId, runId, id, editable),
+        onThread: (id) => this.journal.thread(sessionId, runId, id, editable && !claude),
         onEvent: (type, text) => {
           if (signal.aborted || !text) {
             return

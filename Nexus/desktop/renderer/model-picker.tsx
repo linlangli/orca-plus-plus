@@ -1,3 +1,5 @@
+import { engine, sourceOf } from '../../protocol/profiles'
+import { Input } from '@/components/ui/input'
 import { AccountData } from './account-data'
 import { useEffect, useState, useContext } from 'react'
 import { ChevronDown, Check, LoaderCircle } from 'lucide-react'
@@ -17,10 +19,13 @@ function title(model?: string) {
   )
 }
 export function useRouting(session: Session, local: boolean) {
+  const [reload, setReload] = useState(0)
   const [route, setRoute] = useState<RouteState>()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const profile = route?.current.profile
+  const data = useContext(AccountData)
+  const revision = data?.revision
   useEffect(() => {
     if (!local) {
       return
@@ -29,6 +34,8 @@ export function useRouting(session: Session, local: boolean) {
     window.nexus.routing(session.id).then(
       (value) => {
         if (live) {
+          setChoice(value.current)
+          setError('')
           setRoute(value)
         }
       },
@@ -41,12 +48,12 @@ export function useRouting(session: Session, local: boolean) {
     return () => {
       live = false
     }
-  }, [session.id, local])
+  }, [session.id, local, revision, reload])
   const [open, setOpen] = useState(false)
   const [choice, setChoice] = useState<Selection>({ profile: 'default' })
-  const data = useContext(AccountData)
-  const quotas = { default: data?.accounts.usage, secondary: data?.accounts.secondary }
-  const usage = profile ? quotas[profile] : undefined
+  const quotas = data?.accounts ?? {}
+  const usage = profile ? quotas[sourceOf(profile)] : undefined
+  const provider = route?.profiles.find((p) => p.id === profile)?.provider
   async function save(choice: Selection) {
     setSaving(true)
     setError('')
@@ -60,26 +67,50 @@ export function useRouting(session: Session, local: boolean) {
       setSaving(false)
     }
   }
-  return { route, usage, error, saving, save, open, setOpen, choice, setChoice, quotas }
+  return {
+    refresh: () => setReload((n) => n + 1),
+    route,
+    provider,
+    usage,
+    error,
+    saving,
+    save,
+    open,
+    setOpen,
+    choice,
+    setChoice,
+    quotas
+  }
 }
 export function ModelPicker({
   session,
+  start,
   routing
 }: {
   session: Session
+  start: (choice: Selection) => Promise<void>
   routing: ReturnType<typeof useRouting>
 }) {
   const { route, error, saving, save, open, setOpen, choice, setChoice, quotas } = routing
   const current = route?.current
   const selected = route?.profiles.find((p) => p.id === choice.profile)
+  const [query, setQuery] = useState('')
+  const needle = query.trim().toLowerCase()
+  const options =
+    selected?.models.filter((m) => `${m.id} ${title(m.id)}`.toLowerCase().includes(needle)) ?? []
   const model = selected?.models.find((m) => m.id === choice.model)
   const label = route?.profiles.find((p) => p.id === current?.profile)?.name
+  const fork = session.hasThread && choice.profile !== current?.profile
   const locked = busy(session) || !!session.queue.items.length
   return (
     <Popover
       open={open}
       onOpenChange={(next) => {
+        if (next && !current) {
+          routing.refresh()
+        }
         if (next && current) {
+          setQuery('')
           setChoice(current)
         }
         setOpen(next)
@@ -105,58 +136,74 @@ export function ModelPicker({
         align="end"
         className="z-50 w-80 rounded-2xl bg-popover p-2 text-xs shadow-floating"
       >
-        <div className="mb-1 flex items-center gap-1">
+        <div className="mb-1 flex items-center gap-1 overflow-x-auto">
           {route?.profiles.map((p) => (
             <Button
               key={p.id}
+              title={`${p.name} · ${engine(p.provider)}`}
               aria-pressed={choice.profile === p.id}
-              className="aria-pressed:bg-foreground/10"
+              className="max-w-40 shrink-0 truncate aria-pressed:bg-foreground/10"
               size="sm"
-              disabled={session.hasThread && p.id !== current?.profile}
+
               variant={choice.profile === p.id ? 'secondary' : 'ghost'}
-              onClick={() =>
+              onClick={() => {
+                setQuery('')
                 setChoice({
-                  readOnly: current?.readOnly,
-                  fullAccess: current?.fullAccess,
+                  readOnly: p.provider === 'anthropic' ? true : current?.readOnly,
+                  fullAccess: p.id !== current?.profile ? false : current?.fullAccess,
                   profile: p.id,
-                  model: p.models.find((m) => m.id === choice.model)?.id,
+                  model:
+                    p.models.find((m) => m.id === choice.model)?.id ??
+                    (p.provider !== 'chatgpt' ? p.models[0]?.id : undefined),
                   effort: p.models
                     .find((m) => m.id === choice.model)
                     ?.levels.includes(choice.effort ?? 'low')
                     ? choice.effort
                     : undefined
                 })
-              }
+              }}
             >
               {p.name}
             </Button>
           ))}
         </div>
-        {session.hasThread && route && route.profiles.length > 1 && (
-          <p className="px-2 pb-1 text-muted-foreground">新建会话可切换账户</p>
+        {fork && <p className="px-2 pb-1 text-muted-foreground">将新建会话，原会话和草稿保留</p>}
+        {selected && selected.models.length > 6 && (
+          <Input
+            aria-label="搜索模型"
+            className="mb-1 h-8 border-0 bg-muted text-xs shadow-none"
+            placeholder="搜索模型"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         )}
+        {needle && !options.length && <p className="p-2 text-muted-foreground">没有匹配的模型</p>}
         <div className="max-h-48 overflow-y-auto border-y border-border py-1">
-          {[undefined, ...(selected?.models ?? [])].map((m) => (
-            <Button
-              key={m?.id ?? 'auto'}
-              variant="ghost"
-              size="sm"
-              className="w-full justify-start font-normal"
-              onClick={() =>
-                setChoice({
-                  ...choice,
-                  model: m?.id,
-                  effort:
-                    choice.effort && m?.levels.includes(choice.effort) ? choice.effort : undefined
-                })
-              }
-            >
-              {title(m?.id)}
-              {m?.id === choice.model && <Check className="ml-auto size-3.5" />}
-            </Button>
-          ))}
+          {(selected?.provider === 'chatgpt' && !needle ? [undefined, ...options] : options).map(
+            (m) => (
+              <Button
+                key={m?.id ?? 'auto'}
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start font-normal"
+                onClick={() =>
+                  setChoice({
+                    ...choice,
+                    model: m?.id,
+                    effort:
+                      choice.effort && m?.levels.includes(choice.effort) ? choice.effort : undefined
+                  })
+                }
+              >
+                <span className="truncate" title={m?.id}>
+                  {title(m?.id)}
+                </span>
+                {m?.id === choice.model && <Check className="ml-auto size-3.5" />}
+              </Button>
+            )
+          )}
         </div>
-        {model && (
+        {model && model.levels.length > 0 && (
           <div className="flex flex-wrap items-center gap-0.5 pt-2">
             {[undefined, ...model.levels].map((e) => (
               <Button
@@ -178,18 +225,32 @@ export function ModelPicker({
           </p>
         )}
         <div className="flex items-center justify-between gap-2 pt-2 pl-1">
-          <QuotaBadge usage={quotas[choice.profile]} />
+          <QuotaBadge usage={quotas[sourceOf(choice.profile)]} />
+          {!locked && (
+            <span className="mr-auto text-2xs text-muted-foreground">
+              {engine(selected?.provider)}
+            </span>
+          )}
           {locked && <span className="text-muted-foreground">任务结束后可切换</span>}
           <Button
             size="sm"
-            disabled={!route || saving || locked}
+            disabled={
+              !selected ||
+              (selected.provider !== 'chatgpt' && !model) ||
+              saving ||
+              locked ||
+              quotas[sourceOf(choice.profile)]?.status === 'signedOut'
+            }
             onClick={async () => {
-              if (await save(choice)) {
+              if (fork) {
+                setOpen(false)
+                await start(choice)
+              } else if (await save(choice)) {
                 setOpen(false)
               }
             }}
           >
-            应用
+            {fork ? '新建会话' : '应用'}
           </Button>
         </div>
       </PopoverContent>

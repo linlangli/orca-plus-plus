@@ -106,3 +106,14 @@ export function toolTrace(item: Item, completed: boolean) {
   }
   return redactString(parts.filter(Boolean).join('\n'))
 }
+
+export function planTrace(plan: unknown[]) {
+  const steps = plan
+    .map(readRecord)
+    .map(
+      (s) =>
+        (s.status === 'completed' ? '✓ ' : s.status === 'inProgress' ? '› ' : '· ') +
+        String(s.step ?? '')
+    )
+  return redactString(['执行计划', ...steps].join('\n'))
+}

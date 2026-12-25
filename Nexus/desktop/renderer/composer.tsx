@@ -1,3 +1,5 @@
+import { engine } from '../../protocol/profiles'
+import { useImages } from './image-attachments'
 import { codexBotId } from '../../protocol/bots'
 import { useRef, type RefObject } from 'react'
 import { ArrowUp, CornerDownRight, Clock3, Loader2, Square } from 'lucide-react'
@@ -45,21 +47,31 @@ export function Composer({
   const refs = useCitations()
   const routing = useRouting(session, local)
   const usage = routing.usage
-  const secondary = routing.route?.current.profile === 'secondary'
+  const secondary = local && routing.route?.current.profile !== 'default'
+  const claude = routing.provider === 'anthropic'
   const intent = useRef<{ key: string; id: string } | null>(null)
   const { queue, status, runId } = session
   const active = busy(session)
   const enqueue = active || !!queue.items.length
-  const steerable = status === 'running' && !!runId
-  const typed = !!draft.trim()
-  const blocked = disabled || routing.saving || refs.pending || !typed || status === 'stopping'
+  const images = useImages(local && !enqueue && !disabled)
+  const steerable = !claude && status === 'running' && !!runId
+  const typed = !!draft.trim() || !!images.urls.length
+  const blocked =
+    disabled ||
+    images.loading ||
+    (enqueue && !!images.urls.length) ||
+    (local && !routing.route) ||
+    routing.saving ||
+    refs.pending ||
+    !typed ||
+    status === 'stopping'
   function submit(now = false) {
     if (blocked || (!secondary && !ready()) || (now && !steerable)) {
       return
     }
-    const prompt = draft.trim()
+    const prompt = draft.trim() || '请分析这些图片'
     const citations = refs.items
-    const key = JSON.stringify([prompt, citations])
+    const key = JSON.stringify([prompt, citations, images.urls])
     if (intent.current?.key !== key) {
       intent.current = { key, id: crypto.randomUUID() }
     }
@@ -77,9 +89,16 @@ export function Composer({
           version: queue.version
         })
       } else {
-        await api.send(session.id, prompt, citations, id)
+        await api.send(
+          session.id,
+          prompt,
+          citations,
+          id,
+          images.urls.length ? images.urls : undefined
+        )
       }
       intent.current = null
+      images.clear()
       refs.clear()
       change('')
       sent()
@@ -89,10 +108,30 @@ export function Composer({
     <>
       <MessageQueue {...{ session, disabled, perform, local }} />
       <section
-        {...(disabled ? {} : refs.dropProps)}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('Files')) {
+            e.preventDefault()
+          } else if (!disabled) {
+            refs.dropProps.onDragOver?.(e)
+          }
+        }}
+        onDrop={(e) => {
+          if (e.dataTransfer.files.length) {
+            e.preventDefault()
+            void images.add(Array.from(e.dataTransfer.files))
+          } else if (!disabled) {
+            refs.dropProps.onDrop?.(e)
+          }
+        }}
         className="composer rounded-2xl border border-border bg-background p-3 shadow-xs"
       >
+        {images.previews}
         {refs.chips}
+        {routing.error && !routing.open && (
+          <p role="alert" className="px-1 text-xs text-destructive">
+            {routing.error}
+          </p>
+        )}
         {active && typed && (
           <div className="mb-1 flex items-center justify-between gap-1 px-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
@@ -117,13 +156,22 @@ export function Composer({
         )}
         <Textarea
           ref={input}
+          onPaste={images.paste}
           aria-label="消息"
           value={draft}
           maxLength={24000}
           readOnly={disabled}
           onChange={(e) => change(e.target.value)}
           className="max-h-40 min-h-14 resize-none border-none px-1 py-0.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
-          placeholder={enqueue ? '写下下一条消息…' : chat ? '发送消息…' : '给 Codex 发送消息…'}
+          placeholder={
+            enqueue
+              ? '写下下一条消息…'
+              : chat
+                ? '发送消息…'
+                : claude
+                  ? '给 Claude Code 发送消息…'
+                  : '给 Codex 发送消息…'
+          }
           onKeyDown={(e) => {
             if (
               e.key !== 'Enter' ||
@@ -145,13 +193,32 @@ export function Composer({
           }}
         />
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          {images.button}
           {refs.button}
-          <AccessPicker
-            {...{ session, chat, local, routing, snapshot, choose, draft, perform }}
-            disabled={disabled || routing.saving || enqueue}
-          />
+          {claude ? (
+            <span className="text-xs">仅聊天</span>
+          ) : (
+            <AccessPicker
+              {...{ session, chat, local, routing, snapshot, choose, draft, perform }}
+              disabled={disabled || routing.saving || enqueue}
+            />
+          )}
           <div className="ml-auto min-w-0">
-            {local && <ModelPicker session={session} routing={routing} />}
+            {local && (
+              <ModelPicker
+                session={session}
+                routing={routing}
+                start={(choice) =>
+                  perform(async () => {
+                    const id = chat
+                      ? await api.newChat()
+                      : await api.newSession(session.workspaceId)
+                    await api.routing(id, { ...choice, fullAccess: false })
+                    choose(id)
+                  })
+                }
+              />
+            )}
           </div>
           {active && (
             <Button
@@ -187,7 +254,9 @@ export function Composer({
         <span className="truncate">
           {session.id === codexBotId ? 'Bot 对话' : chat ? '独立聊天' : session.title}
         </span>
-        <span className="ml-auto rounded-md bg-muted px-2 py-0.5">›_　Codex</span>
+        <span className="ml-auto rounded-md bg-muted px-2 py-0.5">
+          ›_　{local ? engine(routing.provider) : '远端主机'}
+        </span>
       </div>
     </>
   )

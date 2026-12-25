@@ -7,11 +7,14 @@ import {
 } from '../../../../src/main/codex/app-server/codex-item-field-readers'
 import { startCodexServer } from './codex-stdio'
 import { createSteer, type Steer } from './codex-steer'
-import { toolTrace } from './codex-tool-trace'
+import { planTrace, toolTrace } from './codex-tool-trace'
 import { projectTools, type ProjectTool } from '../../domains/project-tools'
 
 type Frame = Record<string, unknown>
-type CodexInput = {
+export type AgentInput = {
+  key?: string
+  endpoint?: string
+  images?: string[]
   cwd: string
   home: string
   model?: string
@@ -29,7 +32,7 @@ type CodexInput = {
   approve: (summary: string) => Promise<boolean>
 }
 
-export async function runCodex(input: CodexInput): Promise<void> {
+export async function runCodex(input: AgentInput): Promise<void> {
   input.signal.throwIfAborted()
   const policy = codexPermissions(input)
   const cwd = realpathSync.native(input.cwd)
@@ -38,7 +41,7 @@ export async function runCodex(input: CodexInput): Promise<void> {
   let turnId: string | undefined
   let approvalId: string | number | undefined
   const streamed = new Set<string>()
-  const rpc = startCodexServer(home, receive)
+  const rpc = startCodexServer(home, receive, input.key)
 
   function startThread(result: Frame) {
     if (result.requiresOpenaiAuth !== false && !result.account) {
@@ -103,7 +106,10 @@ export async function runCodex(input: CodexInput): Promise<void> {
         ...policy.turn,
         model: input.model,
         effort: input.effort,
-        input: [{ type: 'text', text: input.prompt, text_elements: [] }]
+        input: [
+          { type: 'text', text: input.prompt, text_elements: [] },
+          ...(input.images ?? []).map((url) => ({ type: 'image', url }))
+        ]
       },
       (reply) => {
         const turn = readRecord(reply.turn)
@@ -256,6 +262,10 @@ export async function runCodex(input: CodexInput): Promise<void> {
         if (trace) {
           input.onEvent('tool', trace)
         }
+      }
+    } else if (method === 'turn/plan/updated' && Array.isArray(params.plan)) {
+      if (params.plan.length) {
+        input.onEvent('tool', planTrace(params.plan))
       }
     } else if (method === 'error' && params.willRetry) {
       input.onEvent('notice', 'Codex 正在重试连接')

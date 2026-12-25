@@ -17,6 +17,16 @@ export const accountState = z.discriminatedUnion('status', [
     label,
     remaining: z.number().min(0).max(100).optional(),
     minutes: z.number().optional(),
+    limits: z
+      .array(
+        z.strictObject({
+          remaining: z.number().min(0).max(100),
+          minutes: z.number().optional(),
+          reset: z.number().optional()
+        })
+      )
+      .max(2)
+      .optional(),
     detail: z.string().max(160).optional()
   })
 ])

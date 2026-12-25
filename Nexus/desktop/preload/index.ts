@@ -8,9 +8,11 @@ if (process.platform === 'darwin') {
 }
 let alias = ''
 const bridge: NexusBridge = {
-  routing: (sessionId, choice) => ipcRenderer.invoke('nexus:routing', alias, { sessionId, choice }),
-  account: (action) => ipcRenderer.invoke('nexus:account', alias, action),
-  openLogin: () => ipcRenderer.invoke('nexus:openLogin', alias),
+  routing: (sessionId, choice) =>
+    ipcRenderer.invoke('nexus:routing', alias, { sessionId, choice, providers: true }),
+  profiles: (action) => ipcRenderer.invoke('nexus:profiles', alias, action),
+  account: (action, profile) => ipcRenderer.invoke('nexus:account', alias, action, profile),
+  openLogin: (profile) => ipcRenderer.invoke('nexus:openLogin', alias, profile),
   planWorktree: (input) => ipcRenderer.invoke('nexus:planWorktree', alias, input),
   archive: (id, archived) => ipcRenderer.invoke('nexus:archive', alias, id, archived),
   createWorktree: (input, expected) =>
@@ -31,8 +33,8 @@ const bridge: NexusBridge = {
   rename: (entity, id, title) => ipcRenderer.invoke('nexus:rename', alias, entity, id, title),
   files: (workspaceId, query) => ipcRenderer.invoke('nexus:files', alias, workspaceId, query),
   newSession: (workspaceId) => ipcRenderer.invoke('nexus:new', alias, workspaceId),
-  send: (sessionId, prompt, citations, operationId) =>
-    ipcRenderer.invoke('nexus:send', alias, sessionId, prompt, citations, operationId),
+  send: (sessionId, prompt, citations, operationId, images) =>
+    ipcRenderer.invoke('nexus:send', alias, sessionId, prompt, citations, operationId, images),
   deliver: (sessionId, action) => ipcRenderer.invoke('nexus:deliver', alias, sessionId, action),
   stop: (runId) => ipcRenderer.invoke('nexus:stop', alias, runId),
   decide: (approvalId, allow) => ipcRenderer.invoke('nexus:decide', alias, approvalId, allow)

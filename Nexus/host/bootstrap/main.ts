@@ -20,7 +20,7 @@ import { Runs, folder } from '../domains/runs'
 import { DeliveryService } from '../domains/delivery'
 import { inspectFiles } from '../domains/files'
 import { Routing } from '../domains/routing'
-import { Account } from '../domains/account'
+import type { Account } from '../domains/account'
 import { planWorktree, createWorktree } from '../domains/worktree'
 import type { startRemote } from '../../remote'
 
@@ -48,10 +48,10 @@ async function serve() {
   const journal = new Journal(dbFile)
   const routing = new Routing(home)
   const runs = new Runs(journal, routing)
-  const account = new Account(home)
-  const secondary = new Account(routing.directory('secondary'))
+  const accounts = new Map<string, Account>()
+  const authorizing = () => [...accounts.values()].some((a) => a.pending)
   const creating = new Set<Promise<string>>()
-  const busy = () => runs.busy || delivery.busy || creating.size > 0 || account.pending
+  const busy = () => runs.busy || delivery.busy || creating.size > 0 || authorizing()
   const token = randomBytes(32).toString('hex')
   const windows = process.platform === 'win32'
   const socketRoot = windows ? null : mkdtempSync('/tmp/nexus-')
@@ -66,7 +66,7 @@ async function serve() {
   const allowed = (device?: string) =>
     !closing &&
     !requested &&
-    !account.pending &&
+    !authorizing() &&
     (device === undefined ||
       networking()
         .devices()
@@ -83,8 +83,7 @@ async function serve() {
     await Promise.all([
       runs.cancelAll(),
       delivery.drain(),
-      account.close(),
-      secondary.close(),
+      ...[...accounts.values()].map((a) => a.close()),
       Promise.allSettled(creating),
       transport.stop(),
       remote?.close()
@@ -125,20 +124,18 @@ async function serve() {
       case 'attention':
         return journal.attention()
       case 'routing':
-        if (c.input.choice && (delivery.busy || account.pending)) {
+        if (c.input.choice && (delivery.busy || authorizing())) {
           throw new Error('请稍后重试')
         }
-        return routing.options(journal, c.input.sessionId, c.input.choice)
-      case 'account':
-        if (c.action === 'login' && (runs.busy || delivery.busy)) {
-          throw new Error('请等待本机任务结束后再登录')
+        return routing.query(journal, c.input)
+      case 'profiles':
+        if (c.action.kind === 'editApi' && busy()) {
+          throw new Error('请等待主机任务结束再编辑 API 账户')
         }
-        if (c.action === 'secondary') {
-          return existsSync(join(routing.directory('secondary'), 'auth.json'))
-            ? secondary.run(c.action)
-            : { status: 'signedOut', label: '未登录' }
-        }
-        return account.run(c.action)
+        return routing.registry.change(c.action)
+      case 'account': {
+        return routing.registry.account(c, accounts, busy())
+      }
       case 'planWorktree':
         return planWorktree(journal.projectRoot(c.input.projectId), c.input)
       case 'archive':
@@ -192,11 +189,11 @@ async function serve() {
       }
       case 'deliver':
       case 'send':
-        if (account.pending) {
+        if (authorizing()) {
           throw new Error('待本机登录结束后再发送')
         }
         return c.method === 'send'
-          ? delivery.send(c.sessionId, c.operationId, c.prompt, c.citations, device)
+          ? delivery.send(c.sessionId, c.operationId, c.prompt, c.citations, device, c.images)
           : delivery.deliver(c.sessionId, c.action, device)
       case 'stop':
         runs.stop(c.runId)

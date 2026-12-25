@@ -168,6 +168,14 @@ export function Conversation({
           {events.length ? (
             <div>
               <Timeline
+                reuse={
+                  draft || pending
+                    ? undefined
+                    : (text) => {
+                        change(text)
+                        input.current?.focus()
+                      }
+                }
                 active={session.status === 'running'}
                 events={events}
                 review={local ? review : undefined}
@@ -178,7 +186,7 @@ export function Conversation({
                   className="flex items-center gap-2 py-2 text-xs text-muted-foreground"
                 >
                   <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
-                  Codex 正在连接…
+                  正在连接…
                 </div>
               )}
               <Recovery
