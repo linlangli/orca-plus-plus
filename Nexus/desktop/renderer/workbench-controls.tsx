@@ -95,7 +95,7 @@ export function More({
           {actions.map((a) => (
             <Dropdown.Item
               key={a.id ?? a.label}
-              className={item}
+              className={a.destructive ? `${item} text-destructive` : item}
               disabled={a.disabled}
               onSelect={a.run}
             >

@@ -22,15 +22,19 @@ const bridge: NexusBridge = {
     ipcRenderer.invoke('nexus:createWorktree', alias, input, expected),
   review: (target) => ipcRenderer.invoke('nexus:review', alias, target),
   confirm: (target, stamp) => ipcRenderer.invoke('nexus:confirm', alias, target, stamp),
+  managePeer: (action) => ipcRenderer.invoke('nexus:managePeer', action),
   hosts: () => ipcRenderer.invoke('nexus:hosts'),
   attention: (name) => ipcRenderer.invoke('nexus:attention', name),
   selectHost: (name) => {
     alias = name
   },
+  previewHost: (name, after, hostId, known) =>
+    ipcRenderer.invoke('nexus:snapshot', name, after, hostId, known),
   snapshot: (after, hostId, known) =>
     ipcRenderer.invoke('nexus:snapshot', alias, after, hostId, known),
   chooseFolder: (projectId) => ipcRenderer.invoke('nexus:folder', alias, projectId),
   deleteChat: (id, runId) => ipcRenderer.invoke('nexus:deleteChat', alias, id, runId),
+  bot: (action) => ipcRenderer.invoke('nexus:bot', alias, action),
   newChat: (bot) => ipcRenderer.invoke('nexus:chat', alias, bot),
   merge: (input) => ipcRenderer.invoke('nexus:merge', alias, input),
   rename: (entity, id, title) => ipcRenderer.invoke('nexus:rename', alias, entity, id, title),

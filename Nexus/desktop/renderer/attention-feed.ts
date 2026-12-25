@@ -1,3 +1,4 @@
+import type { PeerEntry } from '../../protocol/peers'
 import { useEffect, useMemo, useState } from 'react'
 import type { Snapshot } from '../../protocol'
 import type { Attention, Task } from '../../protocol/attention'
@@ -44,17 +45,19 @@ function focusedHost(snapshot: Snapshot, open: boolean): Attention {
 }
 
 function usePeerTasks(aliases: string[], open: boolean) {
-  const [data, setData] = useState<Map<string, Attention | null>>(new Map())
+  const [data, setData] = useState<Map<string, (Attention & { latency: number }) | null>>(new Map())
   useEffect(() => {
     let live = true
     const timers = new Map<string, number>()
     const failures = new Map<string, number>()
     async function poll(alias: string) {
+      const started = performance.now()
       const tasks = await window.nexus.attention(alias).catch(() => null)
       if (!live) {
         return
       }
-      setData((current) => new Map(current).set(alias, tasks))
+      const latency = Math.round(performance.now() - started)
+      setData((current) => new Map(current).set(alias, tasks && { ...tasks, latency }))
       const retries = tasks ? 0 : Math.min(4, (failures.get(alias) ?? 0) + 1)
       failures.set(alias, retries)
       const interval = retries ? Math.min(60000, 4000 * 2 ** retries) : open ? 2000 : 8000
@@ -74,28 +77,37 @@ function usePeerTasks(aliases: string[], open: boolean) {
   return data
 }
 
-export type HostEntry = { alias: string; tasks?: Attention | null }
+export type HostEntry = {
+  alias: string
+  tasks?: (Attention & { latency?: number }) | null
+  paused?: boolean
+}
 export type TaskLink = Task & { alias: string; hostId: string }
 
 export function useAttention(
   alias: string,
-  hosts: string[],
+  hosts: PeerEntry[],
   snapshot: Snapshot | undefined,
   failure: string,
   open: boolean
 ) {
   const others = useMemo(
-    () => [...new Set(['', ...hosts])].filter((name) => name !== alias),
+    () => [{ name: '', paused: false }, ...hosts].filter((peer) => peer.name !== alias),
     [alias, hosts]
   )
-  const peers = usePeerTasks(others, open)
+  const online = useMemo(() => others.filter((p) => !p.paused).map((p) => p.name), [others])
+  const peers = usePeerTasks(online, open)
   const active = useMemo(
     () => (failure ? null : snapshot && focusedHost(snapshot, open)),
     [failure, snapshot, open]
   )
   const entries: HostEntry[] = [
     { alias, tasks: active },
-    ...others.map((name) => ({ alias: name, tasks: peers.get(name) }))
+    ...others.map(({ name, paused }) => ({
+      alias: name,
+      paused,
+      tasks: paused ? null : peers.get(name)
+    }))
   ]
   const [ignored, setIgnored] = useState<Set<string>>(() => {
     try {

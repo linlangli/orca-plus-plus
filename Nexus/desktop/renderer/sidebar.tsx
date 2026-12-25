@@ -1,3 +1,4 @@
+import type { PeerEntry } from '../../protocol/peers'
 import { useRailWidth } from './rail-width'
 import { useChatRemoval } from './chat-removal'
 import { codexBotId } from '../../protocol/bots'
@@ -34,7 +35,7 @@ type Props = {
   snapshot?: Snapshot
   session?: Session
   alias: string
-  hosts: string[]
+  hosts: PeerEntry[]
   reloadHosts: () => void
   refresh: () => void
   switchTo: SwitchHost

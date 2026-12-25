@@ -1,4 +1,5 @@
-import { botAction } from './bots'
+import { botAction, type BotAction, type BotSettings } from './bots'
+import type { Pairing, PeerAction, PeerEntry } from './peers'
 import { z } from 'zod'
 import { citations, type Citation } from './citations'
 import { delivery, messageText, queueView, type Delivery } from './delivery'
@@ -217,12 +218,20 @@ export type NexusBridge = {
   createWorktree(input: WorktreeInput, expected: WorktreePlan): Promise<string>
   review(target: ReviewTarget): Promise<EditReview>
   confirm(target: ReviewTarget, stamp: string): Promise<ReviewResult>
-  hosts(): Promise<string[]>
+  hosts(): Promise<PeerEntry[]>
+  managePeer(action: PeerAction): Promise<Pairing | null>
   attention(alias: string): Promise<Attention>
   selectHost(name: string): void
+  previewHost(
+    name: string,
+    after?: number,
+    hostId?: string,
+    known?: string
+  ): Promise<Snapshot | null>
   snapshot(after?: number, hostId?: string, known?: string): Promise<Snapshot | null>
   chooseFolder(projectId?: string): Promise<string | null>
   deleteChat(sessionId: string, runId: string | null): Promise<void>
+  bot(action: BotAction): Promise<{ id: string; settings?: BotSettings }>
   newChat(bot?: 'codex'): Promise<string>
   merge(input: MergeInput): Promise<string>
   rename(entity: Entity, id: string, title: string): Promise<void>

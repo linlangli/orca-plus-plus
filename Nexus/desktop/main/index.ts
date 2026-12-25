@@ -1,4 +1,4 @@
-import { codexBotId } from '../../protocol/bots'
+import { botAction, codexBotId } from '../../protocol/bots'
 import { configureWindow, windowFrame } from './window-policy'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { connectHost } from './connect-host'
@@ -20,7 +20,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { connectPeer, peers } from '../../client/peers'
+import { PeerManager } from './peer-manager'
+import { connectPeer } from '../../client/peers'
 import { home, local, localEndpoint } from '../../client/local'
 import { impact, imageInputs, entity, snapshotSchema, type Command } from '../../protocol'
 import { fileQuery, fileResult } from '../../protocol/files'
@@ -51,9 +52,13 @@ async function open() {
   configureWindow(win)
   type Connection = Awaited<ReturnType<typeof connectHost>>
   const connections = new Map<string, Promise<Connection>>()
+  const manager = new PeerManager((name) => connections.delete(name))
   function connection(name: unknown) {
     if (typeof name !== 'string') {
       throw new Error('请先选择设备')
+    }
+    if (manager.paused.has(name)) {
+      throw new Error('设备已断开，请重新连接')
     }
     let promise = connections.get(name)
     if (!promise) {
@@ -91,7 +96,8 @@ async function open() {
       return run(...args)
     })
   }
-  handle('hosts', async () => peers())
+  handle('hosts', async () => manager.list())
+  handle('managePeer', (input) => manager.run(input))
   handle('attention', async (name) => {
     const target = name === '' ? localEndpoint() : await connection(name)
     const result = attentionSchema.parse(
@@ -228,6 +234,9 @@ async function open() {
       sessionId: String(id),
       runId: runId === null ? null : String(runId)
     })
+  )
+  handle('bot', async (name, input) =>
+    request(localOnly(name), { method: 'bot', action: botAction.parse(input) })
   )
   handle('chat', async (name, bot) =>
     request(name, { method: 'chat', operationId: bot === 'codex' ? codexBotId : randomUUID() })

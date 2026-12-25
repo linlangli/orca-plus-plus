@@ -1,14 +1,16 @@
+import { combine, remember } from './host-navigation'
+import type { PeerEntry } from '../../protocol/peers'
 import { useEffect, useRef, useState } from 'react'
 import type { Snapshot } from '../../protocol'
 import type { Destination } from './host-picker'
 import { busy, explain } from './session-state'
 
-export function useHost(alias: string) {
-  const [hosts, setHosts] = useState<string[]>([])
-  const [snapshot, setSnapshot] = useState<Snapshot>()
+export function useHost(alias: string, seed?: Snapshot) {
+  const [hosts, setHosts] = useState<PeerEntry[]>([])
+  const [snapshot, setSnapshot] = useState<Snapshot | undefined>(seed)
   const [failure, setFailure] = useState('')
   const [sync, setSync] = useState(0)
-  const previous = useRef<Snapshot | undefined>(undefined)
+  const previous = useRef<Snapshot | undefined>(seed)
   useEffect(() => {
     let live = true
     let timer: number
@@ -33,9 +35,8 @@ export function useHost(alias: string) {
           return
         }
         if (data) {
-          const history = !reset && last?.hostId === data.hostId ? last.events : []
-          const combined = data.events.length ? history.concat(data.events) : history
-          previous.current = { ...data, events: combined }
+          previous.current = combine(reset ? undefined : last, data)
+          remember(alias, previous.current)
           setSnapshot(previous.current)
         }
         setFailure('')
@@ -47,6 +48,7 @@ export function useHost(alias: string) {
       } catch (error) {
         if (live) {
           if (alias) {
+            remember(alias)
             previous.current = undefined
             setSnapshot(undefined)
           }
@@ -68,7 +70,10 @@ export function useHost(alias: string) {
       .hosts()
       .then((names) =>
         setHosts((last) =>
-          names.length === last.length && names.every((name, index) => name === last[index])
+          names.length === last.length &&
+          names.every(
+            (peer, index) => peer.name === last[index].name && peer.paused === last[index].paused
+          )
             ? last
             : names
         )

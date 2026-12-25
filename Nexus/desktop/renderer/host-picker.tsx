@@ -1,7 +1,10 @@
+import type { PeerEntry } from '../../protocol/peers'
 import { useState } from 'react'
 import {
   Check,
   ChevronsUpDown,
+  Ellipsis,
+  Plus,
   CircleAlert,
   CirclePause,
   Loader2,
@@ -14,12 +17,15 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/compon
 import type { Snapshot } from '../../protocol'
 import { useAttention, type HostEntry, type TaskLink } from './attention-feed'
 
+import { peerActions, PeerDialog, type PeerView } from './peer-dialog'
+import { Actions, More } from './workbench-controls'
+
 export type Destination = Pick<TaskLink, 'sessionId' | 'hostId' | 'runId'>
 export type SwitchHost = (name: string, target?: Destination) => void
 
 type Props = {
   alias: string
-  hosts: string[]
+  hosts: PeerEntry[]
   snapshot?: Snapshot
   failure: string
   reloadHosts: () => void
@@ -44,31 +50,58 @@ const caption = 'px-2 py-1.5 text-2xs font-medium text-muted-foreground'
 function HostRow({
   entry,
   current,
+  show,
   select
 }: {
   entry: HostEntry
   current: boolean
+  show: (view: PeerView) => void
   select: () => void
 }) {
   const { alias, tasks } = entry
-  const status = tasks === undefined ? '连接中' : !tasks ? '离线' : alias ? '远程' : '本机'
+  const actions = peerActions(entry, show)
+  const status = entry.paused
+    ? '已断开'
+    : tasks === undefined
+      ? '连接中'
+      : !tasks
+        ? '离线'
+        : alias
+          ? tasks.latency === undefined
+            ? '远程'
+            : `${tasks.latency} ms`
+          : '本机'
   return (
-    <Button
-      variant="ghost-inset"
-      className={`${row} w-full`}
-      onClick={select}
-      aria-current={current}
-    >
-      <span className="relative">
-        <Monitor />
-        {tasks && (
-          <span className="absolute -right-0.5 bottom-0 size-2 rounded-full border border-popover bg-status-success" />
-        )}
-      </span>
-      <span className="min-w-0 flex-1 truncate">{alias || tasks?.hostName || '本机'}</span>
-      <span className="text-2xs text-muted-foreground">{status}</span>
-      {current && <Check className="size-3.5" />}
-    </Button>
+    <Actions actions={actions}>
+      <div
+        className={`flex items-center rounded-lg hover:bg-accent ${current ? 'bg-foreground/5' : ''}`}
+      >
+        <Button
+          variant="ghost-inset"
+          className={`${row} w-full`}
+          onClick={select}
+          aria-current={current}
+        >
+          <span className="relative">
+            <Monitor />
+            {tasks && (
+              <span className="absolute -right-0.5 bottom-0 size-2 rounded-full border border-popover bg-status-success" />
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium">{alias || tasks?.hostName || '本机'}</span>
+            {tasks?.items[0] && (
+              <span className="block truncate text-2xs text-muted-foreground">
+                {tasks.items[0].scope} · {tasks.items[0].title}
+              </span>
+            )}
+          </span>
+          <span className="text-2xs text-muted-foreground">{status}</span>
+          {current && <Check className="size-3.5" />}
+        </Button>
+        {alias && <More label={`管理 ${alias}`} icon={<Ellipsis />} actions={actions} />}
+      </div>
+    </Actions>
   )
 }
 
@@ -137,6 +170,11 @@ function TaskRow({
 }
 
 export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switchTo }: Props) {
+  const [view, setView] = useState<PeerView>()
+  function show(next: PeerView) {
+    setOpen(false)
+    setView(next)
+  }
   const [open, setOpen] = useState(false)
   const { entries, pending, running, completed, dismiss } = useAttention(
     alias,
@@ -172,81 +210,114 @@ export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switc
     )
   }
   return (
-    <Popover open={open} onOpenChange={toggle}>
-      <PopoverAnchor asChild>
-        <div className="flex h-10 items-center gap-1 rounded-xl bg-foreground/5 hover:bg-sidebar-accent">
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              aria-label="切换主机"
-              className="min-w-0 flex-1 justify-start gap-2 rounded-lg px-2 hover:bg-transparent"
-            >
-              <Monitor />
-              <span className="min-w-0 truncate" title={hostName}>
-                {hostName.replace(/\.local$/i, '')}
-              </span>
-              <span className="ml-auto flex shrink-0 items-center gap-1.5 text-2xs font-normal text-muted-foreground">
-                <span
-                  className={`size-1.5 rounded-full ${online ? 'bg-status-success' : 'bg-muted-foreground'}`}
-                />
-                {online ? (alias ? '远程' : '本机') : failure ? '离线' : '连接中'}
-              </span>
-              <ChevronsUpDown className="size-3.5 text-muted-foreground" />
-            </Button>
-          </PopoverTrigger>
+    <>
+      <Popover open={open} onOpenChange={toggle}>
+        <Actions actions={peerActions(entries[0], show)}>
+          <PopoverAnchor asChild>
+            <div className="flex h-10 items-center gap-1 rounded-xl bg-foreground/5 hover:bg-sidebar-accent">
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  aria-label="切换主机"
+                  className="min-w-0 flex-1 justify-start gap-2 rounded-lg px-2 hover:bg-transparent"
+                >
+                  <Monitor />
+                  <span className="min-w-0 truncate" title={hostName}>
+                    {hostName.replace(/\.local$/i, '')}
+                  </span>
+                  <span className="ml-auto flex shrink-0 items-center gap-1.5 text-2xs font-normal text-muted-foreground">
+                    <span
+                      className={`size-1.5 rounded-full ${online ? 'bg-status-success' : 'bg-muted-foreground'}`}
+                    />
+                    {online ? (alias ? '远程' : '本机') : failure ? '离线' : '连接中'}
+                  </span>
+                  <ChevronsUpDown className="size-3.5 text-muted-foreground" />
+                </Button>
+              </PopoverTrigger>
+              {!!pending.length && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`${pending.length} 项待处理`}
+                  className="mr-1 h-6 min-w-6 rounded-md bg-status-warning-background px-1 text-xs font-semibold text-status-warning-foreground tabular-nums hover:bg-status-warning-background hover:text-status-warning-foreground"
+                  onClick={() => (pending.length === 1 ? visit(pending[0]) : toggle(true))}
+                >
+                  {pending.length}
+                </Button>
+              )}
+            </div>
+          </PopoverAnchor>
+        </Actions>
+        <PopoverContent
+          tone="menu"
+          align="start"
+          sideOffset={6}
+          aria-label="主机与任务"
+          className="z-50 max-h-[min(80vh,var(--radix-popover-content-available-height))] w-80 overflow-y-auto"
+        >
+          <p className={`${caption} flex items-center justify-between`}>
+            我的电脑<span>{entries.filter((e) => e.tasks).length} 台在线</span>
+          </p>
+          {entries.map((entry) => (
+            <HostRow
+              key={entry.alias}
+              entry={entry}
+              show={show}
+              current={alias === entry.alias}
+              select={() => {
+                setOpen(false)
+                if (entry.paused) {
+                  show({ kind: 'reconnect', entry })
+                } else {
+                  switchTo(entry.alias)
+                }
+              }}
+            />
+          ))}
+          <Button
+            variant="ghost-inset"
+            className={`${row} w-full text-muted-foreground`}
+            onClick={() => show({ kind: 'pair', entry: entries[0] })}
+          >
+            <Plus />
+            添加远程设备
+          </Button>
           {!!pending.length && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`${pending.length} 项待处理`}
-              className="mr-1 h-6 min-w-6 rounded-md bg-status-warning-background px-1 text-xs font-semibold text-status-warning-foreground tabular-nums hover:bg-status-warning-background hover:text-status-warning-foreground"
-              onClick={() => (pending.length === 1 ? visit(pending[0]) : toggle(true))}
-            >
-              {pending.length}
-            </Button>
+            <section className="mt-1 border-t border-border pt-1">
+              <h3 className={caption}>待处理 · {pending.length}</h3>
+              {rows(pending)}
+            </section>
           )}
-        </div>
-      </PopoverAnchor>
-      <PopoverContent
-        tone="menu"
-        align="start"
-        sideOffset={6}
-        aria-label="主机与任务"
-        className="z-50 max-h-[min(80vh,var(--radix-popover-content-available-height))] w-80 overflow-y-auto"
-      >
-        <p className={`${caption} flex items-center justify-between`}>
-          我的电脑<span>{entries.filter((e) => e.tasks).length} 台在线</span>
-        </p>
-        {entries.map((entry) => (
-          <HostRow
-            key={entry.alias}
-            entry={entry}
-            current={alias === entry.alias}
-            select={() => {
-              setOpen(false)
-              switchTo(entry.alias)
-            }}
-          />
-        ))}
-        {!!pending.length && (
-          <section className="mt-1 border-t border-border pt-1">
-            <h3 className={caption}>待处理 · {pending.length}</h3>
-            {rows(pending)}
-          </section>
-        )}
-        {!!running.length && (
-          <section className="mt-1 border-t border-border pt-1">
-            <h3 className={caption}>执行中 · {running.length}</h3>
-            {rows(running)}
-          </section>
-        )}
-        {!!completed.length && (
-          <details className="mt-1 border-t border-border pt-1">
-            <summary className={caption}>最近结束</summary>
-            {rows(completed)}
-          </details>
-        )}
-      </PopoverContent>
-    </Popover>
+          {!!running.length && (
+            <section className="mt-1 border-t border-border pt-1">
+              <h3 className={caption}>执行中 · {running.length}</h3>
+              {rows(running)}
+            </section>
+          )}
+          {!!completed.length && (
+            <details className="mt-1 border-t border-border pt-1">
+              <summary className={caption}>最近结束</summary>
+              {rows(completed)}
+            </details>
+          )}
+        </PopoverContent>
+      </Popover>
+      {view && (
+        <PeerDialog
+          view={view}
+          current={alias}
+          close={() => setView(undefined)}
+          changed={(destination) => {
+            setView(undefined)
+            reloadHosts()
+            if (destination !== undefined) {
+              switchTo(destination)
+            } else {
+              setOpen(true)
+            }
+          }}
+        />
+      )}
+    </>
   )
 }

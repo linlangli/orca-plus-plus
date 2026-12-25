@@ -6,7 +6,10 @@ import { callRemote } from '../remote/client'
 import { home, resultOf } from './local'
 import { restrictWindowsPathSync } from '../../src/shared/secure-storage/secure-path-windows-acl'
 
-const namePattern = /^[a-zA-Z0-9_-]{1,48}$/
+import { peerName } from '../protocol/peers'
+function valid(name: string) {
+  return name.trim() === name && peerName.safeParse(name).success
+}
 const dir = join(home, 'peers')
 export function peers() {
   if (!existsSync(dir)) {
@@ -15,11 +18,11 @@ export function peers() {
   return readdirSync(dir, { withFileTypes: true })
     .filter((f) => f.isFile() && f.name.endsWith('.peer'))
     .map((f) => f.name.slice(0, -5))
-    .filter((name) => namePattern.test(name))
+    .filter(valid)
 }
 export function peerFile(name: string) {
-  if (!namePattern.test(name)) {
-    throw new Error('请为设备设置简短英文别名')
+  if (!valid(name)) {
+    throw new Error('请使用中文、字母、数字、空格、短横线或下划线命名设备')
   }
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const stat = lstatSync(dir)
@@ -34,7 +37,13 @@ export function peerFile(name: string) {
   return join(dir, `${name}.peer`)
 }
 export async function connectPeer(name: string) {
-  const connection = readFileSync(peerFile(name), 'utf8')
+  const file = peerFile(name)
+  if (!lstatSync(file).isFile()) {
+    throw new Error('设备凭据无效')
+  }
+  return connectCredential(readFileSync(file, 'utf8'))
+}
+export async function connectCredential(connection: string) {
   const hostId = z
     .uuid()
     .parse(resultOf(await callRemote(connection, { method: 'hello', version })))

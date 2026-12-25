@@ -21,7 +21,8 @@ import { SessionTabs } from './session-tabs'
 import { useHost, useSessions } from './host-state'
 import { useLocalAccount } from './local-account'
 import { IconButton, RenameDialog, type RenameTarget } from './workbench-controls'
-import type { Session } from '../../protocol'
+import { useHostNavigation } from './host-navigation'
+import type { Snapshot, Session } from '../../protocol'
 import { useWorkbenchLayout } from './workbench-layout'
 import './workbench.css'
 
@@ -30,9 +31,9 @@ const MergeDialog = lazy(async () => ({ default: (await import('./merge-dialog')
 const QuickSearch = lazy(async () => ({ default: (await import('./quick-search')).QuickSearch }))
 document.documentElement.classList.add('dark')
 
-type Route = { alias: string; target?: Destination }
-function Workbench({ alias, target, switchTo }: Route & { switchTo: SwitchHost }) {
-  const { snapshot, hosts, failure, refresh, reloadHosts } = useHost(alias)
+type Route = { seed?: Snapshot; alias: string; target?: Destination }
+function Workbench({ seed, alias, target, switchTo }: Route & { switchTo: SwitchHost }) {
+  const { snapshot, hosts, failure, refresh, reloadHosts } = useHost(alias, seed)
   const { choose, session, jump, openWorkspace, empty, closeLast, opening, setOpening } =
     useSessions(snapshot, target)
   const [error, setError] = useState('')
@@ -91,6 +92,7 @@ function Workbench({ alias, target, switchTo }: Route & { switchTo: SwitchHost }
         <main className="relative flex h-dvh select-none text-sm">
           {sidebar && (
             <Sidebar
+              key={snapshot?.hostId}
               {...{
                 snapshot,
                 session,
@@ -279,17 +281,12 @@ function Workbench({ alias, target, switchTo }: Route & { switchTo: SwitchHost }
 const initial = localStorage.getItem('activeHost') ?? ''
 api.selectHost(initial)
 function App() {
-  const [route, navigate] = useState<Route>({ alias: initial })
+  const { route, switchTo, notice } = useHostNavigation(initial)
   return (
-    <Workbench
-      key={route.alias}
-      {...route}
-      switchTo={(name, target) => {
-        api.selectHost(name)
-        localStorage.setItem('activeHost', name)
-        navigate({ alias: name, target })
-      }}
-    />
+    <>
+      <Workbench key={route.alias} {...route} switchTo={switchTo} />
+      {notice}
+    </>
   )
 }
 const root = document.getElementById('root')
