@@ -1,7 +1,7 @@
 import { engine, sourceOf } from '../../protocol/profiles'
 import { Input } from '@/components/ui/input'
 import { AccountData } from './account-data'
-import { useEffect, useState, useContext } from 'react'
+import { useEffectEvent, useEffect, useState, useContext } from 'react'
 import { ChevronDown, Check, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -13,7 +13,8 @@ import { busy, explain } from './session-state'
 function title(model?: string) {
   return (
     model
-      ?.replace(/^gpt-/, 'GPT-')
+      ?.replace(/^gemini-/, 'Gemini ')
+      .replace(/^gpt-/, 'GPT-')
       .replace(/-([a-z])([a-z]*)$/i, (_, a: string, b: string) => ` ${a.toUpperCase()}${b}`) ??
     '默认模型'
   )
@@ -26,6 +27,13 @@ export function useRouting(session: Session, local: boolean) {
   const profile = route?.current.profile
   const data = useContext(AccountData)
   const revision = data?.revision
+  const [open, setOpen] = useState(false)
+  const [choice, setChoice] = useState<Selection>({ profile: 'default' })
+  const syncSelection = useEffectEvent((value: RouteState) => {
+    if (!open || !route || !value.profiles.some((p) => p.id === choice.profile)) {
+      setChoice(value.current)
+    }
+  })
   useEffect(() => {
     if (!local) {
       return
@@ -34,7 +42,7 @@ export function useRouting(session: Session, local: boolean) {
     window.nexus.routing(session.id).then(
       (value) => {
         if (live) {
-          setChoice(value.current)
+          syncSelection(value)
           setError('')
           setRoute(value)
         }
@@ -49,8 +57,6 @@ export function useRouting(session: Session, local: boolean) {
       live = false
     }
   }, [session.id, local, revision, reload])
-  const [open, setOpen] = useState(false)
-  const [choice, setChoice] = useState<Selection>({ profile: 'default' })
   const quotas = data?.accounts ?? {}
   const usage = profile ? quotas[sourceOf(profile)] : undefined
   const provider = route?.profiles.find((p) => p.id === profile)?.provider
@@ -154,7 +160,9 @@ export function ModelPicker({
                   profile: p.id,
                   model:
                     p.models.find((m) => m.id === choice.model)?.id ??
-                    (p.provider !== 'chatgpt' ? p.models[0]?.id : undefined),
+                    (p.provider !== 'chatgpt' && p.provider !== 'antigravity'
+                      ? p.models[0]?.id
+                      : undefined),
                   effort: p.models
                     .find((m) => m.id === choice.model)
                     ?.levels.includes(choice.effort ?? 'low')
@@ -179,29 +187,30 @@ export function ModelPicker({
         )}
         {needle && !options.length && <p className="p-2 text-muted-foreground">没有匹配的模型</p>}
         <div className="max-h-48 overflow-y-auto border-y border-border py-1">
-          {(selected?.provider === 'chatgpt' && !needle ? [undefined, ...options] : options).map(
-            (m) => (
-              <Button
-                key={m?.id ?? 'auto'}
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start font-normal"
-                onClick={() =>
-                  setChoice({
-                    ...choice,
-                    model: m?.id,
-                    effort:
-                      choice.effort && m?.levels.includes(choice.effort) ? choice.effort : undefined
-                  })
-                }
-              >
-                <span className="truncate" title={m?.id}>
-                  {title(m?.id)}
-                </span>
-                {m?.id === choice.model && <Check className="ml-auto size-3.5" />}
-              </Button>
-            )
-          )}
+          {((selected?.provider === 'chatgpt' || selected?.provider === 'antigravity') && !needle
+            ? [undefined, ...options]
+            : options
+          ).map((m) => (
+            <Button
+              key={m?.id ?? 'auto'}
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start font-normal"
+              onClick={() =>
+                setChoice({
+                  ...choice,
+                  model: m?.id,
+                  effort:
+                    choice.effort && m?.levels.includes(choice.effort) ? choice.effort : undefined
+                })
+              }
+            >
+              <span className="truncate" title={m?.id}>
+                {title(m?.id)}
+              </span>
+              {m?.id === choice.model && <Check className="ml-auto size-3.5" />}
+            </Button>
+          ))}
         </div>
         {model && model.levels.length > 0 && (
           <div className="flex flex-wrap items-center gap-0.5 pt-2">
@@ -236,7 +245,7 @@ export function ModelPicker({
             size="sm"
             disabled={
               !selected ||
-              (selected.provider !== 'chatgpt' && !model) ||
+              (selected.provider !== 'chatgpt' && selected.provider !== 'antigravity' && !model) ||
               saving ||
               locked ||
               quotas[sourceOf(choice.profile)]?.status === 'signedOut'

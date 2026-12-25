@@ -14,13 +14,11 @@ function Quota() {
     return null
   }
   const { pending, refresh, failed } = data
-  const accounts = data.profiles
-    .filter((p) => !p.archived)
-    .flatMap(({ id, name }) => {
-      const source = sourceOf(id)
-      const account = data.accounts[source]
-      return account ? [{ source, account, name }] : []
-    })
+  const accounts = data.profiles.flatMap(({ id, name }) => {
+    const source = sourceOf(id)
+    const account = data.accounts[source]
+    return account ? [{ source, account, name }] : []
+  })
   return (
     <>
       <div className="flex items-center justify-between px-2 text-xs font-medium">

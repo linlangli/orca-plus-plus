@@ -1,22 +1,28 @@
-import { UserRound, BriefcaseBusiness } from 'lucide-react'
+import { profileIcons, iconOf } from './profile-icons'
+import type { ProfileInfo } from '../../protocol/profiles'
 import type { AccountAction, AccountState } from '../../protocol/account'
 import { QuotaBadge } from './quota-badge'
 
 export function AccountRow({
-  source,
+  profile,
+  disabled,
+  edit,
   state,
   action,
   stale
 }: {
-  source: string
+  profile: ProfileInfo
+  disabled: boolean
+  edit: () => void
   state?: AccountState
   stale: boolean
   action?: AccountAction
 }) {
-  const Icon = source === '个人' ? UserRound : BriefcaseBusiness
+  const source = profile.name
+  const Icon = profileIcons[iconOf(profile)].Icon
   const connected = state?.status === 'signedIn' || state?.status === 'external'
   const checking = !state || !!action
-  const label = state?.status === 'unavailable' ? 'ChatGPT' : (state?.label ?? 'Codex')
+  const label = state?.label ?? source
   const plan =
     state?.status === 'signedIn'
       ? state.detail
@@ -42,25 +48,31 @@ export function AccountRow({
                     ? '未登录'
                     : '连接失败'
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2 py-3">
-      <div
+    <button
+      type="button"
+      className="flex w-full items-center gap-2 rounded-xl px-2 py-3 text-left transition-colors hover:bg-accent disabled:cursor-default disabled:hover:bg-transparent"
+      aria-label={`编辑账户 ${source}`}
+      disabled={disabled}
+      onClick={edit}
+    >
+      <span
         title={source}
         className="flex w-12 shrink-0 flex-col items-center gap-0.5 text-2xs text-muted-foreground"
       >
         <Icon className="size-4" />
         <span className="max-w-full truncate">{source}</span>
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-settings-detail font-medium" title={label}>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-settings-detail font-medium" title={label}>
           {label}
-        </p>
+        </span>
         {connected && (
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-2xs font-medium leading-4">
+          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-2xs font-medium leading-4">
             <span className="rounded-md bg-foreground/10 px-2 py-0.5">{plan || 'ChatGPT'}</span>
             <QuotaBadge usage={state} compact />
-          </div>
+          </span>
         )}
-      </div>
+      </span>
       <span
         role="status"
         className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-[3px] text-2xs font-medium leading-4 ${
@@ -73,6 +85,6 @@ export function AccountRow({
       >
         {status}
       </span>
-    </div>
+    </button>
   )
 }

@@ -7,7 +7,7 @@ import { routeRequest, routeState } from '../../protocol/routing'
 import { delivery } from '../../protocol/delivery'
 import { citations } from '../../protocol/citations'
 import { attentionSchema } from '../../protocol/attention'
-import { accountState, accountAction, deviceLoginUrl } from '../../protocol/account'
+import { accountState, accountAction } from '../../protocol/account'
 import { worktreeInput, worktreePlan } from '../../protocol/worktree'
 import { reviewTarget, editReview, reviewResult } from '../../protocol/edits'
 import { randomUUID } from 'node:crypto'
@@ -118,11 +118,12 @@ async function open() {
       .array()
       .parse(await request(localOnly(name), { method: 'profiles', action: parsed.data }))
   })
-  handle('account', async (name, action, profile) =>
+  handle('account', async (name, action, profile, answer) =>
     accountState.parse(
       await request(localOnly(name), {
         method: 'account',
         action: accountAction.parse(action),
+        answer: typeof answer === 'string' ? answer : undefined,
         profile: profileId.optional().parse(profile)
       })
     )
@@ -135,10 +136,10 @@ async function open() {
         profile: profileId.optional().parse(profile)
       })
     )
-    if (data.status !== 'pending' || data.url !== deviceLoginUrl) {
+    if (data.status !== 'pending') {
       throw new Error('登录请求已失效，请重新登录')
     }
-    await shell.openExternal(deviceLoginUrl)
+    await shell.openExternal(data.url)
   })
   handle('planWorktree', async (name, input) =>
     worktreePlan.parse(

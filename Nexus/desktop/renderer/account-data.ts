@@ -33,12 +33,15 @@ export function useAccountData(hostId?: string) {
         pending: true,
         failed: []
       }))
-      const load = async (source: Source) => {
+      const load = async (source: Source, agy: boolean) => {
         const state = await window.nexus
           .account('usage', source === 'usage' ? 'default' : source)
           .catch((): AccountState => ({ status: 'unavailable', label: '查询失败' }))
         if (request.current !== task) {
           return
+        }
+        if (agy) {
+          setRevision((v) => v + 1)
         }
         setData((last) => {
           const failed = state.status === 'unavailable'
@@ -56,10 +59,11 @@ export function useAccountData(hostId?: string) {
           return
         }
         setProfiles(list)
-        const queue = list.map((p) => sourceOf(p.id))
+        const queue = [...list]
         const worker = async () => {
           while (queue.length && request.current === task) {
-            await load(queue.shift()!)
+            const p = queue.shift()!
+            await load(sourceOf(p.id), p.provider === 'antigravity')
           }
         }
         await Promise.all(Array.from({ length: Math.min(3, queue.length) }, worker))
@@ -99,7 +103,7 @@ export function useAccountData(hostId?: string) {
     setProfiles(list)
     setRevision((v) => v + 1)
     request.current = { hostId, expires: 0, pending: false }
-    if (action.kind === 'add') {
+    if (action.kind === 'add' && !action.key) {
       const profile = list.at(-1)
       if (!profile) {
         throw new Error('未找到新增账户')

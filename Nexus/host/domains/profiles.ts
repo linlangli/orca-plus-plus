@@ -11,10 +11,14 @@ import { readCodexTopLevelModelProvider } from '../../../src/main/codex/structur
 
 import type { Command } from '../../protocol'
 import { Account } from './account'
+import { AgyAccount } from './agy-account'
+export type AccountClient = Account | AgyAccount
 export class Profiles {
+  readonly agyCatalog = new Map<string, string[]>()
+
   account(
     c: Extract<Command, { method: 'account' }>,
-    accounts: Map<string, Account>,
+    accounts: Map<string, AccountClient>,
     busy: boolean
   ) {
     const id = c.action === 'secondary' ? 'secondary' : (c.profile ?? 'default')
@@ -22,7 +26,7 @@ export class Profiles {
       return { status: 'signedOut', label: '未登录' }
     }
     const p = this.get(id)
-    if (p.provider !== 'chatgpt') {
+    if (p.provider !== 'chatgpt' && p.provider !== 'antigravity') {
       return {
         status: 'external',
         label: new URL(p.endpoint!).host,
@@ -34,10 +38,21 @@ export class Profiles {
     }
     let account = accounts.get(id)
     if (!account) {
-      account = new Account(this.directory(id))
+      account =
+        p.provider === 'antigravity'
+          ? new AgyAccount(
+              this.directory(id),
+              () => this.key(p),
+              (ids) => {
+                if (ids.length) {
+                  this.agyCatalog.set(id, ids)
+                }
+              }
+            )
+          : new Account(this.directory(id))
       accounts.set(id, account)
     }
-    return account.run(c.action).then((state) => {
+    return account.run(c.action, c.answer).then((state) => {
       if (c.profile === undefined && state.status === 'signedIn') {
         return {
           status: state.status,
@@ -77,6 +92,9 @@ export class Profiles {
         items.push({ id, name, provider: 'chatgpt', archived: false, models: [] })
       }
     }
+    for (const item of items) {
+      item.archived = false
+    }
     return items
   }
   get(id: string) {
@@ -103,7 +121,7 @@ export class Profiles {
         throw new Error('账户不存在')
       }
       if (action.kind === 'editApi') {
-        if (p.provider === 'chatgpt') {
+        if (p.provider === 'chatgpt' || (p.provider === 'antigravity' && !p.keyAuth)) {
           throw new Error('账户类型不支持 API 密钥')
         }
         if (action.key) {
@@ -117,15 +135,9 @@ export class Profiles {
           }
         }
         p.models = [...new Set(action.models)]
-        p.name = action.name
-      } else if (action.kind === 'rename') {
-        p.name = action.name
-      } else {
-        if (p.id === 'default') {
-          throw new Error('个人主账户不能隐藏')
-        }
-        p.archived = action.archived
       }
+      p.name = action.name
+      p.icon = action.icon ?? p.icon
     } else {
       const id = randomUUID()
       const home = this.directory(id)
@@ -133,9 +145,14 @@ export class Profiles {
       const item: ProfileInfo = {
         id,
         name: action.name,
+        icon: action.icon,
         provider: action.provider,
         archived: false,
         models: []
+      }
+      if (action.kind === 'add' && action.provider === 'antigravity' && action.key) {
+        item.keyAuth = true
+        writeFileSync(this.secretPath(id), action.key, { mode: 0o600, flag: 'wx' })
       }
       if (action.kind === 'addApi') {
         item.endpoint = new URL(action.endpoint).href.replace(/\/+$/, '')
@@ -171,7 +188,10 @@ export class Profiles {
   }
   key(profile: ProfileInfo) {
     const home = this.directory(profile.id)
-    if (profile.provider === 'chatgpt') {
+    if (
+      profile.provider === 'chatgpt' ||
+      (profile.provider === 'antigravity' && !profile.keyAuth)
+    ) {
       return
     }
     if (profile.provider === 'responses') {

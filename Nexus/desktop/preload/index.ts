@@ -11,7 +11,8 @@ const bridge: NexusBridge = {
   routing: (sessionId, choice) =>
     ipcRenderer.invoke('nexus:routing', alias, { sessionId, choice, providers: true }),
   profiles: (action) => ipcRenderer.invoke('nexus:profiles', alias, action),
-  account: (action, profile) => ipcRenderer.invoke('nexus:account', alias, action, profile),
+  account: (action, profile, answer) =>
+    ipcRenderer.invoke('nexus:account', alias, action, profile, answer),
   openLogin: (profile) => ipcRenderer.invoke('nexus:openLogin', alias, profile),
   planWorktree: (input) => ipcRenderer.invoke('nexus:planWorktree', alias, input),
   archive: (id, archived) => ipcRenderer.invoke('nexus:archive', alias, id, archived),

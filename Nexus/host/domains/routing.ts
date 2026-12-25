@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, rmSync 
 import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
+import { agyModels } from '../adapters/orca/agy-models'
 import { Profiles } from './profiles'
 import { selection, effort, type Selection, type RouteState } from '../../protocol/routing'
 import type { Journal } from '../storage/journal'
@@ -73,15 +74,14 @@ export class Routing {
   private options(journal: Journal, id: string, choice?: Selection): RouteState {
     const session = journal.queue.session(id)
     const current = existsSync(this.file(id)) ? this.read(id) : defaults(this.home)
-    const profiles: RouteState['profiles'] = this.registry
-      .list()
-      .filter((p) => !p.archived || p.id === current.profile)
-      .map((p) => ({
-        id: p.id,
-        name: p.name,
-        provider: p.provider,
-        models:
-          p.provider === 'chatgpt'
+    const profiles: RouteState['profiles'] = this.registry.list().map((p) => ({
+      id: p.id,
+      name: p.name,
+      provider: p.provider,
+      models:
+        p.provider === 'antigravity'
+          ? agyModels(this.registry.agyCatalog.get(p.id) ?? [])
+          : p.provider === 'chatgpt'
             ? models(this.directory(p.id))
             : p.models
                 .map((id) => ({
@@ -90,7 +90,7 @@ export class Routing {
                     p.provider === 'responses' ? (['low', 'medium', 'high', 'xhigh'] as const) : []
                 }))
                 .map((m) => ({ ...m, levels: [...m.levels] }))
-      }))
+    }))
     if (!choice) {
       return { current, profiles }
     }
@@ -104,7 +104,12 @@ export class Routing {
       throw new Error('请新建会话切换账户')
     }
     const profile = profiles.find((p) => p.id === choice.profile)
-    if (profile && profile.provider !== 'chatgpt' && !choice.model) {
+    if (
+      profile &&
+      profile.provider !== 'chatgpt' &&
+      profile.provider !== 'antigravity' &&
+      !choice.model
+    ) {
       throw new Error('请选择模型')
     }
     const model = profile?.models.find((m) => m.id === choice.model)

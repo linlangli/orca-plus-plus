@@ -20,7 +20,7 @@ import { Runs, folder } from '../domains/runs'
 import { DeliveryService } from '../domains/delivery'
 import { inspectFiles } from '../domains/files'
 import { Routing } from '../domains/routing'
-import type { Account } from '../domains/account'
+import type { AccountClient } from '../domains/profiles'
 import { planWorktree, createWorktree } from '../domains/worktree'
 import type { startRemote } from '../../remote'
 
@@ -48,7 +48,7 @@ async function serve() {
   const journal = new Journal(dbFile)
   const routing = new Routing(home)
   const runs = new Runs(journal, routing)
-  const accounts = new Map<string, Account>()
+  const accounts = new Map<string, AccountClient>()
   const authorizing = () => [...accounts.values()].some((a) => a.pending)
   const creating = new Set<Promise<string>>()
   const busy = () => runs.busy || delivery.busy || creating.size > 0 || authorizing()

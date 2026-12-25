@@ -1,5 +1,7 @@
 import { z } from 'zod'
 export const effortLabels = {
+  none: '关闭',
+  minimal: '最低',
   low: '低',
   medium: '中',
   high: '高',
@@ -7,7 +9,7 @@ export const effortLabels = {
   max: '最大',
   ultra: '超高'
 }
-export const effort = z.enum(['low', 'medium', 'high', 'xhigh', 'max', 'ultra'])
+export const effort = z.enum(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'])
 import { modelId as model, profileId as profile, provider } from './profiles'
 export const selection = z.strictObject({
   profile,

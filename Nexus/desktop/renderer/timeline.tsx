@@ -261,7 +261,7 @@ export const Timeline = memo(function Timeline({
         </div>
       )
     }
-    if (type === 'notice' && /^(Codex|Claude Code) · /.test(text)) {
+    if (type === 'notice' && /^(Codex|Claude Code|Antigravity) · /.test(text)) {
       return <Model key={sequence} text={text} live={live} />
     }
     const Icon =

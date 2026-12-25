@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { realpathSync, statSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 import type { Steer } from '../adapters/orca/codex-steer'
+import { runAgy } from '../adapters/orca/agy'
 import { runClaude } from '../adapters/orca/claude'
 import { runCodex, type AgentInput } from '../adapters/orca/codex'
 import type { Routing } from './routing'
@@ -80,12 +81,11 @@ export class Runs {
     images?: string[]
   ) {
     const target = this.journal.begin(sessionId, runId, prompt, queueVersion)
-    if (!target) {
-      return runId
+    if (target) {
+      const run: ActiveRun = { controller: new AbortController(), sessionId }
+      this.active.set(runId, run)
+      run.completion = this.execute(runId, run, target, input, images)
     }
-    const run: ActiveRun = { controller: new AbortController(), sessionId }
-    this.active.set(runId, run)
-    run.completion = this.execute(runId, run, target, input, images)
     return runId
   }
 
@@ -107,7 +107,7 @@ export class Runs {
       const profile = this.routing.registry.get(choice.profile)
       const claude = profile.provider === 'anthropic'
       const editable = target.canEdit || (claude && !target.chat)
-      const runAgent = claude ? runClaude : runCodex
+      const runAgent = profile.provider === 'antigravity' ? runAgy : claude ? runClaude : runCodex
       const cancelPending = () => {
         if (!run.approval?.writing) {
           this.dismiss(run, false)

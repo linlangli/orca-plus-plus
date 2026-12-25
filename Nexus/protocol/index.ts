@@ -29,6 +29,7 @@ const local = [
   z.strictObject({
     method: z.literal('account'),
     action: accountAction,
+    answer: z.string().max(16384).optional(),
     profile: profileId.optional()
   }),
   z.strictObject({ method: z.literal('planWorktree'), input: worktreeInput }),
@@ -189,7 +190,7 @@ export type EventType = (typeof eventTypes)[number]
 export type NexusBridge = {
   routing(sessionId: string, choice?: Selection): Promise<RouteState>
   profiles(action: ProfileAction): Promise<ProfileInfo[]>
-  account(action: AccountAction, profile?: string): Promise<AccountState>
+  account(action: AccountAction, profile?: string, answer?: string): Promise<AccountState>
   openLogin(profile?: string): Promise<void>
   planWorktree(input: WorktreeInput): Promise<WorktreePlan>
   archive(workspaceId: string, archived: boolean): Promise<string | null>

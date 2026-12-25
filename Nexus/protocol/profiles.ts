@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const profileId = z.union([z.literal('default'), z.literal('secondary'), z.uuid()])
 export const modelId = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._/:+-]{0,127}$/)
-export const provider = z.enum(['chatgpt', 'responses', 'anthropic'])
+export const provider = z.enum(['chatgpt', 'responses', 'anthropic', 'antigravity'])
 const name = z
   .string()
   .trim()
@@ -27,10 +27,14 @@ const endpoint = z
       return false
     }
   })
+export const profileIcon = z.enum(['user', 'work', 'code', 'star', 'rocket', 'bot'])
+const icon = profileIcon.optional()
 export const profileInfo = z.strictObject({
   id: profileId,
   name,
+  icon,
   provider,
+  keyAuth: z.boolean().optional(),
   archived: z.boolean(),
   models: z.array(modelId).max(80),
   endpoint: endpoint.optional()
@@ -43,10 +47,17 @@ const secret = z
   .regex(/^[!-~]+$/)
 export const profileAction = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('list') }),
-  z.strictObject({ kind: z.literal('add'), name, provider: z.literal('chatgpt') }),
+  z.strictObject({
+    kind: z.literal('add'),
+    name,
+    icon,
+    provider: z.enum(['chatgpt', 'antigravity']),
+    key: secret.optional()
+  }),
   z.strictObject({
     kind: z.literal('addApi'),
     name,
+    icon,
     provider: z.enum(['responses', 'anthropic']),
     endpoint,
     models: z.array(modelId).min(1).max(80),
@@ -56,15 +67,19 @@ export const profileAction = z.discriminatedUnion('kind', [
     kind: z.literal('editApi'),
     id: z.uuid(),
     name,
+    icon,
     key: secret.optional(),
     models: z.array(modelId).min(1).max(80)
   }),
-  z.strictObject({ kind: z.literal('rename'), id: profileId, name }),
-  z.strictObject({ kind: z.literal('archive'), id: profileId, archived: z.boolean() })
+  z.strictObject({ kind: z.literal('rename'), id: profileId, name, icon })
 ])
 export type ProfileAction = z.infer<typeof profileAction>
 export type ProfileInfo = z.infer<typeof profileInfo>
 export function engine(provider?: ProfileInfo['provider']) {
-  return provider === 'anthropic' ? 'Claude Code' : 'Codex'
+  return provider === 'antigravity'
+    ? 'Antigravity'
+    : provider === 'anthropic'
+      ? 'Claude Code'
+      : 'Codex'
 }
 export const sourceOf = (id: string) => (id === 'default' ? 'usage' : id)

@@ -48,13 +48,13 @@ export function Composer({
   const routing = useRouting(session, local)
   const usage = routing.usage
   const secondary = local && routing.route?.current.profile !== 'default'
-  const claude = routing.provider === 'anthropic'
+  const canSteer = !local || routing.provider === 'chatgpt' || routing.provider === 'responses'
   const intent = useRef<{ key: string; id: string } | null>(null)
   const { queue, status, runId } = session
   const active = busy(session)
   const enqueue = active || !!queue.items.length
   const images = useImages(local && !enqueue && !disabled)
-  const steerable = !claude && status === 'running' && !!runId
+  const steerable = canSteer && status === 'running' && !!runId
   const typed = !!draft.trim() || !!images.urls.length
   const blocked =
     disabled ||
@@ -168,9 +168,7 @@ export function Composer({
               ? '写下下一条消息…'
               : chat
                 ? '发送消息…'
-                : claude
-                  ? '给 Claude Code 发送消息…'
-                  : '给 Codex 发送消息…'
+                : `给 ${local ? engine(routing.provider) : '远端主机'} 发送消息…`
           }
           onKeyDown={(e) => {
             if (

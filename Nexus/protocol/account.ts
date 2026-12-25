@@ -1,3 +1,4 @@
+import { agyLoginLink } from '../../src/main/antigravity/antigravity-sign-in-url'
 import { z } from 'zod'
 
 export const deviceLoginUrl = 'https://auth.openai.com/codex/device'
@@ -9,8 +10,8 @@ export const accountState = z.discriminatedUnion('status', [
   z.strictObject({
     status: z.literal('pending'),
     label,
-    url: z.literal(deviceLoginUrl),
-    userCode: z.string().regex(/^[A-Z0-9]{3,6}-[A-Z0-9]{3,6}$/)
+    url: z.string().refine((url) => url === deviceLoginUrl || !!agyLoginLink(url)),
+    userCode: z.literal('').or(z.string().regex(/^[A-Z0-9]{3,6}-[A-Z0-9]{3,6}$/))
   }),
   z.strictObject({
     status: z.enum(['signedOut', 'signedIn', 'unavailable', 'external']),
