@@ -152,6 +152,9 @@ export class DeliveryService {
     if (device && action.kind === 'promote' && q.items.some((item) => item.citations.length)) {
       throw new Error('含文件引用的队列请在执行主机处理')
     }
+    if ('imageCount' in source && source.imageCount) {
+      throw new Error('图片消息只能排队发送')
+    }
     const body = userText(source.prompt, source.citations)
     if (action.kind === 'steer' && this.queue.checkSteer(id, runId, body)) {
       return q.version
@@ -204,13 +207,16 @@ export class DeliveryService {
         if (this.identity(sessionId) !== item.account) {
           throw new Error('账户配置已变化，请核对后继续')
         }
+        const images = this.queue.images(item.id)
         this.runs.send(
           sessionId,
           item.id,
-          userText(item.prompt, item.citations),
+          userText(item.prompt, item.citations) +
+            (images?.length ? `\n📎 图片 × ${images.length}` : ''),
+
           prefix + item.prompt,
           q.version,
-          { refs: item.citations }
+          { images, refs: item.citations }
         )
       })
       .catch((reason) => {

@@ -1,3 +1,4 @@
+import { ContextUsage } from './context-usage'
 import { RouteRecovery } from './route-recovery'
 import { BranchContext } from './branch-dialog'
 import { engine } from '../../protocol/profiles'
@@ -57,17 +58,16 @@ export function Composer({
   const active = busy(session)
   const enqueue = active || !!queue.items.length
   const images = useImages(
-    local && !enqueue && !disabled,
+    local && !disabled,
     `images.${snapshot.hostId}.${session.id}`,
     change,
     draft
   )
-  const steerable = canSteer && status === 'running' && !!runId
+  const steerable = !images.urls.length && canSteer && status === 'running' && !!runId
   const typed = !!draft.trim() || !!images.urls.length
   const blocked =
     disabled ||
     images.loading ||
-    (enqueue && !!images.urls.length) ||
     (local && !routing.provider) ||
     (!local && session.remote?.unavailable) ||
     routing.saving ||
@@ -92,6 +92,7 @@ export function Composer({
       } else if (enqueue && runId) {
         await api.deliver(session.id, {
           kind: 'enqueue',
+          images: images.urls.length ? images.urls : undefined,
           id,
           prompt,
           runId,
@@ -269,8 +270,9 @@ export function Composer({
           )}
         </div>
       </section>
-      <div className="flex items-center gap-2 px-2 pt-2 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-1 px-2 pt-2 text-xs text-muted-foreground">
         {local && routing.provider && <QuotaBadge usage={usage} />}
+        <ContextUsage {...{ session, snapshot }} />
         {branch && session.runId && !active && (
           <Button
             variant="ghost-muted"

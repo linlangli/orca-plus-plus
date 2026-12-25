@@ -96,6 +96,16 @@ function PanelContent({
   if (!result.entries.length && !result.truncated) {
     return <Notice>{result.kind === 'changes' ? '没有可显示的变更' : '没有可显示的文件'}</Notice>
   }
+  const duplicates = new Set<string>()
+  const seen = new Set<string>()
+  if (result.kind === 'changes') {
+    for (const entry of result.entries) {
+      if (seen.has(entry.path)) {
+        duplicates.add(entry.path)
+      }
+      seen.add(entry.path)
+    }
+  }
   const directory = query.kind === 'list' && query.path ? `${query.path}/` : ''
   return (
     <>
@@ -152,12 +162,14 @@ function PanelContent({
                   (scope === 'all' || (scope === 'index' ? e.staged : e.unstaged))
               )
               .map(({ path, status, staged, unstaged }) => {
+                const range =
+                  scope === 'all' && duplicates.has(path) ? (staged ? 'index' : 'working') : scope
                 const [label, color] = changeDetails[status]
                 const split = path.lastIndexOf('/')
                 return (
                   <Button
-                    {...(scope === 'all' && drag({ kind: 'diff', path }))}
-                    key={path}
+                    {...(range === 'all' && drag({ kind: 'diff', path }))}
+                    key={range + path}
                     title={path}
                     variant="ghost-inset"
                     size="toolbar"
@@ -166,7 +178,7 @@ function PanelContent({
                       navigate({
                         kind: 'diff',
                         path,
-                        scope: scope === 'index' || scope === 'working' ? scope : undefined
+                        scope: range === 'index' || range === 'working' ? range : undefined
                       })
                     }
                   >
@@ -178,7 +190,13 @@ function PanelContent({
                       </span>
                     )}
                     <span className={`ml-auto shrink-0 text-2xs ${color}`}>
-                      {scope === 'all' && staged ? (unstaged ? '部分暂存 · ' : '已暂存 · ') : ''}
+                      {scope === 'all' && range === 'working'
+                        ? '未暂存 · '
+                        : scope === 'all' && staged
+                          ? unstaged
+                            ? '部分暂存 · '
+                            : '已暂存 · '
+                          : ''}
                       {label}
                     </span>
                   </Button>

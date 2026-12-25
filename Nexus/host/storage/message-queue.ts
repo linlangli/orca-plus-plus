@@ -7,6 +7,7 @@ import {
   type Delivery,
   type QueueView
 } from '../../protocol/delivery'
+import { imageInputs } from '../../protocol/images'
 import { transaction } from './transaction'
 
 export const queueSchema = `
@@ -33,6 +34,7 @@ function state(row: Record<string, unknown>): QueueView {
 function item(row: Record<string, unknown>) {
   return queuedMessage.parse({
     id: row.id,
+    imageCount: row.n ?? undefined,
     prompt: row.prompt,
     citations: JSON.parse(String(row.refs))
   })
@@ -40,7 +42,14 @@ function item(row: Record<string, unknown>) {
 
 export class MessageQueue {
   constructor(private readonly db: Database) {}
+  images(id: string) {
+    const row = this.db.prepare('SELECT data FROM queued_images WHERE id=?').get(id)
+    return row ? imageInputs.parse(JSON.parse(String(row.data))) : undefined
+  }
   recover() {
+    this.db.exec(
+      'CREATE TABLE IF NOT EXISTS queued_images(id TEXT PRIMARY KEY REFERENCES message_queue(id) ON DELETE CASCADE,n INTEGER NOT NULL,data TEXT NOT NULL)'
+    )
     this.db
       .prepare(`UPDATE queue_state SET version=version+1, paused='主机已重启，请核对后继续'
       WHERE paused IS NOT ? AND sessionId IN (SELECT sessionId FROM message_queue)`)
@@ -54,7 +63,9 @@ export class MessageQueue {
       map.set(String(row.sessionId), state(row))
     }
     for (const row of this.db
-      .prepare('SELECT id,sessionId,prompt,refs FROM message_queue ORDER BY rowid')
+      .prepare(
+        'SELECT m.id,sessionId,prompt,refs,n FROM message_queue m LEFT JOIN queued_images USING(id) ORDER BY m.rowid'
+      )
       .iterate()) {
       map.get(String(row.sessionId))?.items.push(item(row))
     }
@@ -65,13 +76,15 @@ export class MessageQueue {
     const row = this.db
       .prepare(`SELECT s.runId,s.status,s.threadId,w.path,w.kind,w.id,coalesce(q.version,0) AS version,q.paused
       FROM sessions s JOIN workspaces w ON w.id=s.workspaceId LEFT JOIN queue_state q ON s.id=q.sessionId
-      WHERE s.id=? AND w.archived=0`)
+      WHERE s.id=? AND w.archived=0 AND s.id NOT IN (SELECT id FROM archived_sessions)`)
       .get(sessionId)
     if (!row) {
       throw new Error('会话不存在或已归档')
     }
     const items = this.db
-      .prepare('SELECT * FROM message_queue WHERE sessionId=? ORDER BY rowid')
+      .prepare(
+        'SELECT m.*,n FROM message_queue m LEFT JOIN queued_images USING(id) WHERE sessionId=? ORDER BY m.rowid'
+      )
       .all(sessionId)
       .map((r) => ({
         ...item(r),
@@ -162,12 +175,17 @@ export class MessageQueue {
             device ?? null,
             account
           )
+        if (action.images?.length) {
+          this.db
+            .prepare('INSERT INTO queued_images VALUES(?,?,?)')
+            .run(id, action.images.length, JSON.stringify(action.images))
+        }
       } else {
         if (!q.items.length || (id && !target)) {
           changed()
         }
-        if (device && q.items.some((i) => i.citations.length)) {
-          throw new Error('含文件引用的队列请在执行主机处理')
+        if (device && q.items.some((i) => i.citations.length || i.imageCount)) {
+          throw new Error('含附件的队列请在执行主机处理')
         }
         if (device && q.paused === revokedHold) {
           throw new Error('设备授权已撤销，请在执行主机核对')

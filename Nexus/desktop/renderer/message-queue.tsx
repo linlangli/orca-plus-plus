@@ -26,7 +26,7 @@ export function MessageQueue({ session, disabled, local, perform }: Props) {
   if (!items.length && !edit) {
     return null
   }
-  const localRefs = !local && items.some((item) => item.citations.length)
+  const localRefs = !local && items.some((item) => item.citations.length || item.imageCount)
   const restricted = !local && (localRefs || paused === revokedHold)
   const hint =
     paused === revokedHold
@@ -34,7 +34,7 @@ export function MessageQueue({ session, disabled, local, perform }: Props) {
         ? '来源设备已撤权，请核对后继续'
         : '请在执行主机核对撤权消息'
       : localRefs
-        ? '请在执行主机处理引用'
+        ? '请在执行主机处理附件'
         : paused === editHold
           ? '队列已暂停'
           : (paused ?? '本轮结束后依次发送')
@@ -158,6 +158,9 @@ export function MessageQueue({ session, disabled, local, perform }: Props) {
                 >
                   {prompt}
                 </button>
+                {item.imageCount && (
+                  <span className="shrink-0 text-2xs">图片 × {item.imageCount}</span>
+                )}
                 {citations.length > 0 && (
                   <span
                     className="inline-flex items-center gap-1"
@@ -169,7 +172,8 @@ export function MessageQueue({ session, disabled, local, perform }: Props) {
                 )}
                 {!restricted && (
                   <div className="queue-actions flex shrink-0 items-center gap-1">
-                    {session.canSteer &&
+                    {!item.imageCount &&
+                      session.canSteer &&
                       session.runId &&
                       session.status === 'running' &&
                       !paused && (

@@ -105,7 +105,12 @@ export function SideChat({
               <Plus />
             </Button>
           </div>
-          <CitationProvider disabled>
+          <CitationProvider
+            hostId={snapshot.hostId}
+            workspaceId={local ? workspace : undefined}
+            sessionId={session.id}
+            disabled={!online}
+          >
             <Conversation
               key={session.id}
               {...{ session, snapshot, online, local, ready, refresh }}
