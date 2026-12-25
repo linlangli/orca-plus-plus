@@ -1,5 +1,6 @@
 @import 'tailwindcss' source(none);
 @source "./";
+@source "../../../src/renderer/src/components/ui/popover.tsx";
 @source "../../../src/renderer/src/components/ui/button.tsx";
 @source "../../../src/renderer/src/components/ui/input.tsx";
 @source "../../../src/renderer/src/components/ui/textarea.tsx";
@@ -13,11 +14,58 @@
   font-display: swap;
 }
 
+.dark body {
+  --background: var(--card);
+  --popover: var(--muted);
+}
 body {
   font-family: var(--font-sans);
   background: var(--background);
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
+}
+.traffic-visible main > :first-child > .window-bar,
+.traffic-visible .window-bar[data-full='true'] {
+  padding-left: 5.5rem;
+}
+.window-bar [draggable='true'] {
+  -webkit-app-region: no-drag;
+}
+.window-bar {
+  transition: padding-left 120ms ease-out;
+  -webkit-app-region: drag;
+}
+.window-bar button,
+.window-bar [role='tab'],
+.window-bar [role='button'] {
+  -webkit-app-region: no-drag;
+}
+.nexus-rail {
+  background: color-mix(in srgb, var(--background) 97%, black);
+}
+.dark .nexus-rail {
+  background: color-mix(in srgb, var(--background) 75%, black);
+}
+.composer {
+  background: color-mix(in srgb, var(--background) 95%, var(--foreground));
+  border-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.side-chat {
+  container-type: inline-size;
+}
+@container (max-width:460px) {
+  .side-chat .composer {
+    padding: 0.625rem;
+  }
+  .side-chat .composer > div:last-child {
+    flex-wrap: wrap;
+  }
+  .side-chat .composer [aria-label='账户、模型与推理等级'] {
+    max-width: 9rem;
+  }
+  .side-chat .composer + div {
+    font-size: var(--text-2xs);
+  }
 }
 button:enabled,
 summary,

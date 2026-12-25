@@ -1,8 +1,14 @@
+import { useRailWidth } from './rail-width'
+import { useChatRemoval } from './chat-removal'
+import { codexBotId } from '../../protocol/bots'
+import { CodexBot } from './codex-bot'
+
+import { AccountFooter } from './account-footer'
 import { useState, lazy, Suspense } from 'react'
 import {
+  PanelLeft,
   ChevronDown,
   ChevronRight,
-  UserRound,
   Folder,
   FolderOpen,
   FolderPlus,
@@ -24,6 +30,7 @@ const WorktreeDialog = lazy(async () => ({
 }))
 
 type Props = {
+  toggle: () => void
   snapshot?: Snapshot
   session?: Session
   alias: string
@@ -35,7 +42,7 @@ type Props = {
   choose: (id: string) => void
   openWorkspace: (id: string) => void
   addProject: (id?: string) => void
-  addChat: () => void
+  addChat: (bot?: 'codex') => void
   addSession: (workspaceId: string) => void
   onSearch: () => void
   rename: Rename
@@ -58,6 +65,7 @@ const row =
 const heading =
   'mt-4 mb-0.5 flex items-center justify-between pl-2 text-xs font-medium text-muted-foreground'
 export function Sidebar({
+  toggle,
   snapshot,
   session,
   alias,
@@ -76,6 +84,8 @@ export function Sidebar({
   created,
   rename
 }: Props) {
+  const rail = useRailWidth()
+  const removal = useChatRemoval(snapshot?.hostId, refresh)
   const [creating, setCreating] = useState<Snapshot['projects'][number]>()
   const [folded, setFolded] = useState<string[]>([])
   const online = !!snapshot && !failure
@@ -85,9 +95,23 @@ export function Sidebar({
   const workspaces = Map.groupBy(snapshot?.workspaces ?? [], (w) => w.projectId)
   const sessions = Map.groupBy(snapshot?.sessions ?? [], (s) => s.workspaceId)
   const chatIds = new Set(snapshot?.workspaces.filter((w) => w.kind === 'chat').map((w) => w.id))
-  const chats = snapshot?.sessions.filter((s) => chatIds.has(s.workspaceId)).toReversed() ?? []
+  const bot = snapshot?.sessions.find((s) => s.id === codexBotId)
+  const chats =
+    snapshot?.sessions
+      .filter((s) => s.id !== codexBotId && chatIds.has(s.workspaceId))
+      .toReversed() ?? []
   return (
-    <aside className="flex w-56 shrink-0 flex-col bg-sidebar px-3 py-3 text-sidebar-foreground xl:w-60">
+    <aside
+      style={{ width: rail.width }}
+      className="nexus-rail relative flex shrink-0 flex-col border-r border-border bg-sidebar px-3 pb-3 text-sidebar-foreground"
+    >
+      {rail.handle}
+      {removal.dialog}
+      <header className="window-bar mb-2 flex h-12 shrink-0 items-center justify-between">
+        <IconButton label="收起侧栏" onClick={toggle}>
+          <PanelLeft />
+        </IconButton>
+      </header>
       <HostPicker
         {...{ alias, hosts, snapshot, failure, reloadHosts }}
         switchTo={(name, target) => {
@@ -101,16 +125,36 @@ export function Sidebar({
         }}
       />
       <nav className="min-h-0 flex-1 overflow-auto">
+        <div className={heading}>Bots</div>
+        <CodexBot
+          online={online}
+          current={session?.id === codexBotId}
+          session={bot}
+          rename={rename}
+          clear={bot ? removal.action(bot) : undefined}
+          row={row}
+          open={() => (bot ? choose(bot.id) : addChat('codex'))}
+        />
         <div className={heading}>
-          Chats{' '}
-          {online && (
-            <IconButton label="新建独立聊天" onClick={addChat}>
-              <Plus />
-            </IconButton>
-          )}
+          Chats
+          <div className="flex items-center">
+            {snapshot && (
+              <IconButton label="快捷搜索" onClick={onSearch}>
+                <Search />
+              </IconButton>
+            )}
+            {online && (
+              <IconButton label="新建独立聊天" onClick={() => addChat()}>
+                <Plus />
+              </IconButton>
+            )}
+          </div>
         </div>
         {chats.map((s) => (
-          <Actions key={s.id} actions={[renameAction(rename, 'session', s.id, s.title)]}>
+          <Actions
+            key={s.id}
+            actions={[renameAction(rename, 'session', s.id, s.title), removal.action(s)]}
+          >
             <Button
               variant="ghost"
               title={s.title}
@@ -128,7 +172,7 @@ export function Sidebar({
           <Button
             variant="ghost"
             className={`${row} w-full text-muted-foreground`}
-            onClick={addChat}
+            onClick={() => addChat()}
           >
             <MessageSquare />
             开始聊天
@@ -240,33 +284,7 @@ export function Sidebar({
           )
         })}
       </nav>
-      <div className="flex items-center gap-2 px-2 pt-2 text-xs font-semibold">
-        {alias ? (
-          <span className="truncate text-muted-foreground">Nexus · 远程</span>
-        ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={!online}
-            aria-label="账户管理"
-            title={account.label}
-            className="min-w-0 gap-2 px-0.5 text-xs"
-            onClick={account.show}
-          >
-            <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-foreground text-background">
-              <UserRound className="size-3.5" />
-            </span>
-            <span className="truncate">{account.label}</span>
-          </Button>
-        )}
-        <div className="ml-auto">
-          {snapshot && (
-            <IconButton label="快捷搜索" onClick={onSearch}>
-              <Search />
-            </IconButton>
-          )}
-        </div>
-      </div>
+      <AccountFooter {...{ alias, online, account }} />
       {archive.dialog}
       {creating && (
         <Suspense fallback={null}>

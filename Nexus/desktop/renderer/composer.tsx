@@ -1,13 +1,19 @@
+import { codexBotId } from '../../protocol/bots'
 import { useRef, type RefObject } from 'react'
-import { ArrowUp, CornerDownRight, Clock3, Loader2, ShieldCheck, Square } from 'lucide-react'
+import { ArrowUp, CornerDownRight, Clock3, Loader2, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import type { Session } from '../../protocol'
+import type { Session, Snapshot } from '../../protocol'
 import { busy } from './session-state'
 import { useCitations } from './citations'
+import { AccessPicker } from './access-picker'
+import { ModelPicker, useRouting } from './model-picker'
+import { QuotaBadge } from './quota-badge'
 import { MessageQueue } from './message-queue'
 
 type Props = {
+  snapshot: Snapshot
+  choose: (id: string) => void
   session: Session
   chat: boolean
   local: boolean
@@ -24,6 +30,8 @@ const api = window.nexus
 
 export function Composer({
   session,
+  snapshot,
+  choose,
   chat,
   local,
   ready,
@@ -35,15 +43,18 @@ export function Composer({
   perform
 }: Props) {
   const refs = useCitations()
+  const routing = useRouting(session, local)
+  const usage = routing.usage
+  const secondary = routing.route?.current.profile === 'secondary'
   const intent = useRef<{ key: string; id: string } | null>(null)
   const { queue, status, runId } = session
   const active = busy(session)
   const enqueue = active || !!queue.items.length
   const steerable = status === 'running' && !!runId
   const typed = !!draft.trim()
-  const blocked = disabled || refs.pending || !typed || status === 'stopping'
+  const blocked = disabled || routing.saving || refs.pending || !typed || status === 'stopping'
   function submit(now = false) {
-    if (blocked || !ready() || (now && !steerable)) {
+    if (blocked || (!secondary && !ready()) || (now && !steerable)) {
       return
     }
     const prompt = draft.trim()
@@ -112,7 +123,7 @@ export function Composer({
           readOnly={disabled}
           onChange={(e) => change(e.target.value)}
           className="max-h-40 min-h-14 resize-none border-none px-1 py-0.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
-          placeholder={enqueue ? '写下下一条消息…' : chat ? '想聊点什么？' : '给 Codex 发送消息…'}
+          placeholder={enqueue ? '写下下一条消息…' : chat ? '发送消息…' : '给 Codex 发送消息…'}
           onKeyDown={(e) => {
             if (
               e.key !== 'Enter' ||
@@ -135,16 +146,13 @@ export function Composer({
         />
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           {refs.button}
-          <ShieldCheck className="size-3.5 shrink-0" />
-          <span
-            className="truncate"
-            title={!chat && !session.canEdit ? '此线程未启用受控编辑，请新建项目页签' : undefined}
-          >
-            {chat ? '独立聊天' : session.canEdit ? '编辑需确认' : '只读 · 按需审批'}
-          </span>
-          <span className="ml-auto shrink-0 rounded-md bg-muted px-2 py-1 font-medium text-foreground">
-            Codex
-          </span>
+          <AccessPicker
+            {...{ session, chat, local, routing, snapshot, choose, draft, perform }}
+            disabled={disabled || routing.saving || enqueue}
+          />
+          <div className="ml-auto min-w-0">
+            {local && <ModelPicker session={session} routing={routing} />}
+          </div>
           {active && (
             <Button
               aria-label="停止任务"
@@ -174,6 +182,13 @@ export function Composer({
           )}
         </div>
       </section>
+      <div className="flex items-center gap-2 px-2 pt-2 text-xs text-muted-foreground">
+        {local && routing.route && <QuotaBadge usage={usage} />}
+        <span className="truncate">
+          {session.id === codexBotId ? 'Bot 对话' : chat ? '独立聊天' : session.title}
+        </span>
+        <span className="ml-auto rounded-md bg-muted px-2 py-0.5">›_　Codex</span>
+      </div>
     </>
   )
 }

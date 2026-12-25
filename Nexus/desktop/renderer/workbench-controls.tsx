@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type ReactElement } from 'react'
 import * as Menu from 'radix-ui/context-menu'
 import * as Dropdown from 'radix-ui/dropdown-menu'
+import { codexBotId } from '../../protocol/bots'
 import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MENU_SURFACE_CLASS } from '@/components/ui/menu-surface'
@@ -36,6 +37,7 @@ export type Action = {
   icon?: ReactNode
   run: () => void
   disabled?: boolean
+  destructive?: boolean
 }
 const item =
   'flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-settings-detail outline-none data-highlighted:bg-accent data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:size-3.5'
@@ -46,7 +48,12 @@ export function Actions({ actions, children }: { actions: Action[]; children: Re
       <Menu.Portal>
         <Menu.Content className={`${MENU_SURFACE_CLASS} z-50 min-w-40`}>
           {actions.map((a) => (
-            <Menu.Item key={a.label} className={item} disabled={a.disabled} onSelect={a.run}>
+            <Menu.Item
+              key={a.label}
+              className={a.destructive ? `${item} text-destructive` : item}
+              disabled={a.disabled}
+              onSelect={a.run}
+            >
               {a.icon}
               {a.label}
             </Menu.Item>
@@ -128,6 +135,9 @@ export function RenameDialog({
   async function save() {
     setPending(true)
     try {
+      if (target.kind === 'session' && target.id === codexBotId) {
+        await window.nexus.newChat('codex')
+      }
       await window.nexus.rename(target.kind, target.id, title)
       refresh()
       onClose()
@@ -150,7 +160,10 @@ export function RenameDialog({
         }}
       >
         <label className="font-medium">
-          重命名{{ project: '项目', workspace: '工作树', session: '会话' }[target.kind]}
+          重命名
+          {target.id === codexBotId
+            ? ' Bot'
+            : { project: '项目', workspace: '工作树', session: '会话' }[target.kind]}
           <input
             maxLength={80}
             value={title}

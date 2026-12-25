@@ -1,3 +1,5 @@
+import { codexBotId } from '../../protocol/bots'
+import { AccountData } from './account-data'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -20,32 +22,21 @@ import { useHost, useSessions } from './host-state'
 import { useLocalAccount } from './local-account'
 import { IconButton, RenameDialog, type RenameTarget } from './workbench-controls'
 import type { Session } from '../../protocol'
+import { useWorkbenchLayout } from './workbench-layout'
 import './workbench.css'
 
 const api = window.nexus
 const MergeDialog = lazy(async () => ({ default: (await import('./merge-dialog')).MergeDialog }))
 const QuickSearch = lazy(async () => ({ default: (await import('./quick-search')).QuickSearch }))
-const narrow = matchMedia('(width < 1000px)')
-const theme = matchMedia('(prefers-color-scheme: dark)')
-function appearance() {
-  document.documentElement.classList.toggle('dark', theme.matches)
-}
-appearance()
-theme.addEventListener('change', appearance)
+document.documentElement.classList.add('dark')
 
 type Route = { alias: string; target?: Destination }
 function Workbench({ alias, target, switchTo }: Route & { switchTo: SwitchHost }) {
   const { snapshot, hosts, failure, refresh, reloadHosts } = useHost(alias)
-  const { choose, session, jump, openWorkspace, empty, closeLast } = useSessions(snapshot, target)
+  const { choose, session, jump, openWorkspace, empty, closeLast, opening, setOpening } =
+    useSessions(snapshot, target)
   const [error, setError] = useState('')
-  const [show, setShow] = useState(true)
-  const [small, setSmall] = useState(narrow.matches)
-  useEffect(() => {
-    const update = () => setSmall(narrow.matches)
-    narrow.addEventListener('change', update)
-    return () => narrow.removeEventListener('change', update)
-  }, [])
-  const [search, setSearch] = useState(false)
+  const { show, setShow, small, search, setSearch } = useWorkbenchLayout()
   const [merge, setMerge] = useState<Session>()
   const [edit, rename] = useState<RenameTarget>()
   const workspace = snapshot?.workspaces.find((w) => w.id === session?.workspaceId)
@@ -53,35 +44,18 @@ function Workbench({ alias, target, switchTo }: Route & { switchTo: SwitchHost }
   const online = !!snapshot && !failure
   const account = useLocalAccount(alias ? undefined : snapshot?.hostId)
   const inspector = useInspector(snapshot?.hostId, workspace?.id)
-  const right = folder && !alias && inspector.panel.open
+  const right = !!workspace && inspector.panel.open
   const compact = right && !inspector.panel.full
 
   useEffect(() => {
-    function shortcut(e: KeyboardEvent) {
-      if (
-        e.isComposing ||
-        e.altKey ||
-        e.shiftKey ||
-        e.key.toLowerCase() !== 'k' ||
-        e.defaultPrevented
-      ) {
-        return
-      }
-      if (
-        (navigator.platform.startsWith('Mac') ? e.metaKey : e.ctrlKey) &&
-        !document.querySelector('[role="dialog"],dialog[open]')
-      ) {
-        e.preventDefault()
-        setSearch(true)
-      }
+    if (opening && (session?.id === opening || failure)) {
+      setOpening(undefined)
     }
-    window.addEventListener('keydown', shortcut)
-    return () => window.removeEventListener('keydown', shortcut)
-  }, [])
-
+  }, [opening, session?.id, failure, setOpening])
   function created(id: string) {
-    setError('')
     choose(id)
+    setOpening(id)
+    setError('')
     refresh()
   }
   async function add(request: Promise<string | null>) {
@@ -91,188 +65,214 @@ function Workbench({ alias, target, switchTo }: Route & { switchTo: SwitchHost }
         created(id)
       }
     } catch (reason) {
+      setOpening(undefined)
       setError(explain(reason))
     }
   }
-  const addChat = () => void add(api.newChat())
+  function create(request: () => Promise<string>) {
+    if (!opening && online) {
+      setOpening('creating')
+      void add(request())
+    }
+  }
+  const addChat = (bot?: 'codex') => create(() => api.newChat(bot))
   const addProject = (projectId?: string) => void add(api.chooseFolder(projectId))
-  const addSession = (id: string) => void add(api.newSession(id))
-  const sidebar = show && !(compact && small)
+  const addSession = (id: string) => create(() => api.newSession(id))
+  const full = right && inspector.panel.full
+  const sidebar = show && !full && !(compact && small)
 
   return (
-    <CitationProvider
-      hostId={snapshot?.hostId}
-      workspaceId={folder && !alias ? workspace.id : undefined}
-      sessionId={folder && !alias && !empty ? session?.id : undefined}
-    >
-      <main className="relative flex h-dvh select-none text-sm">
-        {sidebar && (
-          <Sidebar
-            {...{
-              snapshot,
-              session,
-              alias,
-              hosts,
-              reloadHosts,
-              refresh,
-              switchTo,
-              failure,
-              choose,
-              openWorkspace,
-              addProject,
-              addChat,
-              addSession,
-              rename
-            }}
-            onSearch={() => setSearch(true)}
-            account={account}
-            created={created}
-          />
-        )}
-        <section className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-12 shrink-0 items-center gap-1 px-3">
-            <IconButton
-              label={sidebar ? '收起侧栏' : '展开侧栏'}
-              onClick={() => {
-                if (!sidebar && compact && small) {
-                  inspector.update({ open: false })
-                }
-                setShow(!sidebar)
+    <AccountData.Provider value={account.data}>
+      <CitationProvider
+        hostId={snapshot?.hostId}
+        workspaceId={folder && !alias ? workspace.id : undefined}
+        sessionId={folder && !alias && !empty ? session?.id : undefined}
+      >
+        <main className="relative flex h-dvh select-none text-sm">
+          {sidebar && (
+            <Sidebar
+              {...{
+                snapshot,
+                session,
+                alias,
+                hosts,
+                reloadHosts,
+                refresh,
+                switchTo,
+                failure,
+                choose,
+                openWorkspace,
+                addProject,
+                addChat,
+                addSession,
+                rename
               }}
-            >
-              <PanelLeft />
-            </IconButton>
-            {session &&
-              snapshot &&
-              (folder ? (
-                <SessionTabs
-                  key={session.workspaceId}
-                  {...{ snapshot, online, choose, merge: setMerge, rename, empty, closeLast }}
-                  current={session}
-                  add={() => addSession(session.workspaceId)}
-                />
-              ) : (
-                <h1 className="mr-8 flex-1 truncate text-center text-settings-detail font-medium">
-                  {session.title}
-                </h1>
-              ))}
-            {folder && !alias && !right && (
-              <div className="ml-auto">
-                <IconButton label="展开右栏" onClick={() => inspector.update({ open: true })}>
-                  <PanelRight />
-                </IconButton>
-              </div>
-            )}
-          </header>
-          {(failure || error) && (
-            <div
-              role="alert"
-              className="mx-5 flex items-center gap-3 rounded-lg bg-muted px-3 py-2 text-xs"
-            >
-              <CircleAlert className="size-4" />
-              {failure || error}
-              <Button
-                className="ml-auto"
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setError('')
-                  refresh()
-                }}
-              >
-                {failure ? '重试' : '关闭'}
-              </Button>
-            </div>
-          )}
-          {session && folder && empty ? (
-            <div className="m-auto flex flex-col items-center gap-2 pb-12">
-              <h2 className="text-sm font-medium">{workspace.name}</h2>
-              <Button
-                size="sm"
-                variant="secondary"
-                className="max-w-60"
-                onClick={() => choose(session.id)}
-              >
-                <span className="truncate">重新打开 · {session.title}</span>
-              </Button>
-            </div>
-          ) : session && snapshot ? (
-            <Conversation
-              local={!alias}
-              ready={account.ready}
-              key={session.id}
-              {...{ snapshot, session, online, refresh, jump, choose }}
+              toggle={() => setShow(false)}
+              onSearch={() => setSearch(true)}
+              account={account}
+              created={created}
             />
-          ) : (
-            <div className="m-auto flex flex-col items-center gap-3 pb-16 text-center">
-              <div className="mb-1 grid size-12 place-items-center rounded-2xl bg-muted">
-                <FolderOpen className="size-6" />
-              </div>
-              <h1 className="text-lg font-semibold tracking-tight">
-                {online
-                  ? target
-                    ? '此任务的会话已不可用'
-                    : '开始新的工作'
-                  : failure
-                    ? '主机不可用'
-                    : '正在连接主机'}
-              </h1>
-              {online && (
-                <div className="mt-2 flex items-center gap-2">
-                  {!alias && (
-                    <Button size="sm" onClick={() => addProject()}>
-                      <FolderPlus />
-                      选择工作目录
-                    </Button>
-                  )}
-                  <Button size="sm" variant="secondary" onClick={addChat}>
-                    <MessageSquare />
-                    新建聊天
-                  </Button>
+          )}
+          <section inert={full} className="flex min-w-0 flex-1 flex-col">
+            <header className="window-bar flex h-12 shrink-0 items-center gap-1 px-3">
+              {!sidebar && (
+                <IconButton
+                  label="展开侧栏"
+                  onClick={() => {
+                    if (compact && small) {
+                      inspector.update({ open: false })
+                    }
+                    setShow(true)
+                  }}
+                >
+                  <PanelLeft />
+                </IconButton>
+              )}
+              {session &&
+                snapshot &&
+                (folder ? (
+                  <SessionTabs
+                    key={session.workspaceId}
+                    {...{ snapshot, online, choose, merge: setMerge, rename, empty, closeLast }}
+                    current={session}
+                    add={() => addSession(session.workspaceId)}
+                  />
+                ) : (
+                  <h1 className="flex-1 truncate text-center text-settings-detail font-medium">
+                    {session.title}
+                  </h1>
+                ))}
+              {workspace && !right && (
+                <div className="ml-auto">
+                  <IconButton label="展开右栏" onClick={() => inspector.update({ open: true })}>
+                    <PanelRight />
+                  </IconButton>
                 </div>
               )}
-            </div>
-          )}
-        </section>
-        {account.dialog}
-        {right && <Inspector key={workspace.id} workspaceId={workspace.id} inspector={inspector} />}
-        <Suspense fallback={null}>
-          {snapshot && search && (
-            <QuickSearch
-              snapshot={snapshot}
-              current={session}
+            </header>
+            {(failure || error) && (
+              <div
+                role="alert"
+                className="mx-5 flex items-center gap-3 rounded-lg bg-muted px-3 py-2 text-xs"
+              >
+                <CircleAlert className="size-4" />
+                {failure || error}
+                <Button
+                  className="ml-auto"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setError('')
+                    refresh()
+                  }}
+                >
+                  {failure ? '重试' : '关闭'}
+                </Button>
+              </div>
+            )}
+            {opening && opening !== session?.id ? (
+              <div role="status" className="m-auto text-xs text-muted-foreground">
+                正在打开会话…
+              </div>
+            ) : session && folder && empty ? (
+              <div className="m-auto flex flex-col items-center gap-2 pb-12">
+                <h2 className="text-sm font-medium">{workspace.name}</h2>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="max-w-60"
+                  onClick={() => choose(session.id)}
+                >
+                  <span className="truncate">重新打开 · {session.title}</span>
+                </Button>
+              </div>
+            ) : session && snapshot ? (
+              <Conversation
+                local={!alias}
+                ready={account.ready}
+                key={session.id === codexBotId ? snapshot.revision.split('.')[0] : session.id}
+                {...{ snapshot, session, online, refresh, jump, choose }}
+              />
+            ) : (
+              <div className="m-auto flex flex-col items-center gap-3 pb-16 text-center">
+                <div className="mb-1 grid size-12 place-items-center rounded-2xl bg-muted">
+                  <FolderOpen className="size-6" />
+                </div>
+                <h1 className="text-lg font-semibold tracking-tight">
+                  {online
+                    ? target
+                      ? '此任务的会话已不可用'
+                      : '开始新的工作'
+                    : failure
+                      ? '主机不可用'
+                      : '正在连接主机'}
+                </h1>
+                {online && (
+                  <div className="mt-2 flex items-center gap-2">
+                    {!alias && (
+                      <Button size="sm" onClick={() => addProject()}>
+                        <FolderPlus />
+                        选择工作目录
+                      </Button>
+                    )}
+                    <Button size="sm" variant="secondary" onClick={() => addChat()}>
+                      <MessageSquare />
+                      新建聊天
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+          {account.dialog}
+          {right && snapshot && (
+            <Inspector
+              key={workspace.id}
+              workspaceId={workspace.id}
+              files={folder && !alias}
+              {...{ inspector, snapshot, online, refresh, choose }}
+              ready={account.ready}
               local={!alias}
-              onClose={() => setSearch(false)}
-              onSession={(id, sequence) => {
-                if (inspector.panel.full) {
-                  inspector.update({ full: false })
-                }
-                choose(id, sequence)
-              }}
-              onFile={(id, target) => {
-                if (!alias && workspace?.id === id) {
-                  inspector.open('files', target)
-                }
-              }}
             />
           )}
-          {snapshot && merge && (
-            <MergeDialog
-              snapshot={snapshot}
-              current={merge}
-              onClose={() => setMerge(undefined)}
-              onMerged={(id) => {
-                setMerge(undefined)
-                created(id)
-              }}
-            />
+          <Suspense fallback={null}>
+            {snapshot && search && (
+              <QuickSearch
+                snapshot={snapshot}
+                current={session}
+                local={!alias}
+                onClose={() => setSearch(false)}
+                onSession={(id, sequence) => {
+                  if (inspector.panel.full) {
+                    inspector.update({ full: false })
+                  }
+                  choose(id, sequence)
+                }}
+                onFile={(id, target) => {
+                  if (!alias && workspace?.id === id) {
+                    inspector.open('files', target)
+                  }
+                }}
+              />
+            )}
+            {snapshot && merge && (
+              <MergeDialog
+                snapshot={snapshot}
+                current={merge}
+                onClose={() => setMerge(undefined)}
+                onMerged={(id) => {
+                  setMerge(undefined)
+                  created(id)
+                }}
+              />
+            )}
+          </Suspense>
+          {snapshot && edit && (
+            <RenameDialog target={edit} onClose={() => rename(undefined)} refresh={refresh} />
           )}
-        </Suspense>
-        {snapshot && edit && (
-          <RenameDialog target={edit} onClose={() => rename(undefined)} refresh={refresh} />
-        )}
-      </main>
-    </CitationProvider>
+        </main>
+      </CitationProvider>
+    </AccountData.Provider>
   )
 }
 

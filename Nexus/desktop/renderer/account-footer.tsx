@@ -1,0 +1,141 @@
+import { AccountData } from './account-data'
+import { useContext, useState } from 'react'
+import { ChevronDown, RefreshCw, UserRound } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import avatar from './avatar.webp'
+import usageIcon from './usage.png'
+
+function Quota() {
+  const data = useContext(AccountData)
+  if (!data) {
+    return null
+  }
+  const { pending, refresh, failed } = data
+  const accounts = (['usage', 'secondary'] as const).flatMap((source) => {
+    const account = data.accounts[source]
+    return account ? [{ source, account }] : []
+  })
+  return (
+    <>
+      <div className="flex items-center justify-between px-2 text-xs font-medium">
+        账户额度
+        <Button
+          aria-label="刷新额度"
+          size="icon-sm"
+          variant="ghost"
+          disabled={pending}
+          onClick={() => refresh()}
+        >
+          <RefreshCw className={pending ? 'animate-spin' : ''} />
+        </Button>
+      </div>
+      {failed && <p className="px-2 text-status-warning-foreground">部分额度未更新</p>}
+      {!accounts.length && <p className="p-2 text-xs text-muted-foreground">正在查询…</p>}
+      {accounts.map(({ source, account: a }) => {
+        if (source === 'secondary' && a.status === 'signedOut') {
+          return null
+        }
+        const signedIn = a.status === 'signedIn'
+        const limit =
+          signedIn && a.remaining !== undefined
+            ? `${a.remaining}%`
+            : signedIn
+              ? '暂无数据'
+              : a.status === 'unavailable'
+                ? '连接失败'
+                : a.label
+        return (
+          <div key={source} className="flex items-center gap-3 px-2 py-2 text-xs">
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">
+                {source === 'secondary' ? '托管' : '个人'} · {signedIn ? a.detail : 'Codex'}
+              </span>
+              <span className="mt-1 block truncate text-muted-foreground">{a.label}</span>
+            </span>
+            <span className="text-right">
+              <span className="rounded-md bg-foreground/10 px-2 py-1">{limit}</span>
+              {signedIn && a.minutes && (
+                <span className="mt-1 block text-2xs text-muted-foreground">
+                  {a.minutes === 10080 ? '每周' : `${a.minutes / 60} 小时`}
+                </span>
+              )}
+            </span>
+          </div>
+        )
+      })}
+    </>
+  )
+}
+export function AccountFooter({
+  alias,
+  online,
+  account
+}: {
+  alias: string
+  online: boolean
+  account: { label: string; show: () => void }
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="flex items-center gap-2 border-t border-border px-1 pt-3 text-xs font-semibold">
+      {alias ? (
+        <span className="truncate text-muted-foreground">Nexus · 远程</span>
+      ) : (
+        <>
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!online}
+                aria-label="账户菜单"
+                title={account.label}
+                className="min-w-0 flex-1 justify-start gap-2 px-0.5"
+              >
+                <img src={avatar} alt="" className="size-7 rounded-lg" />
+                <span className="truncate">{account.label.split('@')[0]}</span>
+                <ChevronDown className="ml-auto text-muted-foreground" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              side="top"
+              align="start"
+              className="z-50 w-56 rounded-xl bg-popover p-1.5"
+            >
+              <p className="truncate px-2 py-2 text-xs text-muted-foreground" title={account.label}>
+                {account.label}
+              </p>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="w-full justify-start"
+                onClick={() => {
+                  setOpen(false)
+                  account.show()
+                }}
+              >
+                <UserRound />
+                账户管理
+              </Button>
+            </PopoverContent>
+          </Popover>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button disabled={!online} aria-label="账户用量" size="icon-sm" variant="ghost">
+                <img src={usageIcon} alt="" className="size-5 dark:invert" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              side="top"
+              align="start"
+              className="z-50 w-72 rounded-2xl bg-popover p-2"
+            >
+              <Quota />
+            </PopoverContent>
+          </Popover>
+        </>
+      )}
+    </div>
+  )
+}

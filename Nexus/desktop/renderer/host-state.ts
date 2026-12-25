@@ -16,16 +16,24 @@ export function useHost(alias: string) {
       let next = 1500
       try {
         const last = previous.current
-        const data = await window.nexus.snapshot(
+        let data = await window.nexus.snapshot(
           last?.events.at(-1)?.sequence,
           last?.hostId,
           last?.hasMore ? undefined : last?.revision
         )
+        const reset =
+          last &&
+          data &&
+          (last.hostId !== data.hostId ||
+            last.revision.split('.')[0] !== data.revision.split('.')[0])
+        if (live && reset && last.events.length) {
+          data = await window.nexus.snapshot()
+        }
         if (!live) {
           return
         }
         if (data) {
-          const history = last?.hostId === data.hostId ? last.events : []
+          const history = !reset && last?.hostId === data.hostId ? last.events : []
           const combined = data.events.length ? history.concat(data.events) : history
           previous.current = { ...data, events: combined }
           setSnapshot(previous.current)
@@ -71,6 +79,7 @@ export function useHost(alias: string) {
 }
 
 export function useSessions(snapshot?: Snapshot, target?: Destination) {
+  const [opening, setOpening] = useState<string>()
   const [chosen, setChosen] = useState<{ id: string; closed: boolean }>()
   const [jump, setJump] = useState<{ id: string; sequence: number }>()
   const selectedKey = `selected.${snapshot?.hostId}`
@@ -89,10 +98,12 @@ export function useSessions(snapshot?: Snapshot, target?: Destination) {
     session.id === selectedId &&
     (chosen?.closed ?? localStorage.getItem(`${selectedKey}.closed`) === session.id)
   function closeLast(id: string) {
+    setOpening(undefined)
     setChosen({ id, closed: true })
     setJump(undefined)
   }
   function choose(id: string, sequence?: number) {
+    setOpening(undefined)
     setChosen({ id, closed: false })
     setJump(sequence ? { id, sequence } : undefined)
   }
@@ -120,6 +131,8 @@ export function useSessions(snapshot?: Snapshot, target?: Destination) {
   }
   return {
     session,
+    opening,
+    setOpening,
     choose,
     openWorkspace,
     empty,

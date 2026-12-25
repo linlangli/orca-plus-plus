@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>工作台 · 账户管理弹窗 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <script defer src="../../components/activity.js"></script>
+    <link rel="stylesheet" href="../../components/desk.css" />
+    <script defer src="../../components/desk.js"></script>
+    <link rel="stylesheet" href="../../components/account-dialog.css" />
+    <script defer src="../../components/account-dialog.js"></script>
+  </head>
+  <body>
+    <main data-page="account-dialog" data-number="138" class="desk-stage">
+      <template data-component="desk-journal"></template>
+      <div id="mock"></div>
+      <template data-component="desk-links"></template>
+      <template data-component="desk-assets"></template>
+      <template data-component="review-state"></template>
+      <div class="account-veil">
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="account-title"
+          class="account-sheet"
+        >
+          <header>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="10" r="3.5" />
+              <path d="M5 19a8 8 0 0 1 14 0" />
+            </svg>
+            <h2 id="account-title">账户管理</h2>
+            <button type="button" aria-label="刷新账户" title="刷新账户" id="refresh-accounts">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M3 12a9 9 0 0 1 15.4-6.4L21 8m0-5v5h-5m5 4a9 9 0 0 1-15.4 6.4L3 16m0 5v-5h5"
+                />
+              </svg>
+            </button>
+            <button type="button" aria-label="关闭" title="关闭" data-action="close-accounts">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </button>
+          </header>
+          <div class="account-item">
+            <div class="source">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="5" />
+                <path d="M3.5 21a8.5 8.5 0 0 1 17 0" />
+              </svg>
+              个人
+            </div>
+            <div class="identity">
+              linlang@example.com
+              <div class="labels"><span>ChatGPT</span><span class="balance">剩余 7%</span></div>
+            </div>
+            <span class="connected" role="status">已连接</span>
+          </div>
+          <div class="account-item">
+            <div class="source">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="7" width="20" height="14" rx="2.4" />
+                <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M2 12q10 4 20 0M12 13v3" />
+              </svg>
+              托管
+            </div>
+            <div class="identity">
+              studio.lin@example.com
+              <div class="labels">
+                <span>ChatGPT Plus</span><span class="balance">剩余 86%</span>
+              </div>
+            </div>
+            <span class="connected" role="status">已连接</span>
+          </div>
+          <p>新会话可在输入框选择账户。已有对话绑定原账户。</p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

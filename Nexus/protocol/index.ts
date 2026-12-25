@@ -12,7 +12,9 @@ export const version = 1
 const id = z.uuid()
 export const entity = z.enum(['project', 'workspace', 'session'])
 export type Entity = z.infer<typeof entity>
+import { routeRequest, type RouteState, type Selection } from './routing'
 const local = [
+  z.strictObject({ method: z.literal('routing'), input: routeRequest }),
   z.strictObject({ method: z.literal('account'), action: accountAction }),
   z.strictObject({ method: z.literal('planWorktree'), input: worktreeInput }),
   z.strictObject({ method: z.literal('archive'), workspaceId: id, archived: z.boolean() }),
@@ -48,6 +50,7 @@ const controls = [
   }),
   z.strictObject({ method: z.literal('new'), workspaceId: id, operationId: id }),
   z.strictObject({ method: z.literal('chat'), operationId: id }),
+  z.strictObject({ method: z.literal('deleteChat'), sessionId: id, runId: id.nullable() }),
   z.strictObject({ method: z.literal('merge'), operationId: id, input: mergeInput }),
   z.strictObject({
     method: z.literal('rename'),
@@ -168,6 +171,7 @@ export type Snapshot = z.infer<typeof snapshotSchema>
 export type Session = Snapshot['sessions'][number]
 export type EventType = (typeof eventTypes)[number]
 export type NexusBridge = {
+  routing(sessionId: string, choice?: Selection): Promise<RouteState>
   account(action: AccountAction): Promise<AccountState>
   openLogin(): Promise<void>
   planWorktree(input: WorktreeInput): Promise<WorktreePlan>
@@ -180,7 +184,8 @@ export type NexusBridge = {
   selectHost(name: string): void
   snapshot(after?: number, hostId?: string, known?: string): Promise<Snapshot | null>
   chooseFolder(projectId?: string): Promise<string | null>
-  newChat(): Promise<string>
+  deleteChat(sessionId: string, runId: string | null): Promise<void>
+  newChat(bot?: 'codex'): Promise<string>
   merge(input: MergeInput): Promise<string>
   rename(entity: Entity, id: string, title: string): Promise<void>
   files(workspaceId: string, query: FileQuery): Promise<FileResult>

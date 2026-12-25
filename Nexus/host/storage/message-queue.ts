@@ -63,7 +63,7 @@ export class MessageQueue {
 
   session(sessionId: string) {
     const row = this.db
-      .prepare(`SELECT s.runId,s.status,w.path,w.kind,w.id,coalesce(q.version,0) AS version,q.paused
+      .prepare(`SELECT s.runId,s.status,s.threadId,w.path,w.kind,w.id,coalesce(q.version,0) AS version,q.paused
       FROM sessions s JOIN workspaces w ON w.id=s.workspaceId LEFT JOIN queue_state q ON s.id=q.sessionId
       WHERE s.id=? AND w.archived=0`)
       .get(sessionId)
@@ -83,6 +83,7 @@ export class MessageQueue {
       items,
       runId: String(row.runId),
       status: String(row.status),
+      hasThread: !!row.threadId,
       workspaceId: String(row.id),
       root: String(row.path),
       chat: row.kind === 'chat'

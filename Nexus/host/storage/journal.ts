@@ -1,3 +1,4 @@
+import { codexBotId } from '../../protocol/bots'
 import { randomUUID } from 'node:crypto'
 import { transaction } from './transaction'
 import { readSnapshot } from './snapshot'
@@ -16,7 +17,7 @@ export class Journal {
   readonly hostId: string
   readonly changes: ChangeLog
   readonly queue: MessageQueue
-  private readonly boot = randomUUID()
+  private boot = randomUUID()
   private readonly db: Database
   constructor(path: string) {
     const db = new Database(path)
@@ -119,15 +120,54 @@ export class Journal {
         .prepare("SELECT id FROM workspaces WHERE id=? AND kind='chat' AND path=?")
         .get(id, path)
       if (!existing) {
+        const bot = id === codexBotId
         this.db
-          .prepare("INSERT INTO workspaces(id,path,name,kind) VALUES (?,?,'Chats','chat')")
-          .run(id, path)
+          .prepare("INSERT INTO workspaces(id,path,name,kind) VALUES (?,?,?,'chat')")
+          .run(id, path, bot ? 'Bots' : 'Chats')
         this.db
-          .prepare("INSERT INTO sessions(id,workspaceId,title,status) VALUES (?,?,'新聊天','idle')")
-          .run(id, id)
+          .prepare(
+            "INSERT INTO sessions(id,workspaceId,title,status,customTitle) VALUES (?,?,?,'idle',?)"
+          )
+          .run(id, id, bot ? 'Codex' : '新聊天', bot ? 1 : 0)
       }
       return id
     })
+  }
+
+  deleteChat(id: string, runId: string | null) {
+    transaction(this.db, () => {
+      const row = this.db
+        .prepare(`SELECT s.status,s.runId FROM sessions s JOIN workspaces w ON s.workspaceId=w.id
+        WHERE s.id=? AND w.id=s.id AND w.kind='chat'`)
+        .get(id)
+      if (!row || row.runId !== runId) {
+        throw new Error('聊天已变化，请重新确认')
+      }
+      if (
+        ['running', 'stopping', 'approval'].includes(String(row.status)) ||
+        this.db.prepare('SELECT 1 FROM message_queue WHERE sessionId=?').get(id)
+      ) {
+        throw new Error('请先结束任务并处理排队消息')
+      }
+      this.db
+        .prepare('DELETE FROM supplements WHERE runId IN (SELECT id FROM runs WHERE sessionId=?)')
+        .run(id)
+      this.db.prepare('DELETE FROM queue_state WHERE sessionId=?').run(id)
+      this.db.prepare('DELETE FROM events WHERE sessionId=?').run(id)
+      this.db.prepare('DELETE FROM runs WHERE sessionId=?').run(id)
+      if (id === codexBotId) {
+        this.db
+          .prepare(
+            "UPDATE sessions SET threadId=NULL,runId=NULL,approvalId=NULL,status='idle' WHERE id=?"
+          )
+          .run(id)
+      } else {
+        this.db.prepare('DELETE FROM sessions WHERE id=?').run(id)
+        this.db.prepare('DELETE FROM workspaces WHERE id=?').run(id)
+      }
+    })
+    // SQLite may reuse the last event sequence after deletion.
+    this.boot = randomUUID()
   }
 
   merge(input: MergeInput, id: string) {

@@ -2,6 +2,7 @@ import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { citationLabel, type Citation } from '../../protocol/citations'
 import type { Delivery } from '../../protocol/delivery'
+import type { Routing } from './routing'
 import type { Journal } from '../storage/journal'
 import type { MessageQueue } from '../storage/message-queue'
 import { resolveCitations } from './citations'
@@ -24,7 +25,7 @@ export class DeliveryService {
   constructor(
     private readonly journal: Journal,
     private readonly runs: Runs,
-    private readonly home: string,
+    private readonly routing: Routing,
     private readonly allowed: (device?: string) => boolean
   ) {
     this.queue = journal.queue
@@ -50,10 +51,12 @@ export class DeliveryService {
       this.work.delete(work)
     }
   }
-  private identity() {
+  private identity(sessionId: string) {
+    const route = this.routing.read(sessionId)
+    const home = this.routing.directory(route.profile)
     return ['auth.json', 'config.toml']
       .map((name) => {
-        const s = statSync(join(this.home, name), { bigint: true, throwIfNoEntry: false })
+        const s = statSync(join(home, name), { bigint: true, throwIfNoEntry: false })
         return s ? [s.dev, s.ino, s.ctimeNs, s.size].join('.') : '-'
       })
       .join('/')
@@ -103,11 +106,11 @@ export class DeliveryService {
           if (this.steering.has(sessionId)) {
             throw new Error('正在确认本轮补充')
           }
-          return this.queue.mutate(sessionId, action, this.identity(), device)
+          return this.queue.mutate(sessionId, action, this.identity(sessionId), device)
         })
       )
     }
-    const version = this.queue.mutate(sessionId, action, this.identity(), device)
+    const version = this.queue.mutate(sessionId, action, this.identity(sessionId), device)
     if (action.kind !== 'pause' && action.kind !== 'enqueue') {
       this.advance(sessionId)
     }
@@ -142,7 +145,7 @@ export class DeliveryService {
       this.authorize(device)
       if ('account' in source) {
         this.authorize(source.device)
-        if (this.identity() !== source.account) {
+        if (this.identity(sessionId) !== source.account) {
           throw new Error('账户配置有变化，请重新核对')
         }
       }
@@ -174,7 +177,7 @@ export class DeliveryService {
           return
         }
         this.authorize(item.device)
-        if (this.identity() !== item.account) {
+        if (this.identity(sessionId) !== item.account) {
           throw new Error('账户配置已变化，请核对后继续')
         }
         this.runs.send(

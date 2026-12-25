@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join, delimiter } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
 import { forceTerminateProcessTree } from '@orca/process-host/process-tree-termination'
 import { createCodexRecordReader } from '../../../../src/main/codex/app-server/codex-agent-message-delta-merging'
@@ -17,11 +19,43 @@ function codexEnvironment(home: string): NodeJS.ProcessEnv {
     'TMPDIR',
     'LANG',
     'LC_ALL',
-    'SHELL'
+    'SHELL',
+    'HTTPS_PROXY',
+    'HTTP_PROXY',
+    'ALL_PROXY',
+    'NO_PROXY',
+    'https_proxy',
+    'http_proxy',
+    'all_proxy',
+    'no_proxy'
   ]) {
     if (process.env[key]) {
       env[key] = process.env[key]
     }
+  }
+  if (process.platform === 'darwin') {
+    env.PATH = [
+      ...new Set([
+        ...(env.PATH || '/usr/bin:/bin').split(delimiter),
+        '/opt/homebrew/bin',
+        '/usr/local/bin'
+      ])
+    ].join(delimiter)
+  }
+  const file = join(home, '..', 'proxy.json')
+  if (existsSync(file)) {
+    const proxy = new URL(JSON.parse(readFileSync(file, 'utf8')).url)
+    if (
+      !['http:', 'https:', 'socks5:'].includes(proxy.protocol) ||
+      proxy.username ||
+      proxy.password
+    ) {
+      throw new Error('请检查 Nexus 代理地址')
+    }
+    for (const key of ['HTTPS_PROXY', 'HTTP_PROXY', 'ALL_PROXY']) {
+      env[key] = env[key.toLowerCase()] = proxy.href
+    }
+    env.NO_PROXY = env.no_proxy = 'localhost,127.0.0.1,::1'
   }
   return {
     ...env,
@@ -50,10 +84,14 @@ export function startCodexServer(home: string, onMessage: (frame: Frame) => void
     detached: process.platform !== 'win32'
   })
   let sequence = 0
+  let retriedDiscovery = false
+  let retry: ReturnType<typeof setTimeout> | undefined
   let closed = false
   let pending:
     | {
         id: number
+        method: string
+        params: Frame
         reply: (result: Frame) => void
         timer: NodeJS.Timeout
         refuse?: (error: Error) => void
@@ -68,6 +106,7 @@ export function startCodexServer(home: string, onMessage: (frame: Frame) => void
       }
       closed = true
       clearTimeout(pending?.timer)
+      clearTimeout(retry)
       pending?.refuse?.(new Error('未收到补充回执，请核对当前会话'))
       if (error) {
         reject(error)
@@ -122,7 +161,7 @@ export function startCodexServer(home: string, onMessage: (frame: Frame) => void
       },
       refuse ? 6000 : 30000
     )
-    pending = { id, reply, timer, refuse }
+    pending = { id, method, params, reply, timer, refuse }
     send({ id, method, params })
   }
 
@@ -145,9 +184,24 @@ export function startCodexServer(home: string, onMessage: (frame: Frame) => void
           return invalid()
         }
         clearTimeout(pending.timer)
-        const { reply, refuse } = pending
+        const { method, params, reply, refuse } = pending
         pending = undefined
         if (frame.error || !frame.result) {
+          if (
+            method === 'account/read' &&
+            readRecord(frame.error).message === 'workspace routing discovery failed'
+          ) {
+            if (retriedDiscovery) {
+              return settle(new Error('无法连接 ChatGPT 工作区，请检查本机代理后重试'))
+            }
+            retriedDiscovery = true
+            retry = setTimeout(() => {
+              if (!closed) {
+                request(method, params, reply, refuse)
+              }
+            }, 800)
+            return
+          }
           if (refuse) {
             return refuse(new Error('Codex 未接受补充，可改为排队'))
           }

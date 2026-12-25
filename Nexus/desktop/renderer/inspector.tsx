@@ -1,10 +1,21 @@
 import { useState } from 'react'
-import { FileDiff, Files, Maximize2, Minimize2, PanelRight, Plus, X } from 'lucide-react'
+import {
+  MessageSquare,
+  FileDiff,
+  Files,
+  Maximize2,
+  Minimize2,
+  PanelRight,
+  Plus,
+  X
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FilePanel } from './file-panel'
 import { More, IconButton } from './workbench-controls'
 
-type Mode = 'files' | 'changes'
+import type { Snapshot } from '../../protocol'
+import { SideChat } from './side-chat'
+type Mode = 'files' | 'changes' | 'chat'
 type Target = { path: string; line?: number; column?: number }
 type Panel = {
   tabs: Mode[]
@@ -17,7 +28,9 @@ type Panel = {
 
 function restore(key: string): Panel {
   const saved = localStorage.getItem(key)?.split(',') ?? []
-  const tabs = saved.slice(2).filter((s): s is Mode => s === 'files' || s === 'changes')
+  const tabs = saved
+    .slice(2)
+    .filter((s): s is Mode => s === 'files' || s === 'changes' || s === 'chat')
   return {
     open: saved[0] === 'open',
     full: false,
@@ -50,38 +63,62 @@ export function useInspector(hostId?: string, workspaceId?: string) {
   function close(mode: Mode) {
     localStorage.removeItem(viewKey(mode))
     const tabs = panel.tabs.filter((m) => m !== mode)
-    update({ tabs, current: tabs[0], ...(mode === 'files' && { target: undefined }) })
+    const current =
+      panel.current === mode
+        ? tabs[Math.min(panel.tabs.indexOf(mode), tabs.length - 1)]
+        : panel.current
+    update({ tabs, current, ...(mode === 'files' && { target: undefined }) })
   }
   return { panel, open, close, update, viewKey }
 }
 
 const modes = [
   { mode: 'files', label: '文件', Icon: Files },
-  { mode: 'changes', label: '变更', Icon: FileDiff }
+  { mode: 'changes', label: '变更', Icon: FileDiff },
+  { mode: 'chat', label: '临时聊天', Icon: MessageSquare }
 ] as const
 export function Inspector({
   workspaceId,
-  inspector
+  inspector,
+  files,
+  snapshot,
+  online,
+  local,
+  ready,
+  refresh,
+  choose
 }: {
   workspaceId: string
   inspector: ReturnType<typeof useInspector>
+  files: boolean
+  snapshot: Snapshot
+  online: boolean
+  local: boolean
+  ready: () => boolean
+  refresh: () => void
+  choose: (id: string) => void
 }) {
   const { panel, open, close, update } = inspector
-  const actions = modes.map(({ mode, label, Icon }) => ({
-    label,
-    icon: <Icon />,
-    run: () => open(mode)
-  }))
+  const actions = modes
+    .filter(({ mode }) => (files || mode === 'chat') && !panel.tabs.includes(mode))
+    .map(({ mode, label, Icon }) => ({
+      label,
+      icon: <Icon />,
+      run: () => open(mode)
+    }))
   return (
     <aside
       aria-label="工作树预览"
-      className={`${panel.full ? 'absolute inset-0 z-20' : 'w-[35%] min-w-72'} flex shrink-0 flex-col border-l border-border bg-background`}
+      className={`${panel.full ? 'absolute inset-0 z-20' : 'w-[35%] min-w-80'} flex shrink-0 flex-col border-l border-border bg-background`}
     >
-      <header className="flex h-12 shrink-0 items-center gap-1 px-2">
+      <header
+        data-full={panel.full}
+        className="window-bar flex h-12 shrink-0 items-center gap-1 border-b border-border px-2"
+      >
         <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
           {panel.tabs.map((mode) => {
             const active = panel.current === mode
-            const title = mode === 'files' ? '文件' : '变更'
+            const title = modes.find((item) => item.mode === mode)?.label
             return (
               <div
                 key={mode}
@@ -110,15 +147,7 @@ export function Inspector({
             )
           })}
         </div>
-        {panel.tabs.length === 1 && (
-          <More
-            label="添加页面"
-            icon={<Plus />}
-            actions={actions.filter(
-              (a) => a.label !== (panel.current === 'files' ? '文件' : '变更')
-            )}
-          />
-        )}
+        {actions.length > 0 && <More label="添加页面" icon={<Plus />} actions={actions} />}
         <IconButton
           label={panel.full ? '还原右栏' : '全屏右栏'}
           onClick={() => update({ full: !panel.full })}
@@ -131,11 +160,9 @@ export function Inspector({
       </header>
       {!panel.tabs.length && (
         <div className="m-auto flex flex-col items-center gap-2 pb-12">
-          <span className="mb-2 grid size-10 place-items-center rounded-xl bg-muted">
-            <Plus className="size-5 text-muted-foreground" />
-          </span>
+          <More label="选择页面类型" icon={<Plus />} actions={actions} />
           <h3 className="font-medium">添加页面</h3>
-          <div className="flex gap-1">
+          <div className="flex flex-wrap justify-center gap-1">
             {actions.map((a) => (
               <Button
                 variant="ghost"
@@ -151,17 +178,29 @@ export function Inspector({
           </div>
         </div>
       )}
-      {panel.tabs.map((mode) => (
-        <div key={mode} className={panel.current === mode ? 'min-h-0 flex-1' : 'hidden'}>
-          <FilePanel
-            viewKey={inspector.viewKey(mode)}
-            key={mode === 'files' ? panel.revision : 0}
-            workspaceId={workspaceId}
-            mode={mode}
-            target={mode === 'files' ? panel.target : undefined}
-          />
-        </div>
-      ))}
+      {panel.current === 'chat' && (
+        <SideChat
+          storageKey={inspector.viewKey('chat')}
+          {...{ snapshot, online, ready, local, refresh }}
+          move={(id) => {
+            update({ open: false, full: false })
+            choose(id)
+          }}
+        />
+      )}
+      {panel.tabs.map((mode) =>
+        mode === 'chat' ? null : (
+          <div key={mode} className={panel.current === mode ? 'min-h-0 flex-1' : 'hidden'}>
+            <FilePanel
+              viewKey={inspector.viewKey(mode)}
+              key={mode === 'files' ? panel.revision : 0}
+              workspaceId={workspaceId}
+              mode={mode}
+              target={mode === 'files' ? panel.target : undefined}
+            />
+          </div>
+        )
+      )}
     </aside>
   )
 }

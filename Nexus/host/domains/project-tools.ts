@@ -30,17 +30,17 @@ export const projectTools = [
   ),
   functionTool(
     'nexus_edit_file',
-    'Propose one exact unique old_text replacement in the file just read with nexus_read_file. The user reviews the diff before it can take effect. Re-read before another change.',
+    'Propose one exact unique old_text replacement in the file just read with nexus_read_file. The host applies the session approval policy. Re-read before another change.',
     edit
   ),
   functionTool(
     'nexus_create_file',
-    'Propose a new UTF-8 text file in an existing directory. Never overwrites a file. Requires user review.',
+    'Propose a new UTF-8 text file in an existing directory. Never overwrites a file. Subject to the session approval policy.',
     create
   ),
   functionTool(
     'nexus_delete_file',
-    'Propose removal of the exact file read by nexus_read_file in this turn. Requires user review. No directories.',
+    'Propose removal of the exact file read by nexus_read_file in this turn. Subject to the session approval policy. No directories.',
     read
   )
 ]

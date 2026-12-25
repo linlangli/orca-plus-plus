@@ -1,4 +1,7 @@
+import { codexBotId } from '../../protocol/bots'
+import { configureWindow, windowFrame } from './window-policy'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { routeRequest, routeState } from '../../protocol/routing'
 import { delivery } from '../../protocol/delivery'
 import { citations } from '../../protocol/citations'
 import { attentionSchema } from '../../protocol/attention'
@@ -76,11 +79,7 @@ async function connectHost() {
 async function open() {
   const file = join(__dirname, '../renderer/index.html')
   const win = new BrowserWindow({
-    title: 'Nexus',
-    width: 1320,
-    height: 860,
-    minWidth: 820,
-    minHeight: 560,
+    ...windowFrame,
     show: !hidden,
     webPreferences: {
       preload: join(__dirname, '../preload/index.cjs'),
@@ -89,11 +88,7 @@ async function open() {
       sandbox: true
     }
   })
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  win.webContents.on('will-navigate', (event) => event.preventDefault())
-  win.webContents.session.setPermissionRequestHandler((_contents, _permission, respond) =>
-    respond(false)
-  )
+  configureWindow(win)
   type Connection = Awaited<ReturnType<typeof connectHost>>
   const connections = new Map<string, Promise<Connection>>()
   function connection(name: unknown) {
@@ -155,6 +150,11 @@ async function open() {
     }
     return name
   }
+  handle('routing', async (name, input) =>
+    routeState.parse(
+      await request(localOnly(name), { method: 'routing', input: routeRequest.parse(input) })
+    )
+  )
   handle('account', async (name, action) =>
     accountState.parse(
       await request(localOnly(name), { method: 'account', action: accountAction.parse(action) })
@@ -220,9 +220,7 @@ async function open() {
     return snapshot
   })
   handle('folder', async (name, projectId) => {
-    if (name !== '') {
-      throw new Error('请在执行主机上添加目录')
-    }
+    localOnly(name)
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
       properties: ['openDirectory']
     })
@@ -234,7 +232,16 @@ async function open() {
           projectId: typeof projectId === 'string' ? projectId : undefined
         })
   })
-  handle('chat', async (name) => request(name, { method: 'chat', operationId: randomUUID() }))
+  handle('deleteChat', async (name, id, runId) =>
+    request(name, {
+      method: 'deleteChat',
+      sessionId: String(id),
+      runId: runId === null ? null : String(runId)
+    })
+  )
+  handle('chat', async (name, bot) =>
+    request(name, { method: 'chat', operationId: bot === 'codex' ? codexBotId : randomUUID() })
+  )
   handle('merge', async (name, input) =>
     request(name, { method: 'merge', input: mergeInput.parse(input), operationId: randomUUID() })
   )
@@ -247,9 +254,7 @@ async function open() {
     })
   )
   handle('files', async (name, id, query) => {
-    if (name !== '') {
-      throw new Error('文件预览仅限本机')
-    }
+    localOnly(name)
     return fileResult.parse(
       await request(name, {
         method: 'files',

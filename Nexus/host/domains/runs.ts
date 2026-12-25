@@ -3,6 +3,7 @@ import { realpathSync, statSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 import type { Steer } from '../adapters/orca/codex-steer'
 import { runCodex } from '../adapters/orca/codex'
+import type { Routing } from './routing'
 import type { Journal } from '../storage/journal'
 import { EditReviewService } from './edit-review'
 import { projectTool } from './project-tools'
@@ -19,6 +20,7 @@ type Approval = {
 type ActiveRun = {
   controller: AbortController
   sessionId: string
+  saving?: boolean
   approval?: Approval
   completion?: Promise<void>
   steer?: Steer
@@ -45,7 +47,7 @@ export class Runs {
   private readonly edits: EditReviewService
   constructor(
     private readonly journal: Journal,
-    private readonly home: string
+    private readonly routing: Routing
   ) {
     this.edits = new EditReviewService(journal)
   }
@@ -93,9 +95,14 @@ export class Runs {
       if (folder(target.cwd) !== target.cwd) {
         throw new Error('工作目录已改变，请核对后重新打开')
       }
+      const choice = this.routing.read(sessionId)
       await runCodex({
         ...target,
-        home: this.home,
+        home: this.routing.directory(choice.profile),
+        readOnly: choice.readOnly,
+        fullAccess: choice.fullAccess,
+        model: choice.model,
+        effort: choice.effort,
         prompt: (target.context ?? '') + prompt,
         tool: editable
           ? projectTool(
@@ -106,6 +113,15 @@ export class Runs {
                 }
               },
               (edit) => {
+                if (choice.fullAccess && !choice.readOnly) {
+                  return this.edits
+                    .applyAutomatic(runId, edit, signal, () => {
+                      run.saving = true
+                    })
+                    .finally(() => {
+                      run.saving = false
+                    })
+                }
                 const verb = { create: '新增', delete: '删除', modify: '修改' }[operation(edit)]
                 return this.ask(runId, run, `${verb}文件 · ${edit.path}`, edit)
               }
@@ -262,7 +278,7 @@ export class Runs {
     if (run.controller.signal.aborted) {
       return
     }
-    if (run.approval?.writing) {
+    if (run.saving || run.approval?.writing) {
       throw new Error('正在保存文件，请稍后停止')
     }
     this.journal.transition(run.sessionId, runId, 'stopping', 'notice', '正在停止')

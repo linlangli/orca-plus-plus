@@ -1,0 +1,132 @@
+.account-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 48%);
+  backdrop-filter: blur(3px);
+  font:
+    400 var(--small)/1.5 Geist,
+    'PingFang SC',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.account-sheet {
+  width: min(384px, 94vw);
+  box-sizing: border-box;
+  padding: 20px;
+  background: #262626;
+  color: #f0f0f0;
+  border-radius: 16px;
+  box-shadow:
+    0 14px 48px #0005,
+    0 0 0 1px #ffffff0d;
+}
+.account-sheet header,
+.account-sheet button,
+.account-sheet .account-item,
+.account-sheet .labels {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.account-sheet header {
+  margin-bottom: 12px;
+}
+.account-sheet h2 {
+  margin: 0;
+  flex: 1;
+  font-size: var(--body);
+  font-weight: 600;
+}
+.account-sheet svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.account-sheet button {
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  color: #aaa;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: var(--badge-radius);
+}
+.account-sheet button:hover {
+  color: #eee;
+  background: var(--desk-hair);
+}
+.account-sheet button:disabled svg {
+  animation: account-spin 0.7s linear infinite;
+}
+@keyframes account-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.account-sheet .account-item {
+  padding: 12px 0;
+  gap: 12px;
+}
+.account-sheet .account-item + .account-item {
+  border-top: 1px solid var(--desk-hair);
+}
+.account-sheet .source {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 36px;
+  color: #aaa;
+  font-size: 11px;
+}
+.account-sheet .identity {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--detail);
+  line-height: 20px;
+  font-weight: 500;
+}
+.account-sheet .labels {
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+.account-sheet .labels span,
+.account-sheet .connected {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: #e0e0e0;
+  background: var(--desk-hair);
+  font-variant-numeric: tabular-nums;
+}
+.account-sheet .labels .balance {
+  color: #a9cbff;
+  background: #86b5ff1c;
+}
+.account-sheet .connected {
+  color: #86e2b1;
+  background: #54d68a1f;
+  white-space: nowrap;
+  padding: 3px 9px;
+}
+.account-sheet p {
+  margin: 12px 0 0;
+  line-height: 20px;
+  color: #aaa;
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-sheet button:disabled svg {
+    animation: none;
+  }
+}

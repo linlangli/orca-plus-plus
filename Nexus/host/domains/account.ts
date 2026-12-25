@@ -53,20 +53,26 @@ function identity(result: Frame): AccountState {
   return result.account === null && result.requiresOpenaiAuth === true ? signedOut : readFailure
 }
 
-function attempt(directory: string, login: boolean) {
+function attempt(directory: string, login: boolean, usage: boolean) {
   const home = realpathSync.native(directory)
   const prompt = Promise.withResolvers<AccountState>()
   const rpc = startCodexServer(home, receive)
   let loginId: string | undefined
+  let localLogin = false
+  function offline() {
+    return localLogin
+      ? unavailable('本机已登录 ChatGPT，暂时无法连接服务。请检查代理后刷新。')
+      : readFailure
+  }
   let result = readFailure
   let phase: 'starting' | 'waiting' | 'verifying' | 'finished' = 'starting'
   let timer = setTimeout(
-    () => finish(unavailable('Codex 响应超时，请刷新重试。')),
-    login ? 30_000 : 7000
+    () => finish(localLogin ? offline() : unavailable('Codex 响应超时，请刷新重试。')),
+    login ? 30_000 : 20_000
   )
   const done = rpc.done
     .catch(() => {
-      result = readFailure
+      result = offline()
     })
     .then(async () => {
       phase = 'finished'
@@ -166,14 +172,48 @@ function attempt(directory: string, login: boolean) {
         return
       }
       rpc.send({ method: 'initialized' })
-      rpc.request('account/read', { refreshToken: false }, (reply) => {
-        const account = identity(reply)
-        if (login && account.status === 'signedOut') {
-          rpc.request('account/login/start', { type: 'chatgptDeviceCode' }, begin)
-        } else {
-          finish(account)
-        }
-      })
+      function inspect() {
+        rpc.request('account/read', { refreshToken: false }, (reply) => {
+          const account = identity(reply)
+          if (login && account.status === 'signedOut') {
+            rpc.request('account/login/start', { type: 'chatgptDeviceCode' }, begin)
+          } else if (usage && account.status === 'signedIn') {
+            rpc.request(
+              'account/rateLimits/read',
+              {},
+              (limits) => {
+                const window = readRecord(readRecord(limits.rateLimits).primary)
+                const used = window.usedPercent
+                finish({
+                  ...account,
+                  remaining:
+                    typeof used === 'number' ? Math.max(0, Math.min(100, 100 - used)) : undefined,
+                  minutes:
+                    typeof window.windowDurationMins === 'number'
+                      ? window.windowDurationMins
+                      : undefined
+                })
+              },
+              () => finish(account)
+            )
+          } else {
+            finish(account)
+          }
+        })
+      }
+      if (usage) {
+        rpc.request(
+          'getAuthStatus',
+          { includeToken: false, refreshToken: false },
+          (auth) => {
+            localLogin = auth.authMethod === 'chatgpt'
+            inspect()
+          },
+          inspect
+        )
+      } else {
+        inspect()
+      }
     }
   )
   const initial = Promise.race([prompt.promise, done])
@@ -215,7 +255,11 @@ export class Account {
       return previous
     }
     try {
-      const request = attempt(this.home, action === 'login')
+      const request = attempt(
+        this.home,
+        action === 'login',
+        action === 'usage' || action === 'secondary'
+      )
       this.active = request
       void request.done.then((state) => {
         if (request.prompted() && state.status === 'unavailable') {

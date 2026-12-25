@@ -1,8 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { NexusBridge } from '../../protocol'
 
+if (process.platform === 'darwin') {
+  ipcRenderer.on('nexus:traffic', (_, show: boolean) =>
+    document.documentElement.classList.toggle('traffic-visible', show)
+  )
+}
 let alias = ''
 const bridge: NexusBridge = {
+  routing: (sessionId, choice) => ipcRenderer.invoke('nexus:routing', alias, { sessionId, choice }),
   account: (action) => ipcRenderer.invoke('nexus:account', alias, action),
   openLogin: () => ipcRenderer.invoke('nexus:openLogin', alias),
   planWorktree: (input) => ipcRenderer.invoke('nexus:planWorktree', alias, input),
@@ -19,7 +25,8 @@ const bridge: NexusBridge = {
   snapshot: (after, hostId, known) =>
     ipcRenderer.invoke('nexus:snapshot', alias, after, hostId, known),
   chooseFolder: (projectId) => ipcRenderer.invoke('nexus:folder', alias, projectId),
-  newChat: () => ipcRenderer.invoke('nexus:chat', alias),
+  deleteChat: (id, runId) => ipcRenderer.invoke('nexus:deleteChat', alias, id, runId),
+  newChat: (bot) => ipcRenderer.invoke('nexus:chat', alias, bot),
   merge: (input) => ipcRenderer.invoke('nexus:merge', alias, input),
   rename: (entity, id, title) => ipcRenderer.invoke('nexus:rename', alias, entity, id, title),
   files: (workspaceId, query) => ipcRenderer.invoke('nexus:files', alias, workspaceId, query),

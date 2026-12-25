@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const deviceLoginUrl = 'https://auth.openai.com/codex/device'
-export const accountAction = z.enum(['status', 'login', 'cancel'])
+export const accountAction = z.enum(['status', 'login', 'cancel', 'usage', 'secondary'])
 export type AccountAction = z.infer<typeof accountAction>
 
 const label = z.string().min(1).max(254)
@@ -15,6 +15,8 @@ export const accountState = z.discriminatedUnion('status', [
   z.strictObject({
     status: z.enum(['signedOut', 'signedIn', 'unavailable', 'external']),
     label,
+    remaining: z.number().min(0).max(100).optional(),
+    minutes: z.number().optional(),
     detail: z.string().max(160).optional()
   })
 ])

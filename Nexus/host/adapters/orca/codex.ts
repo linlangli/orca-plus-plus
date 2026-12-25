@@ -1,3 +1,4 @@
+import { codexPermissions } from './codex-permissions'
 import { realpathSync } from 'node:fs'
 import { redactString } from '../../../../src/shared/observability/redactor'
 import {
@@ -13,8 +14,12 @@ type Frame = Record<string, unknown>
 type CodexInput = {
   cwd: string
   home: string
+  model?: string
+  effort?: string
   prompt: string
   chat: boolean
+  fullAccess?: boolean
+  readOnly?: boolean
   tool?: ProjectTool
   threadId?: string
   signal: AbortSignal
@@ -24,10 +29,9 @@ type CodexInput = {
   approve: (summary: string) => Promise<boolean>
 }
 
-const review = { approvalPolicy: 'untrusted', approvalsReviewer: 'user' }
-
 export async function runCodex(input: CodexInput): Promise<void> {
   input.signal.throwIfAborted()
+  const policy = codexPermissions(input)
   const cwd = realpathSync.native(input.cwd)
   const home = realpathSync.native(input.home)
   let threadId: string | undefined
@@ -42,11 +46,12 @@ export async function runCodex(input: CodexInput): Promise<void> {
     }
     const params = {
       cwd,
-      sandbox: 'read-only',
-      ...review,
+      model: input.model,
+      ...policy.thread,
       ...(input.tool && {
-        developerInstructions:
-          'Use only nexus_create_file for new files. Before modifying or deleting an existing file always call nexus_read_file then nexus_edit_file or nexus_delete_file. Never change files through shell or apply_patch. If these tools are unavailable, explain that a new project tab is needed. After a refusal do not retry the change or seek other permissions.'
+        developerInstructions: input.readOnly
+          ? 'Read-only review. Do not change files or request elevated permissions.'
+          : 'Use only nexus_create_file for new files. Before modifying or deleting an existing file always call nexus_read_file then nexus_edit_file or nexus_delete_file. Never change files through shell or apply_patch. If these tools are unavailable, explain that a new project tab is needed. After a refusal do not retry the change or seek other permissions.'
       }),
       ...(input.chat && {
         developerInstructions:
@@ -83,27 +88,21 @@ export async function runCodex(input: CodexInput): Promise<void> {
     if (!id || (input.threadId && id !== input.threadId) || result.cwd !== cwd) {
       throw new Error('Codex 线程或工作目录不匹配，已取消发送')
     }
-    if (
-      sandbox.type !== 'readOnly' ||
-      sandbox.networkAccess !== false ||
-      result.approvalPolicy !== review.approvalPolicy ||
-      result.approvalsReviewer !== review.approvalsReviewer
-    ) {
-      throw new Error('Codex 未确认只读沙箱与人工审批策略，已取消发送')
-    }
+    policy.verify(result, sandbox)
     threadId = id
     input.onThread(id)
     input.onEvent(
       'notice',
-      `Codex · ${redactString(readString(result, 'model') ?? '默认模型')} · ${input.tool ? '编辑需确认' : '只读'}`
+      `Codex · ${redactString(readString(result, 'model') ?? '默认模型')} · ${input.chat ? '仅聊天' : input.readOnly ? '只读' : input.tool ? (input.fullAccess ? '完全访问' : '编辑需确认') : '只读 · 按需审批'}`
     )
     rpc.request(
       'turn/start',
       {
         threadId,
         cwd,
-        ...review,
-        sandboxPolicy: { type: 'readOnly', networkAccess: false },
+        ...policy.turn,
+        model: input.model,
+        effort: input.effort,
         input: [{ type: 'text', text: input.prompt, text_elements: [] }]
       },
       (reply) => {
@@ -148,6 +147,7 @@ export async function runCodex(input: CodexInput): Promise<void> {
       let reply = { success: false, text: 'Tool unavailable for this request.' }
       if (
         input.tool &&
+        (!input.readOnly || tool === 'nexus_read_file') &&
         tool &&
         scopeMatches &&
         !params.namespace &&
@@ -170,7 +170,9 @@ export async function runCodex(input: CodexInput): Promise<void> {
     if (method === 'item/commandExecution/requestApproval') {
       let allow = false
       if (
+        !policy.full &&
         !input.chat &&
+        !input.readOnly &&
         scopeMatches &&
         approvalId === undefined &&
         command &&

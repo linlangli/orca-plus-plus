@@ -1,3 +1,5 @@
+import orbit from './orbit.png'
+import { codexBotId } from '../../protocol/bots'
 import {
   lazy,
   Suspense,
@@ -8,7 +10,7 @@ import {
   useRef,
   useLayoutEffect
 } from 'react'
-import { Combine, MessageSquare, Layers, ArrowDown } from 'lucide-react'
+import { LoaderCircle, Combine, MessageSquare, Layers, ArrowDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Composer } from './composer'
 import type { Snapshot, Session } from '../../protocol'
@@ -48,6 +50,11 @@ export function Conversation({
     [snapshot.eventCursor]
   )
   const input = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    if (!jump) {
+      input.current?.focus({ preventScroll: true })
+    }
+  }, [jump])
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const scroll = useRef<HTMLDivElement>(null)
@@ -59,6 +66,7 @@ export function Conversation({
   )
   const workspace = snapshot.workspaces.find((w) => w.id === session.workspaceId)
   const chat = workspace?.kind === 'chat'
+  const bot = session.id === codexBotId
   const position = `scroll.${snapshot.hostId}.${session.id}`
   useLayoutEffect(() => {
     const el = scroll.current
@@ -164,6 +172,15 @@ export function Conversation({
                 events={events}
                 review={local ? review : undefined}
               />
+              {session.status === 'running' && events.at(-1)?.type === 'user' && (
+                <div
+                  role="status"
+                  className="flex items-center gap-2 py-2 text-xs text-muted-foreground"
+                >
+                  <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
+                  Codex 正在连接…
+                </div>
+              )}
               <Recovery
                 session={session}
                 events={events}
@@ -177,23 +194,31 @@ export function Conversation({
           ) : (
             <div className="m-auto flex flex-col items-center gap-2 text-center">
               <div className="mb-1 rounded-2xl bg-muted p-3">
-                {chat ? <MessageSquare className="size-6" /> : <Layers className="size-6" />}
+                {bot ? (
+                  <img src={orbit} alt="" className="size-8" />
+                ) : chat ? (
+                  <MessageSquare className="size-6" />
+                ) : (
+                  <Layers className="size-6" />
+                )}
               </div>
               <h2 className="text-lg font-semibold tracking-tight">
                 {chat || session.sources.length ? session.title : workspace?.name}
               </h2>
               <span className="text-xs text-muted-foreground">
-                {chat
-                  ? '独立聊天，不关联项目。'
-                  : session.sources.length
-                    ? '发送后带入所选历史，原会话保持独立。'
-                    : '新会话会共享工作目录，保留独立上下文。'}
+                {bot
+                  ? 'Bot 专属对话'
+                  : chat
+                    ? '独立聊天，不关联项目。'
+                    : session.sources.length
+                      ? '发送后带入所选历史，原会话保持独立。'
+                      : '新会话会共享工作目录，保留独立上下文。'}
               </span>
             </div>
           )}
         </div>
       </div>
-      <div className="relative mx-auto w-full max-w-3xl px-6 pb-5 pt-1">
+      <div className="relative mx-auto w-full max-w-3xl px-5 pb-3 pt-1 xl:px-8">
         {scrolled && (
           <Button
             variant="outline"
@@ -241,7 +266,7 @@ export function Conversation({
             </Suspense>
           )}
           <Composer
-            {...{ session, chat, local, ready, draft, change, input, perform }}
+            {...{ session, chat, local, ready, draft, change, input, perform, snapshot, choose }}
             disabled={!online || pending}
             sent={latest}
           />

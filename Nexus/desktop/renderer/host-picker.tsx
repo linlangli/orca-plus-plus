@@ -174,7 +174,7 @@ export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switc
   return (
     <Popover open={open} onOpenChange={toggle}>
       <PopoverAnchor asChild>
-        <div className="flex h-9 items-center gap-1 rounded-lg hover:bg-sidebar-accent">
+        <div className="flex h-10 items-center gap-1 rounded-xl bg-foreground/5 hover:bg-sidebar-accent">
           <PopoverTrigger asChild>
             <Button
               variant="ghost"
@@ -182,8 +182,8 @@ export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switc
               className="min-w-0 flex-1 justify-start gap-2 rounded-lg px-2 hover:bg-transparent"
             >
               <Monitor />
-              <span className="truncate" title={hostName}>
-                {hostName}
+              <span className="min-w-0 truncate" title={hostName}>
+                {hostName.replace(/\.local$/i, '')}
               </span>
               <span className="ml-auto flex shrink-0 items-center gap-1.5 text-2xs font-normal text-muted-foreground">
                 <span

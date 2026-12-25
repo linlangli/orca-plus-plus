@@ -22,6 +22,7 @@
             "context-low",
             "context-organized",
             "workspace-menu",
+            "account-dialog",
             "execution-trace",
             "execution-log",
             "window-controls",
@@ -1155,6 +1156,13 @@
       "number": 137,
       "kind": "html",
       "src": "pages/workspace/browser-resumed.html"
+    },
+    {
+      "id": "account-dialog",
+      "name": "工作台 · 账户管理弹窗",
+      "number": 138,
+      "kind": "html",
+      "src": "pages/workspace/account-dialog.html"
     }
   ],
   "flows": "flows.json",

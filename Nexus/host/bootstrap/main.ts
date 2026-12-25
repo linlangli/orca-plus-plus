@@ -19,6 +19,7 @@ import { Journal } from '../storage/journal'
 import { Runs, folder } from '../domains/runs'
 import { DeliveryService } from '../domains/delivery'
 import { inspectFiles } from '../domains/files'
+import { Routing } from '../domains/routing'
 import { Account } from '../domains/account'
 import { planWorktree, createWorktree } from '../domains/worktree'
 import type { startRemote } from '../../remote'
@@ -45,8 +46,10 @@ async function serve() {
     throw new Error('无效数据库路径')
   }
   const journal = new Journal(dbFile)
-  const runs = new Runs(journal, home)
+  const routing = new Routing(home)
+  const runs = new Runs(journal, routing)
   const account = new Account(home)
+  const secondary = new Account(routing.directory('secondary'))
   const creating = new Set<Promise<string>>()
   const busy = () => runs.busy || delivery.busy || creating.size > 0 || account.pending
   const token = randomBytes(32).toString('hex')
@@ -68,7 +71,7 @@ async function serve() {
       networking()
         .devices()
         .some((d) => d.deviceId === device && d.status === 'paired'))
-  const delivery = new DeliveryService(journal, runs, home, allowed)
+  const delivery = new DeliveryService(journal, runs, routing, allowed)
   let lastCall = Date.now()
 
   async function shutdown() {
@@ -81,6 +84,7 @@ async function serve() {
       runs.cancelAll(),
       delivery.drain(),
       account.close(),
+      secondary.close(),
       Promise.allSettled(creating),
       transport.stop(),
       remote?.close()
@@ -120,9 +124,19 @@ async function serve() {
     switch (c.method) {
       case 'attention':
         return journal.attention()
+      case 'routing':
+        if (c.input.choice && (delivery.busy || account.pending)) {
+          throw new Error('请稍后重试')
+        }
+        return routing.options(journal, c.input.sessionId, c.input.choice)
       case 'account':
         if (c.action === 'login' && (runs.busy || delivery.busy)) {
           throw new Error('请等待本机任务结束后再登录')
+        }
+        if (c.action === 'secondary') {
+          return existsSync(join(routing.directory('secondary'), 'auth.json'))
+            ? secondary.run(c.action)
+            : { status: 'signedOut', label: '未登录' }
         }
         return account.run(c.action)
       case 'planWorktree':
@@ -156,6 +170,9 @@ async function serve() {
         return journal.snapshot(c.after, c.known)
       case 'new':
         return journal.create(c.workspaceId, c.operationId)
+      case 'deleteChat':
+        journal.deleteChat(c.sessionId, c.runId)
+        return null
       case 'chat': {
         const dir = join(chats, c.operationId)
         privateDirectory(dir)

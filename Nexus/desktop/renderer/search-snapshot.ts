@@ -1,3 +1,4 @@
+import { codexBotId } from '../../protocol/bots'
 import { normalizeRuntimePathSeparators } from '../../../src/shared/file-access/cross-platform-path'
 import { parseQuickOpenQueryTarget } from '../../../src/shared/quick-open/quick-open-query-target'
 import type { Session, Snapshot } from '../../protocol'
@@ -84,7 +85,8 @@ export function searchSnapshot(
         key: session.id,
         sessionId: session.id,
         label: session.title,
-        detail: workspace.kind === 'chat' ? 'Chats' : workspace.name
+        detail:
+          session.id === codexBotId ? 'Bots' : workspace.kind === 'chat' ? 'Chats' : workspace.name
       })
     }
   }

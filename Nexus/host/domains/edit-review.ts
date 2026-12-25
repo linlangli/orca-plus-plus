@@ -57,6 +57,15 @@ export class EditReviewService {
     return { review, changes: plans.flatMap((p) => (p.change ? [p.change] : [])), run }
   }
 
+  async applyAutomatic(runId: string, edit: TextChange, signal: AbortSignal, onWrite: () => void) {
+    const target = { runId }
+    const review = await this.preview(target, edit)
+    const result = await this.confirm(target, review.stamp, edit, () => {
+      signal.throwIfAborted()
+      onWrite()
+    })
+    return !result.failed && result.completed.includes(edit.path)
+  }
   async preview(target: ReviewTarget, edit?: TextChange, device?: string) {
     return (await this.plan(target, edit, device)).review
   }

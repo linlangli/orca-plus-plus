@@ -1,18 +1,26 @@
+import { AccountRow } from './account-row'
+import type { useAccountData } from './account-data'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { ArrowUpRight, Check, CircleUserRound, LoaderCircle, ShieldCheck, X } from 'lucide-react'
+import { ArrowUpRight, CircleUserRound, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { AccountAction, AccountState } from '../../protocol/account'
+import type { AccountAction } from '../../protocol/account'
 
 type Props = {
   onClose: () => void
-  onChange: (state: AccountState) => void
+  data: ReturnType<typeof useAccountData>
   fromComposer: boolean
 }
 
-export function AccountDialog({ onClose, onChange, fromComposer }: Props) {
+export function AccountDialog({ onClose, data, fromComposer }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const sequence = useRef(0)
-  const [state, setState] = useState<AccountState>()
+  const {
+    accounts: { usage: state, secondary },
+    refresh,
+    pending,
+    failed,
+    update
+  } = data
   const [action, setAction] = useState<AccountAction>()
   const [error, setError] = useState('')
   const waiting = state?.status === 'pending'
@@ -32,8 +40,7 @@ export function AccountDialog({ onClose, onChange, fromComposer }: Props) {
           !waiting ||
           result.userCode !== state.userCode
         ) {
-          setState(result)
-          onChange(result)
+          update(result)
           setError('')
         }
       }
@@ -52,14 +59,13 @@ export function AccountDialog({ onClose, onChange, fromComposer }: Props) {
     }
   }
 
-  const check = useEffectEvent((silent = false) => request('status', silent))
+  const check = useEffectEvent(() => request('status', true))
   const invalidate = useEffectEvent(() => {
     sequence.current++
   })
   useEffect(() => {
     const element = dialog.current
     element?.showModal()
-    void check()
     return () => {
       invalidate()
       element?.close()
@@ -72,7 +78,7 @@ export function AccountDialog({ onClose, onChange, fromComposer }: Props) {
     let active = true
     let timer: number
     async function refresh() {
-      await check(true)
+      await check()
       if (active) {
         timer = window.setTimeout(() => void refresh(), 1500)
       }
@@ -108,7 +114,7 @@ export function AccountDialog({ onClose, onChange, fromComposer }: Props) {
     <dialog
       ref={dialog}
       aria-labelledby="account-title"
-      className="fixed inset-0 m-auto w-full max-w-sm rounded-2xl bg-popover p-5 text-xs leading-5 text-popover-foreground shadow-floating backdrop:bg-foreground/25"
+      className="fixed inset-0 m-auto w-full max-w-sm rounded-2xl bg-popover p-5 text-xs leading-5 text-popover-foreground shadow-floating backdrop:bg-black/50 backdrop:backdrop-blur-[3px]"
       onCancel={(e) => {
         e.preventDefault()
         close()
@@ -122,37 +128,43 @@ export function AccountDialog({ onClose, onChange, fromComposer }: Props) {
         <Button
           variant="ghost-muted"
           size="icon-sm"
+          aria-label="刷新账户"
+          title="刷新账户"
+          disabled={pending || !!action}
+          onClick={() => {
+            setError('')
+            if (waiting) {
+              void request('status')
+            } else {
+              refresh()
+            }
+          }}
+        >
+          <RefreshCw
+            className={
+              pending || action === 'status' ? 'animate-spin motion-reduce:animate-none' : ''
+            }
+          />
+        </Button>
+        <Button
+          variant="ghost-muted"
+          size="icon-sm"
           aria-label={waiting ? '取消授权并关闭' : '关闭'}
           onClick={close}
         >
           <X />
         </Button>
       </header>
-      <div className="my-4 flex items-center gap-3">
-        <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted">
-          <ShieldCheck className="size-5 text-muted-foreground" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-settings-detail font-medium" title={state?.label}>
-            {state?.label ?? 'Codex'}
-          </p>
-          <p className="truncate text-muted-foreground">
-            本机 · {state?.status === 'signedIn' ? state.detail : 'Codex'}
-          </p>
-        </div>
-        <span role="status" className="flex items-center gap-1 text-muted-foreground">
-          {action && <LoaderCircle className="size-3 animate-spin motion-reduce:animate-none" />}
-          {!action && connected && <Check className="size-3.5 text-status-success" />}
-          {action === 'login'
-            ? '获取登录码'
-            : action === 'cancel'
-              ? '正在取消'
-              : action
-                ? '正在检查'
-                : connected
-                  ? '已连接'
-                  : null}
-        </span>
+      <div className="my-3 divide-y divide-border">
+        <AccountRow
+          stale={data.stale.includes('usage')}
+          source="个人"
+          state={state}
+          action={action}
+        />
+        {secondary && secondary.status !== 'signedOut' && (
+          <AccountRow stale={data.stale.includes('secondary')} source="托管" state={secondary} />
+        )}
       </div>
       {waiting ? (
         <>
@@ -173,7 +185,7 @@ export function AccountDialog({ onClose, onChange, fromComposer }: Props) {
             ? '草稿已保留，返回会话后再发送。'
             : state?.status === 'external' || state?.status === 'unavailable'
               ? state.detail
-              : '此主机的 Chats 和项目会话共用一个 Nexus 专用 Codex 身份。'}
+              : '新会话可在输入框选择账户。已有对话绑定原账户。'}
         </p>
       )}
       {error && (
@@ -181,45 +193,35 @@ export function AccountDialog({ onClose, onChange, fromComposer }: Props) {
           {error}
         </p>
       )}
-      <footer className="mt-5 flex justify-end gap-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={!!action}
-          onClick={() => void request('status')}
-        >
-          刷新
-        </Button>
-        {waiting ? (
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={!!action}
-              onClick={() => void request('cancel')}
-            >
-              取消授权
-            </Button>
-            <Button size="sm" disabled={!!action} onClick={() => void open()}>
-              打开官方授权页
-              <ArrowUpRight />
-            </Button>
-          </>
-        ) : (
-          <>
-            {connected && (
-              <Button size="sm" disabled={!!action} onClick={close}>
-                {fromComposer ? '返回会话' : '完成'}
+      {failed && (
+        <p role="status" className="mt-2 text-status-warning-foreground">
+          部分账户未能更新，请稍后刷新。
+        </p>
+      )}
+      {(waiting || state?.status === 'signedOut') && (
+        <footer className="mt-5 flex justify-end gap-2">
+          {waiting ? (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!!action}
+                onClick={() => void request('cancel')}
+              >
+                取消授权
               </Button>
-            )}
-            {state?.status === 'signedOut' && (
-              <Button size="sm" disabled={!!action} onClick={() => void request('login')}>
-                使用 ChatGPT 登录
+              <Button size="sm" disabled={!!action} onClick={() => void open()}>
+                打开官方授权页
+                <ArrowUpRight />
               </Button>
-            )}
-          </>
-        )}
-      </footer>
+            </>
+          ) : (
+            <Button size="sm" disabled={!!action} onClick={() => void request('login')}>
+              使用 ChatGPT 登录
+            </Button>
+          )}
+        </footer>
+      )}
     </dialog>
   )
 }
