@@ -1,6 +1,11 @@
 import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { nexusPort, type AccessState, type NetworkControl } from '../../protocol/tailnet'
+import {
+  networkVersion,
+  nexusPort,
+  type AccessState,
+  type NetworkControl
+} from '../../protocol/tailnet'
 import { tailnet } from '../../remote/tailscale'
 import { startRemote } from '../../remote/listener'
 import { DeviceAccess } from '../../remote/device-access'
@@ -69,6 +74,7 @@ export function remoteAccess(
   function state(): AccessState {
     const devices = current?.devices() ?? registry()?.describe() ?? []
     return {
+      networkVersion,
       managed: !!bind,
       enabled,
       address,

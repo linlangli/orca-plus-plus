@@ -250,12 +250,54 @@ function createRemoteControl(api) {
       <p class="ts-guide">手机连接同一 Tailscale 网络后，用相机扫码。<br>在电脑上核对并允许配对。</p>
       ${expiry}`
   }
+  function accessPanel() {
+    const config = store()
+    const enabled = !config.pausedAccess
+    const toggle = (op, name, checked) =>
+      `<button class="rx-toggle" data-rx="${op}" role="switch" aria-checked="${checked}" aria-label="${name}"><i></i></button>`
+    const row = (icon, title, note, control) =>
+      `<div class="fl rx-access-row">${ic(icon, 16, 'mut')}${stack(title, note)}${fill}${control}</div>`
+    const here = target === local
+    const active = config.mobileTarget === target
+    const host = here ? '本机' : esc(hostName(target))
+    const computer = here
+      ? row(
+          'Monitor',
+          '允许远程访问',
+          enabled ? 'Tailscale · 100.85.21.4' : '通过 Tailscale 接受其他电脑的配对请求。',
+          toggle('toggle-access', '允许远程访问', enabled)
+        )
+      : `<p>要管理「${host}」的电脑访问权限和已授权设备，请在该电脑上打开「远程访问」。</p>`
+    const mobile = row(
+      'Smartphone',
+      '手机控制',
+      active ? '等待手机连接 · 30 分钟内有效' : `通过 SSH 临时控制${host}，有效期 30 分钟。`,
+      toggle('toggle-phone', '手机控制', active)
+    )
+    const details = active
+      ? '<p>手机通过 SSH 连接此电脑，设置本地端口转发后打开一次性链接。</p>'
+      : ''
+    const paired = config.phones
+      ? row('Smartphone', phoneName, '已授权', action('revoke', '撤销授权', 'ba-soft'))
+      : '<p>暂无授权设备</p>'
+    return (
+      computer +
+      mobile +
+      details +
+      (here
+        ? `<div class="fl rx-access-row">${ic('ShieldCheck', 16, 'mut')}<b>已授权设备</b></div>${paired}`
+        : '')
+    )
+  }
   function modal() {
     if (!layer) return ''
     let title = '',
       content = '',
       footer = ''
-    if (layer === 'info') {
+    if (layer === 'access') {
+      title = '远程访问'
+      content = accessPanel()
+    } else if (layer === 'info') {
       title = '设备详情'
       const link =
         target === local
@@ -281,10 +323,6 @@ function createRemoteControl(api) {
       content =
         '<p>开启后，已授权的设备可通过 Tailscale 私网访问本机。仅在私网内提供 HTTPS 服务。</p>'
       footer = action('close', '取消', 'quiet') + action('enable', '允许并继续', 'contrast')
-    } else if (layer === 'disable') {
-      title = '暂停远程访问？'
-      content = '<p>已连接的设备将断开，保留已有配对和执行中的任务。</p>'
-      footer = action('close', '取消', 'quiet') + action('pause', '暂停访问', 'ba-danger')
     } else if (layer === 'revoke') {
       title = '解除与手机的配对？'
       content = `<p>${phoneName} 将无法再控制 MacBook Pro。正在执行的任务会继续运行。</p>`
@@ -557,13 +595,18 @@ function createRemoteControl(api) {
       }
       return
     }
-    if (op === 'authorized') return api.go('devices')
-    if (op === 'access') layer = store().pausedAccess ? 'paused' : 'disable'
-    if (op === 'pause' || op === 'enable') {
-      store().pausedAccess = op === 'pause'
+    if (op === 'access') {
+      target = i
+      layer = 'access'
+    }
+    if (op === 'toggle-phone')
+      store().mobileTarget = store().mobileTarget === target ? null : target
+    if (op === 'toggle-access') store().pausedAccess = !store().pausedAccess
+    if (op === 'enable') {
+      store().pausedAccess = false
       layer = ''
-      if (op === 'enable' && !store().phones) showCode()
-      toast(store().pausedAccess ? '远程访问已暂停' : '已允许远程访问')
+      if (!store().phones) showCode()
+      toast('已允许远程访问')
     }
     if (op === 'help') layer = 'help'
     if (op === 'scan' && layer === 'code' && Date.now() < expires) layer = 'request'

@@ -1,7 +1,7 @@
 import { ComputerPicker, ConnectionInfo } from './computer-picker'
-import { TrustedDevices, pairingCode } from './trusted-devices'
+import { ComputerAccess, TrustedDevices, pairingCode } from './trusted-devices'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Monitor, Pencil, ShieldCheck, Smartphone, Trash2, X } from 'lucide-react'
+import { Monitor, Network, Pencil, ShieldCheck, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MobileAccess } from './mobile-access'
 import { Input } from '@/components/ui/input'
@@ -11,12 +11,11 @@ import { explain } from './session-state'
 import type { useDeviceMenu } from './device-menu'
 
 const titles = {
-  access: '已授权设备',
+  access: '远程访问',
   pair: '添加远程设备',
   rename: '编辑设备名称',
   delete: '移除远程设备',
   info: '设备详情',
-  mobile: '手机连接信息',
   reconnect: '重新连接',
   disconnect: '断开连接'
 }
@@ -48,7 +47,7 @@ export function PeerDialog({
   const [legacy, setLegacy] = useState(false)
   const picker = kind === 'pair' && !legacy && !pair
   const named = kind === 'rename' || kind === 'pair'
-  const actionable = kind !== 'access' && kind !== 'info' && kind !== 'mobile'
+  const actionable = kind !== 'access' && kind !== 'info'
   const active = current === alias
   const title = pair ? '核对配对信息' : titles[kind]
   const Icon = pair
@@ -57,8 +56,8 @@ export function PeerDialog({
       ? Trash2
       : kind === 'rename'
         ? Pencil
-        : kind === 'mobile'
-          ? Smartphone
+        : kind === 'access'
+          ? Network
           : Monitor
   useEffect(() => {
     const dialog = ref.current
@@ -184,7 +183,17 @@ export function PeerDialog({
           </Button>
         </header>
         {kind === 'access' ? (
-          <TrustedDevices access={menu.access} />
+          <>
+            {alias ? (
+              <p className="break-words text-muted-foreground">
+                要管理「{alias}」的电脑访问权限和已授权设备，请在该电脑上打开「远程访问」。
+              </p>
+            ) : (
+              <ComputerAccess access={menu.access} />
+            )}
+            <MobileAccess alias={alias} menu={menu} />
+            {!alias && <TrustedDevices access={menu.access} />}
+          </>
         ) : picker ? (
           <ComputerPicker
             busy={busy}
@@ -192,11 +201,6 @@ export function PeerDialog({
               setError('')
               setLegacy(true)
             }}
-          />
-        ) : kind === 'mobile' ? (
-          <MobileAccess
-            entry={menu.mobile?.name === alias ? menu.mobile : null}
-            error={menu.error}
           />
         ) : pair ? (
           <div className="space-y-3">

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Monitor, ShieldCheck } from 'lucide-react'
+import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import type { AccessState, NetworkControl } from '../../protocol/tailnet'
 import { explain } from './session-state'
@@ -11,6 +13,7 @@ export function useAccess() {
   const [state, setState] = useState<AccessState>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [pollError, setPollError] = useState('')
   const active = state?.enabled || state?.managed
   useEffect(() => {
     if (busy) {
@@ -23,10 +26,11 @@ export function useAccess() {
         const next = await window.nexus.network({ kind: 'status' })
         if (live) {
           setState(next)
+          setPollError('')
         }
       } catch (reason) {
         if (live) {
-          setError(explain(reason))
+          setPollError(explain(reason))
         }
       } finally {
         if (live) {
@@ -55,60 +59,102 @@ export function useAccess() {
     }
   }
   const pending = state?.devices.filter((row) => row.status === 'pending') ?? []
-  return { state, busy, error, pending, run }
+  return { state, busy, error: error || pollError, pending, run }
 }
 
-export function TrustedDevices({ access }: { access: ReturnType<typeof useAccess> }) {
-  const { state, busy, run, error } = access
-  const [confirm, setConfirm] = useState('')
-  const devices = state?.devices ?? []
+type AccessProps = { access: ReturnType<typeof useAccess> }
+
+function connectionLabel(state?: AccessState) {
+  if (!state) {
+    return '正在读取访问状态…'
+  }
+  if (state.managed) {
+    return `由命令行管理 · ${state.address ?? '本机'}`
+  }
+  if (state.outdated) {
+    return '需更新后台服务，有任务运行时不会重启。'
+  }
+  if (!state.enabled) {
+    return '通过 Tailscale 接受其他电脑的配对请求。'
+  }
+  return state.address ? `Tailscale · ${state.address}` : '等待 Tailscale 连接，恢复后自动开启。'
+}
+
+export function ComputerAccess({ access }: AccessProps) {
+  const { state, busy, error, run } = access
   return (
-    <>
-      <section className="flex items-center justify-between gap-3">
-        <div>
-          <h3 className="font-medium">
-            {state?.managed
-              ? '命令行管理'
-              : state?.enabled
-                ? state.address
-                  ? '已允许远程访问'
-                  : '正在等待网络'
-                : '远程访问已关闭'}
-          </h3>
-          <p className="select-text text-muted-foreground">
-            {state?.outdated
-              ? '需重启旧版后台服务，有任务运行时不会重启。'
-              : state?.address || '关闭访问会保留已配对的设备。'}
-          </p>
+    <section className="space-y-2">
+      <div className="flex items-center gap-3">
+        <Monitor className="size-4 shrink-0 text-muted-foreground" />
+        <div className="min-w-0 flex-1">
+          <h3 className="text-sm font-medium">允许远程访问</h3>
+          <p className="select-text text-muted-foreground">{connectionLabel(state)}</p>
         </div>
-        {!state?.managed && (
+        {state?.outdated && (
           <Button
             type="button"
-            size="sm"
             variant="secondary"
             className="bg-foreground/10"
+            size="sm"
             disabled={busy}
-            onClick={() =>
-              void run(
-                state?.outdated ? { kind: 'upgrade' } : { kind: 'toggle', enabled: !state?.enabled }
-              )
-            }
+            onClick={() => void run({ kind: 'upgrade' })}
           >
-            {state?.outdated ? '更新后台并开启' : state?.enabled ? '暂停访问' : '允许远程访问'}
+            {state.enabled ? '更新后台' : '更新后台并开启'}
           </Button>
         )}
-      </section>
+        {!state?.managed && (!state?.outdated || state.enabled) && (
+          <Switch
+            aria-label="允许远程访问"
+            checked={!!state?.enabled}
+            disabled={busy || !state}
+            onCheckedChange={(enabled) => void run({ kind: 'toggle', enabled })}
+          />
+        )}
+      </div>
       {(error || state?.error) && (
-        <p role="alert" className="text-destructive">
-          {error || state?.error}
-        </p>
+        <div className="flex items-center gap-2">
+          <p role="alert" className="flex-1 text-destructive">
+            {error || state?.error}
+          </p>
+          {state?.enabled && state.error && (
+            <Button
+              type="button"
+              variant="secondary"
+              className="bg-foreground/10"
+              size="sm"
+              disabled={busy}
+              onClick={() => void run({ kind: 'toggle', enabled: true })}
+            >
+              重试
+            </Button>
+          )}
+        </div>
       )}
+    </section>
+  )
+}
+
+export function TrustedDevices({ access }: AccessProps) {
+  const { state, busy, run } = access
+  const [confirm, setConfirm] = useState('')
+  const devices = state?.devices ?? []
+  if (!state) {
+    return null
+  }
+  return (
+    <section className="space-y-2">
+      <h3 className="flex items-center gap-3 text-sm font-medium">
+        <ShieldCheck className="size-4 text-muted-foreground" />
+        {access.pending.length ? '配对请求与已授权设备' : '已授权设备'}
+      </h3>
       {!!access.pending.length && (
         <p>请核对两端校验码。授权后，该电脑可访问项目、发送消息并处理审批。</p>
       )}
       {!devices.length && (
         <p className="rounded-xl bg-foreground/5 p-4 text-center text-muted-foreground">
-          暂无授权设备。请在另一台电脑选择「添加远程设备」。
+          {state.enabled || state.managed
+            ? '请在另一台电脑选择「添加远程设备」发起配对。'
+            : '暂无授权设备'}
         </p>
       )}
       {[...devices]
@@ -186,6 +232,6 @@ export function TrustedDevices({ access }: { access: ReturnType<typeof useAccess
             </div>
           )
         })}
-    </>
+    </section>
   )
 }

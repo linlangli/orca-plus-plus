@@ -1,11 +1,36 @@
 import { setTimeout as delay } from 'node:timers/promises'
-import { networkControl } from '../../protocol/tailnet'
+import {
+  accessState,
+  networkControl,
+  networkVersion,
+  type AccessState
+} from '../../protocol/tailnet'
 import { attentionSchema } from '../../protocol/attention'
 import { local, localEndpoint } from '../../client/local'
 import { connectHost } from './connect-host'
 import { PeerManager } from './peer-manager'
 import { connectPeer } from '../../client/peers'
 import type { Command } from '../../protocol'
+
+async function networkStatus(response: Promise<unknown>): Promise<AccessState> {
+  try {
+    const state = accessState.parse(await response)
+    if (
+      process.platform === 'darwin' &&
+      (state.networkVersion ?? 1) < networkVersion &&
+      !state.managed &&
+      !state.address
+    ) {
+      return { ...state, outdated: true, error: undefined }
+    }
+    return state
+  } catch (reason) {
+    if (reason instanceof Error && reason.message.includes('协议版本')) {
+      return { outdated: true, managed: false, enabled: false, devices: [] }
+    }
+    throw reason
+  }
+}
 
 export function hostConnections() {
   type Connection = Awaited<ReturnType<typeof connectHost>> & { close?: () => void }
@@ -65,35 +90,30 @@ export function hostConnections() {
   }
   async function network(input: unknown) {
     const action = networkControl.parse(input)
-    if (action.kind === 'upgrade') {
-      const target = localEndpoint()
-      const outdated = await local({ method: 'network', action: { kind: 'status' } }, target).then(
-        () => false,
-        (e: Error) => e.message.includes('协议版本')
-      )
-      if (!outdated) {
-        throw new Error('后台服务已更新，请刷新')
-      }
-      const unmanaged = await local({ method: 'devices' }, target).then(
-        () => false,
-        (e: Error) => e.message === '未启用远程连接'
-      )
-      if (!unmanaged) {
-        throw new Error('请先关闭命令行启动的监听服务')
-      }
-      await local({ method: 'shutdown' }, target)
-      invalidate('')
-      await delay(300)
-      return request('', { method: 'network', action: { kind: 'toggle', enabled: true } })
+    if (action.kind === 'status') {
+      return networkStatus(request('', { method: 'network', action }))
     }
-    try {
-      return await request('', { method: 'network', action })
-    } catch (reason) {
-      if (reason instanceof Error && reason.message.includes('协议版本')) {
-        return { outdated: true, managed: false, enabled: false, devices: [] }
-      }
-      throw reason
+    if (action.kind !== 'upgrade') {
+      return request('', { method: 'network', action })
     }
+    const target = localEndpoint()
+    const state = await networkStatus(
+      local({ method: 'network', action: { kind: 'status' } }, target)
+    )
+    if (!state.outdated) {
+      throw new Error('后台服务已更新，请刷新')
+    }
+    const unmanaged = await local({ method: 'devices' }, target).then(
+      () => false,
+      (e: Error) => e.message === '未启用远程连接'
+    )
+    if (!unmanaged) {
+      throw new Error('请先关闭命令行启动的监听服务')
+    }
+    await local({ method: 'shutdown' }, target)
+    invalidate('')
+    await delay(300)
+    return request('', { method: 'network', action: { kind: 'toggle', enabled: true } })
   }
   async function attention(name: unknown) {
     const target = name === '' ? localEndpoint() : await connection(name)

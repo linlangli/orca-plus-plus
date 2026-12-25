@@ -225,7 +225,7 @@ function createRemotePhone(api) {
       next = ''
     } else if (!layer) {
       title = '设备已断开'
-      copy = '在执行电脑的设备菜单选择「连接手机」。'
+      copy = '在执行电脑的「远程访问」中开启手机控制。'
       next = action('pair', '重新配对', 'contrast')
     }
     return `<div class="rx-enroll"><div class="fl">${ic('Smartphone', 24)}${ic(success ? 'CircleCheck' : 'ArrowRightLeft', 18, success ? 'green' : 'mut')}${ic('Laptop', 26)}</div>

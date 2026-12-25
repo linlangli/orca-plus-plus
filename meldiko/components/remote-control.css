@@ -212,6 +212,34 @@
 #mock .rx-dialog {
   width: 410px;
 }
+#mock .rx-access-row {
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 8px;
+}
+#mock .rx-toggle {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  width: 36px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--mut) 30%, transparent);
+  flex: none;
+}
+#mock .rx-toggle i {
+  width: 14px;
+  height: 14px;
+  background: var(--bg);
+  border-radius: 50%;
+}
+#mock .rx-toggle[aria-checked='true'] {
+  background: var(--fg);
+}
+#mock .rx-toggle[aria-checked='true'] i {
+  transform: translateX(16px);
+}
 #mock .rx-dialog p {
   color: var(--sub);
   line-height: 1.7;

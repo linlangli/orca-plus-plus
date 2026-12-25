@@ -32,7 +32,8 @@ export function ComputerPicker({ busy, legacy }: { busy: boolean; legacy: () => 
   return (
     <>
       <p className="text-muted-foreground">
-        两台电脑登录同一 Tailscale 网络，在对方 Nexus 中右键本机，开启「允许远程访问」。
+        两台电脑登录同一 Tailscale 网络。在对方 Nexus
+        中右键本机，选择「远程访问」并开启「允许远程访问」。
       </p>
       {!manual && (
         <section className="space-y-2">

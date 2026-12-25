@@ -187,7 +187,7 @@ export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switc
   const menu = useDeviceMenu(show)
   const groups = entries
     .filter((entry) => entry.alias && entry.alias !== alias)
-    .map((entry) => ({ label: entry.alias, actions: menu.actions(entry) }))
+    .map((entry) => ({ label: entry.alias, actions: menu.actions(entry, true) }))
   const hostName = menu.displayName(entries[0])
   const online = !!snapshot && !failure
   function toggle(next: boolean) {

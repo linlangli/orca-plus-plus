@@ -1,15 +1,6 @@
 import { useAccess } from './trusted-devices'
 import { useEffect, useState } from 'react'
-import {
-  Link2,
-  Network,
-  ShieldCheck,
-  Monitor,
-  Pencil,
-  RotateCw,
-  Smartphone,
-  Trash2
-} from 'lucide-react'
+import { Link2, Network, Monitor, Pencil, RotateCw, Trash2 } from 'lucide-react'
 import type { HostEntry } from './attention-feed'
 import type { PeerView } from './peer-dialog'
 import { explain } from './session-state'
@@ -63,60 +54,33 @@ export function useDeviceMenu(show: (view: PeerView) => void) {
     await window.nexus.mobile(alias, 'stop')
     setMobile(null)
   }
-  async function toggle(entry: HostEntry) {
+  async function toggleMobile(alias: string) {
+    if (busy || (mobile && mobile.name !== alias)) {
+      return
+    }
     setBusy(true)
     setError('')
     try {
       if (mobile) {
-        await stopMobile(entry.alias)
+        await stopMobile(alias)
         return
       }
-      const result = await window.nexus.mobile(entry.alias, 'start')
-      setMobile(result)
-      if (result) {
-        show({ kind: 'mobile', entry })
-      }
+      setMobile(await window.nexus.mobile(alias, 'start'))
     } catch (reason) {
       setError(explain(reason))
-      show({ kind: 'mobile', entry })
     } finally {
       setBusy(false)
     }
   }
-  function actions(entry: HostEntry): Action[] {
+  function actions(entry: HostEntry, grouped = false): Action[] {
     const run = (kind: PeerView['kind']) => () => show({ kind, entry })
     const items: Action[] = [
       { label: '编辑名称', icon: <Pencil />, run: run('rename') },
       { label: '设备详情', icon: <Monitor />, run: run('info') }
     ]
-    if (!entry.alias) {
-      const enabled = access.state?.enabled
-      if (!access.state?.managed) {
-        items.push({
-          label: enabled ? '暂停远程访问' : '允许远程访问',
-          icon: <Network />,
-          disabled: access.busy,
-          run: () => {
-            void access.run({ kind: 'toggle', enabled: !enabled }).then((result) => {
-              if (!result || result.error || result.enabled || result.outdated) {
-                show({ kind: 'access', entry })
-              }
-            })
-          }
-        })
-      }
-      items.push({ label: '已授权设备', icon: <ShieldCheck />, run: run('access') })
+    if (!grouped) {
+      items.push({ label: '远程访问', icon: <Network />, run: run('access') })
     }
-    if (mobile?.name === entry.alias) {
-      items.push({ label: '手机连接信息', icon: <Smartphone />, run: run('mobile') })
-    }
-    const elsewhere = !!mobile && mobile.name !== entry.alias
-    items.push({
-      label: elsewhere ? '其他设备正在使用手机控制' : mobile ? '关闭手机控制' : '开启手机控制',
-      icon: <Smartphone />,
-      disabled: busy || elsewhere,
-      run: () => void toggle(entry)
-    })
     if (entry.alias) {
       items.push(
         entry.tasks
@@ -127,5 +91,15 @@ export function useDeviceMenu(show: (view: PeerView) => void) {
     }
     return items
   }
-  return { access, actions, displayName, renameLocal, mobile, stopMobile, error }
+  return {
+    access,
+    actions,
+    displayName,
+    renameLocal,
+    mobile,
+    stopMobile,
+    toggleMobile,
+    mobileBusy: busy,
+    mobileError: error
+  }
 }

@@ -62,7 +62,7 @@ function createRemoteDevices(api, controls) {
       ${option('edit-name', 'Pencil', '编辑名称')}
       ${option('info:' + id, 'Monitor', '设备详情')}
       ${remote ? option((lost ? 'retry:' : 'disconnect:') + id, lost ? 'RotateCw' : 'Link2', lost ? '重新连接' : '断开连接') : ''}
-      ${remote ? '' : option('pair', 'Smartphone', '连接手机') + option('authorized', 'ShieldCheck', '已授权设备') + option('access', store().pausedAccess ? 'Link2' : 'Check', '允许远程访问')}
+      ${option('access:' + id, 'MonitorSmartphone', '远程访问')}
       ${remote ? line + option('delete-host', 'Trash2', '移除远程设备', 'hd-red') : ''}
     </div>`
     )
@@ -102,7 +102,7 @@ function createRemoteDevices(api, controls) {
       return `<div class="ba-shade hd-shade"><section class="ba-sheet rx-dialog hd-sheet" role="dialog" aria-label="添加远程设备">
       <header class="fl">${ic('Monitor', 17)}<b>添加远程设备</b>${fill}${action('hd-close', ic('X', 16), 'ib', '关闭')}</header>
       <div class="ba-form"><div class="fl ts-ready">${ic('CircleCheck', 16, 'green')}Tailscale 已连接${fill}${action('discover', ic('RefreshCcw', 15), 'ib', '刷新')}</div>
-      <p>在目标电脑右键本机，开启「允许远程访问」。</p>
+      <p>在目标电脑右键本机，进入「远程访问」并开启「允许远程访问」。</p>
       ${devices().names.includes('Build Server') ? '<p>暂无可添加的电脑</p>' : `<div class="fl hd-identity">${ic('Monitor', 18)}${stack('Build Server', 'Linux · 100.85.21.4')}${fill}${action('connect', '连接', 'contrast')}</div>`}
       </div><footer class="fl">${action('address', '手动输入地址', 'ba-link')}${fill}${action('legacy', '使用邀请', 'ba-link')}</footer></section></div>`
     }

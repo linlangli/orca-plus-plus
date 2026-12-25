@@ -16,8 +16,8 @@ const node = z.object({
   Active: z.boolean().optional(),
   PeerRelay: z.string().nullish()
 })
+const backend = z.object({ BackendState: z.string() })
 const status = z.object({
-  BackendState: z.string(),
   Self: node.nullish(),
   Peer: z.record(z.string(), node).nullish()
 })
@@ -58,15 +58,39 @@ export async function tailnet() {
   const result = await runProcess({
     program: executable(),
     args: ['status', '--json'],
+    // The macOS app binary defaults to GUI mode when launched outside a shell.
+    env: process.platform === 'darwin' ? { ...process.env, TAILSCALE_BE_CLI: '1' } : undefined,
     timeoutMs: 5000,
     maxOutputBytes: 8 * 1024 * 1024
-  }).catch(() => null)
-  if (!result || result.code !== 0 || result.outputTruncated) {
-    throw new Error('无法读取 Tailscale，请安装并打开 Tailscale，确认已登录。')
+  }).catch((reason: unknown) => {
+    if (reason instanceof Error && 'code' in reason && reason.code === 'ENOENT') {
+      throw new Error('未找到 Tailscale，请安装 Tailscale 或启用其命令行工具。')
+    }
+    throw new Error('无法启动 Tailscale 命令行工具，请检查执行权限。')
+  })
+  if (result.timedOut) {
+    throw new Error('读取 Tailscale 状态超时，请稍后重试。')
   }
-  const state = status.parse(JSON.parse(result.stdout))
-  if (state.BackendState !== 'Running' || !state.Self) {
+  if (result.outputTruncated) {
+    throw new Error('Tailscale 返回的设备列表过大，无法完整读取。')
+  }
+  const raw = parseStatus(result.stdout)
+  const mode = backend.safeParse(raw).data?.BackendState
+  if (mode === 'NeedsLogin') {
+    throw new Error('请先登录 Tailscale，再重试。')
+  }
+  if (mode === 'NeedsMachineAuth') {
+    throw new Error('这台电脑尚未获准加入 Tailscale 网络，请联系管理员批准。')
+  }
+  if (mode && mode !== 'Running') {
     throw new Error('请先连接 Tailscale，再重试。')
+  }
+  if (result.code !== 0) {
+    throw new Error('无法连接 Tailscale 后台服务，请打开 Tailscale 后重试。')
+  }
+  const state = status.safeParse(raw).data
+  if (!mode || !state?.Self) {
+    throw new Error('无法识别 Tailscale 返回的状态，请检查客户端版本。')
   }
   const self = computer(state.Self)
   if (!self.address) {
@@ -76,4 +100,12 @@ export async function tailnet() {
     .map(computer)
     .filter((p) => p.address && p.address !== self.address)
   return { self, peers }
+}
+
+function parseStatus(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
 }
