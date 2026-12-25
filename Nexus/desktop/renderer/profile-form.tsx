@@ -1,4 +1,5 @@
 import { ProviderCheck } from './provider-check'
+import { Power, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,6 +10,7 @@ import { explain } from './session-state'
 
 export function ProfileForm({
   profile,
+  pending,
   account,
   authorized,
   authorizing,
@@ -18,6 +20,7 @@ export function ProfileForm({
   remove
 }: {
   profile?: ProfileInfo
+  pending: boolean
   account?: AccountState
   authorized: boolean
   authorizing: boolean
@@ -35,7 +38,7 @@ export function ProfileForm({
   const api = kind !== 'chatgpt' && !agy
   return (
     <form
-      className="mt-4 space-y-3"
+      className="mt-4 space-y-5"
       onSubmit={async (e) => {
         e.preventDefault()
         if (busy || authorizing) {
@@ -86,7 +89,7 @@ export function ProfileForm({
         }
       }}
     >
-      <fieldset disabled={busy || authorizing} className="min-w-0 space-y-3">
+      <fieldset disabled={busy || authorizing} className="min-w-0 space-y-4">
         {!profile && (
           <div className="grid grid-cols-2 gap-1">
             {(['chatgpt', 'responses', 'anthropic', 'antigravity'] as const).map((p) => (
@@ -112,6 +115,52 @@ export function ProfileForm({
             ))}
           </div>
         )}
+        {profile &&
+          !profile.disabled &&
+          !api &&
+          !(agy && keyMode) &&
+          account?.status !== 'pending' &&
+          !authorizing && (
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-settings-detail font-medium" title={account?.label}>
+                  {account?.label ?? (agy ? 'Antigravity' : 'ChatGPT')}
+                </p>
+                <p className="mt-1 flex flex-wrap items-center gap-1.5 text-2xs font-medium leading-4">
+                  {authorized && account?.status === 'signedIn' && (
+                    <span role="status" className="text-status-success">
+                      已授权
+                    </span>
+                  )}
+                  {account?.status === 'signedIn' ? (
+                    <span className="rounded-md bg-foreground/10 px-2 py-0.5">
+                      {account.detail || (agy ? 'Antigravity' : 'ChatGPT')}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      {account?.detail ?? (agy ? 'Antigravity' : 'ChatGPT')}
+                    </span>
+                  )}
+                </p>
+              </div>
+              {account?.status !== 'external' && !(agy && account?.status === 'signedIn') && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="rounded-lg bg-foreground/10 text-xs hover:bg-foreground/15"
+                  onClick={login}
+                >
+                  <RefreshCw className="size-3.5" />
+                  {account?.status === 'signedOut'
+                    ? agy
+                      ? '登录 Google'
+                      : '登录 ChatGPT'
+                    : '重新授权登录'}
+                </Button>
+              )}
+            </div>
+          )}
         <fieldset className="space-y-1.5">
           <legend className="text-muted-foreground">账户图标</legend>
           <div className="flex gap-2">
@@ -127,8 +176,8 @@ export function ProfileForm({
                     defaultChecked={value === iconOf(profile)}
                     aria-label={label}
                   />
-                  <span className="flex size-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent peer-checked:bg-secondary peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
-                    <Icon className="size-4" />
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-foreground/5 text-muted-foreground hover:bg-foreground/10 peer-checked:bg-foreground/15 peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                    <Icon className="size-5" />
                   </span>
                 </label>
               )
@@ -144,40 +193,10 @@ export function ProfileForm({
             defaultValue={profile?.name}
             placeholder="账户名称"
             aria-label="账户名称"
+            className="focus-visible:border-input focus-visible:ring-0"
             autoFocus
           />
         </label>
-        {profile &&
-          !profile.disabled &&
-          !api &&
-          !(agy && keyMode) &&
-          account?.status !== 'pending' &&
-          !authorizing && (
-            <div className="flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-2.5">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium" title={account?.label}>
-                  {account?.label ?? (agy ? 'Antigravity' : 'ChatGPT')}
-                </p>
-                <p className="text-muted-foreground">
-                  {authorized && account?.status === 'signedIn' && (
-                    <span role="status" className="mr-2 text-status-success">
-                      已授权
-                    </span>
-                  )}
-                  {account?.detail ?? (agy ? 'Antigravity' : 'ChatGPT')}
-                </p>
-              </div>
-              {account?.status !== 'external' && !(agy && account?.status === 'signedIn') && (
-                <Button type="button" variant="secondary" size="sm" onClick={login}>
-                  {account?.status === 'signedOut'
-                    ? agy
-                      ? '登录 Google'
-                      : '登录 ChatGPT'
-                    : '重新授权登录'}
-                </Button>
-              )}
-            </div>
-          )}
         {agy && (
           <div className="space-y-2">
             {!profile && (
@@ -250,23 +269,48 @@ export function ProfileForm({
         </p>
       )}
       {!authorizing && (
-        <div className="flex justify-end gap-2">
-          {remove && (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost-destructive"
-              className="mr-auto"
-              disabled={busy}
-              onClick={remove}
-            >
-              删除账户
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {profile ? (
+            <div className="mr-auto flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                className="rounded-lg bg-foreground/10 text-xs hover:bg-foreground/15"
+                disabled={busy || pending}
+                onClick={async () => {
+                  setBusy(true)
+                  try {
+                    await save({ kind: 'enable', id: profile.id, enabled: !!profile.disabled })
+                  } catch (reason) {
+                    setError(explain(reason))
+                    setBusy(false)
+                  }
+                }}
+              >
+                <Power className="size-3.5" />
+                {profile.disabled ? '重新启用账户' : '停用账户'}
+              </Button>
+              {remove && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost-destructive"
+                  className="rounded-lg bg-destructive/10 text-xs hover:bg-destructive/15"
+                  disabled={busy}
+                  onClick={remove}
+                >
+                  <Trash2 className="size-3.5" />
+                  删除账户
+                </Button>
+              )}
+            </div>
+          ) : (
+            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={close}>
+              取消
             </Button>
           )}
-          <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={close}>
-            取消
-          </Button>
-          <Button type="submit" size="sm" disabled={busy}>
+          <Button type="submit" size="sm" className="rounded-lg px-4 text-xs" disabled={busy}>
             {profile ? '保存' : api || (agy && keyMode) ? '添加账户' : '添加并登录'}
           </Button>
         </div>

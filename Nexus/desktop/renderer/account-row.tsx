@@ -51,16 +51,16 @@ export function AccountRow({
   return (
     <button
       type="button"
-      className="flex w-full items-center gap-2 rounded-xl px-2 py-3 text-left transition-colors hover:bg-accent disabled:cursor-default disabled:hover:bg-transparent"
+      className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-accent disabled:cursor-default disabled:hover:bg-transparent"
       aria-label={`编辑账户 ${source}`}
       disabled={disabled}
       onClick={edit}
     >
       <span
         title={source}
-        className="flex w-12 shrink-0 flex-col items-center gap-0.5 text-2xs text-muted-foreground"
+        className="flex w-12 shrink-0 flex-col items-center gap-1.5 text-2xs text-muted-foreground"
       >
-        <Icon className="size-4" />
+        <Icon className="size-5" />
         <span className="max-w-full truncate">{source}</span>
       </span>
       <span className="min-w-0 flex-1">
