@@ -4,13 +4,15 @@ export function archivedWorktrees(db: Database) {
   return db
     .prepare(`SELECT w.id,w.projectId,w.name,w.path,COUNT(*) AS count
     FROM workspaces w JOIN sessions s ON w.id=s.workspaceId
-    WHERE w.archived=1 AND w.kind='folder' GROUP BY w.id ORDER BY w.rowid`)
+    WHERE w.archived=1 AND w.projectId NOT IN (SELECT id FROM removed_projects) AND w.kind='folder' GROUP BY w.id ORDER BY w.rowid`)
     .all()
 }
 
 export function setArchived(db: Database, id: string, archived: boolean) {
   const workspace = db
-    .prepare("SELECT archived FROM workspaces WHERE id=? AND kind='folder'")
+    .prepare(
+      "SELECT archived FROM workspaces WHERE id=? AND kind='folder' AND projectId NOT IN (SELECT id FROM removed_projects)"
+    )
     .get(id)
   if (!workspace) {
     throw new Error('未找到项目工作树')
@@ -40,11 +42,11 @@ export function setArchived(db: Database, id: string, archived: boolean) {
     return null
   }
   const session = db
-    .prepare(`SELECT s.id FROM sessions s WHERE workspaceId=?
+    .prepare(`SELECT s.id FROM sessions s WHERE workspaceId=? AND s.id NOT IN (SELECT id FROM archived_sessions)
     ORDER BY (SELECT MAX(sequence) FROM events WHERE sessionId=s.id) DESC,s.rowid LIMIT 1`)
     .get(id)
   if (!session) {
-    throw new Error('未找到工作树会话')
+    return null
   }
   return String(session.id)
 }

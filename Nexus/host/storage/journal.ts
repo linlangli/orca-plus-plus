@@ -16,6 +16,8 @@ import { ChangeLog } from './change-log'
 import { setArchived } from './workspace-archive'
 
 export type MessageAttachments = { images?: string[]; refs?: Citation[] }
+import { initLibrary, organize } from './project-library'
+import type { LibraryAction } from '../../protocol/library'
 import { ProjectStore } from './project-settings'
 export class Journal {
   readonly projects: ProjectStore
@@ -43,6 +45,7 @@ export class Journal {
         migrate(db, version)
         this.chats.initialize()
         this.projects.initialize()
+        initLibrary(db)
         this.links.initialize()
         this.changes.recover()
         this.queue.recover()
@@ -94,7 +97,7 @@ export class Journal {
     return transaction(this.db, () => {
       const existing = this.db
         .prepare(
-          'SELECT s.id,w.kind,w.projectId,w.archived FROM sessions s JOIN workspaces w ON s.workspaceId=w.id WHERE w.path=? ORDER BY s.rowid LIMIT 1'
+          'SELECT s.id,s.workspaceId,w.kind,w.projectId,w.archived FROM sessions s JOIN workspaces w ON s.workspaceId=w.id WHERE w.path=? ORDER BY s.id IN (SELECT id FROM archived_sessions),s.rowid LIMIT 1'
         )
         .get(path)
       if (existing) {
@@ -104,13 +107,22 @@ export class Journal {
         if (existing.kind !== 'folder' || (projectId && existing.projectId !== projectId)) {
           throw new Error('该目录已用于其他项目或聊天')
         }
+        if (this.db.prepare('SELECT 1 FROM archived_sessions WHERE id=?').get(existing.id)) {
+          return this.create(String(existing.workspaceId), randomUUID())
+        }
         return String(existing.id)
       }
       const workspaceId = randomUUID()
       const name = basename(path) || path
       if (!projectId) {
         this.db.prepare('INSERT INTO projects VALUES (?,?)').run(workspaceId, name)
-      } else if (!this.db.prepare('SELECT 1 FROM projects WHERE id=?').get(projectId)) {
+      } else if (
+        !this.db
+          .prepare(
+            'SELECT 1 FROM projects WHERE id=? AND id NOT IN (SELECT id FROM removed_projects)'
+          )
+          .get(projectId)
+      ) {
         throw new Error('项目不存在')
       }
       this.db
@@ -120,13 +132,18 @@ export class Journal {
     })
   }
 
+  organize(id: string, action: LibraryAction) {
+    return organize(this.db, id, action)
+  }
   archive(workspaceId: string, archived: boolean) {
     return transaction(this.db, () => setArchived(this.db, workspaceId, archived))
   }
 
   projectRoot(id: string, target?: string) {
     const root = this.db
-      .prepare("SELECT path FROM workspaces WHERE id=? AND id=projectId AND kind='folder'")
+      .prepare(
+        "SELECT path FROM workspaces WHERE id=? AND id=projectId AND kind='folder' AND id NOT IN (SELECT id FROM removed_projects)"
+      )
       .get(id)
     if (!root) {
       throw new Error('项目不存在')
@@ -208,7 +225,7 @@ export class Journal {
       }
       const row = this.db
         .prepare(
-          `SELECT s.status,s.threadId,s.editTools,w.path,w.kind FROM sessions s JOIN workspaces w ON s.workspaceId=w.id WHERE s.id=? AND w.archived=0`
+          `SELECT s.status,s.threadId,s.editTools,w.path,w.kind FROM sessions s JOIN workspaces w ON s.workspaceId=w.id WHERE s.id=? AND w.archived=0 AND s.id NOT IN (SELECT id FROM archived_sessions)`
         )
         .get(sessionId)
       if (!row) {

@@ -16,7 +16,7 @@ export function readAttention(db: Database, hostId: string): Attention {
       FROM sessions s JOIN workspaces w ON w.id=s.workspaceId
         LEFT JOIN projects p ON w.projectId=p.id
         LEFT JOIN queue_state q ON s.id=q.sessionId
-      WHERE w.archived=0 AND s.runId IS NOT NULL
+      WHERE w.archived=0 AND s.id NOT IN (SELECT id FROM archived_sessions) AND s.runId IS NOT NULL
     )
     SELECT * FROM tasks WHERE status NOT IN ('idle','stopped')
     UNION ALL

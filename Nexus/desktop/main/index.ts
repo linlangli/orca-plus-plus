@@ -25,6 +25,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home, local, localEndpoint } from '../../client/local'
 import { impact, imageInputs, entity } from '../../protocol'
+import { libraryAction } from '../../protocol/library'
 import { projectAction } from '../../protocol/project'
 import { fileQuery, fileResult } from '../../protocol/files'
 import { mergeInput } from '../../protocol/merge'
@@ -220,6 +221,20 @@ async function open() {
       title: String(title)
     })
   )
+  handle('organize', (name, id, action) =>
+    request(localOnly(name), {
+      method: 'organize',
+      id: String(id),
+      action: libraryAction.parse(action)
+    })
+  )
+  handle('directory', async (name) => {
+    localOnly(name)
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      properties: ['openDirectory']
+    })
+    return canceled ? null : filePaths[0]
+  })
   handle('project', (name, id, action) =>
     request(localOnly(name), {
       method: 'project',

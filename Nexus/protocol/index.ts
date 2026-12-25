@@ -27,8 +27,10 @@ import {
   type ProfileInfo
 } from './profiles'
 export const impact = z.array(z.object({ title: z.string(), queued: z.number() }))
+import { libraryAction, appearance, type LibraryAction } from './library'
 import { projectAction, type ProjectSettings, type ProjectAction } from './project'
 const local = [
+  z.strictObject({ method: z.literal('organize'), id, action: libraryAction }),
   z.strictObject({ method: z.literal('project'), workspaceId: id, action: projectAction }),
   z.strictObject({ method: z.literal('bot'), action: botAction }),
   z.strictObject({ method: z.literal('impact'), profile: profileId }),
@@ -108,7 +110,7 @@ export const remoteCommands = z.discriminatedUnion('method', controls).refine((c
     return !!c.target.approvalId
   }
   if (c.method === 'deliver' && 'citations' in c.action) {
-    return !c.action.citations.length
+    return !c.action.citations.length && !(c.action.kind === 'enqueue' && c.action.images?.length)
   }
   return c.method !== 'send' || (!c.citations?.length && !c.images?.length)
 })
@@ -141,7 +143,16 @@ export const snapshotSchema = z.object({
   eventCursor: z.number().int().nonnegative(),
   hostId: id,
   hostName: z.string(),
-  projects: z.array(z.object({ id, name: z.string(), sharedFiles: z.boolean().optional() })),
+  projects: z.array(
+    z.object({
+      id,
+      name: z.string(),
+      sharedFiles: z.boolean().optional(),
+      style: appearance.optional()
+    })
+  ),
+  removedProjects: z.array(z.object({ id, name: z.string() })).optional(),
+  archivedSessions: z.array(z.object({ id, title: z.string(), workspaceId: id })).optional(),
   archived: z.array(
     z.object({
       id,
@@ -238,6 +249,8 @@ export type NexusBridge = {
     known?: string
   ): Promise<Snapshot | null>
   snapshot(after?: number, hostId?: string, known?: string): Promise<Snapshot | null>
+  organize(id: string, action: LibraryAction): Promise<void>
+  selectDirectory(): Promise<string | null>
   chooseFolder(projectId?: string): Promise<string | null>
   deleteChat(sessionId: string, runId: string | null): Promise<void>
   mobile(

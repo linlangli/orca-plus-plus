@@ -139,6 +139,11 @@ async function serve() {
       }
       case 'planWorktree':
         return planWorktree(journal.projectRoot(c.input.projectId), c.input)
+      case 'organize':
+        if (runs.writing || creating.size) {
+          throw new Error('正在写入项目，请稍后重试')
+        }
+        return journal.organize(c.id, c.action)
       case 'archive':
         if (c.archived && runs.writing) {
           throw new Error('正在保存文件，请稍后归档')

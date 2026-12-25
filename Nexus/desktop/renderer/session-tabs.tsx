@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import type { Session, Snapshot } from '../../protocol'
 import { Actions, IconButton, More, renameAction, type Rename } from './workbench-controls'
+import { useLibrary } from './project-library'
 import { Activity } from './session-activity'
 
 function readList(key: string): string[] {
@@ -34,6 +35,7 @@ type Props = {
   closeLast: (id: string) => void
   rename: Rename
   merge: (s: Session) => void
+  refresh: () => void
   invite?: () => void
   beside: (id: string) => void
   add: () => void
@@ -45,12 +47,15 @@ export function SessionTabs({
   choose,
   rename,
   merge,
+  refresh,
   invite,
   beside,
   add,
   empty,
   closeLast
 }: Props) {
+  const library = useLibrary(online && invite ? snapshot : undefined, refresh)
+  const projectId = snapshot.workspaces.find((w) => w.id === current.workspaceId)?.projectId
   const key = `tabs.${snapshot.hostId}.${current.workspaceId}`
   const [closed, setClosed] = useState(() => readList(`${key}.closed`))
   const [pins, setPins] = useState(() => readList(`${key}.pins`))
@@ -120,6 +125,7 @@ export function SessionTabs({
   const canMerge = online && !snapshot.hasMore && sessions.length > 1
   return (
     <>
+      {library.dialog}
       <div className="flex min-w-0 gap-1 overflow-x-auto">
         {tabs.map((tab, index) => {
           const active = tab.id === current.id
@@ -163,6 +169,7 @@ export function SessionTabs({
                     ]
                   : []),
                 renameAction(rename, 'session', tab.id, tab.title),
+                ...(projectId ? library.session(projectId, tab.id) : []),
                 {
                   label: '合并会话',
                   icon: <Combine />,

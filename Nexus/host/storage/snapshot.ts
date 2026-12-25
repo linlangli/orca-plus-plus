@@ -25,10 +25,15 @@ export function readSnapshot(
   const sources = allMergeSources(db)
   const projects = db
     .prepare(
-      'SELECT id,name,(SELECT shareFiles FROM project_preferences WHERE projectId=projects.id) AS shareFiles FROM projects ORDER BY rowid'
+      'SELECT projects.id,name,icon,tone,(SELECT shareFiles FROM project_preferences WHERE projectId=projects.id) AS shareFiles FROM projects LEFT JOIN project_styles USING(id) WHERE projects.id NOT IN (SELECT id FROM removed_projects) ORDER BY projects.rowid'
     )
     .all()
-    .map(({ id, name, shareFiles }) => ({ id, name, sharedFiles: shareFiles ? true : undefined }))
+    .map(({ id, name, shareFiles, icon, tone }) => ({
+      id,
+      name,
+      style: icon ? { icon, tone } : undefined,
+      sharedFiles: shareFiles ? true : undefined
+    }))
   const workspaces = db
     .prepare(
       `SELECT id,kind,projectId,name,CASE WHEN kind='folder' THEN path ELSE '' END AS path FROM workspaces WHERE archived=0 ORDER BY rowid`
@@ -36,7 +41,7 @@ export function readSnapshot(
     .all()
   const sessions = db
     .prepare(
-      `SELECT ${publicColumns},EXISTS(SELECT 1 FROM session_merges WHERE sessionId=sessions.id AND request='{}') AS hasCarry,(SELECT name FROM branch_roles WHERE sessionId=sessions.id) AS roleName,(SELECT avatar FROM custom_bots WHERE id=sessions.id) AS botAvatar FROM sessions WHERE workspaceId IN (SELECT id FROM workspaces WHERE archived=0) ORDER BY rowid`
+      `SELECT ${publicColumns},EXISTS(SELECT 1 FROM session_merges WHERE sessionId=sessions.id AND request='{}') AS hasCarry,(SELECT name FROM branch_roles WHERE sessionId=sessions.id) AS roleName,(SELECT avatar FROM custom_bots WHERE id=sessions.id) AS botAvatar FROM sessions WHERE id NOT IN (SELECT id FROM archived_sessions) AND workspaceId IN (SELECT id FROM workspaces WHERE archived=0) ORDER BY rowid`
     )
     .all()
     .map((session) => ({
@@ -62,6 +67,14 @@ export function readSnapshot(
     hostName: hostname(),
     projects,
     workspaces,
+    removedProjects: db
+      .prepare('SELECT id,name FROM projects JOIN removed_projects USING(id)')
+      .all(),
+    archivedSessions: db
+      .prepare(
+        'SELECT s.id,title,workspaceId FROM sessions s JOIN archived_sessions USING(id) JOIN workspaces w ON w.id=s.workspaceId WHERE w.archived=0'
+      )
+      .all(),
     archived: archivedWorktrees(db),
     sessions,
     hasMore: events.length > 64,

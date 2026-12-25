@@ -1,4 +1,5 @@
 import type { PeerEntry } from '../../protocol/peers'
+import { ProjectIcon, useLibrary } from './project-library'
 import { WorkspaceRow } from './workspace-row'
 import { useRailWidth } from './rail-width'
 import { useChatRemoval } from './chat-removal'
@@ -106,6 +107,7 @@ export function Sidebar({
   const online = !!snapshot && !failure
   const local = online && !alias
   const expand = (id: string) => setFolded(folded.filter((item) => item !== id))
+  const library = useLibrary(local ? snapshot : undefined, refresh)
   const archive = useWorkspaceArchive(local ? snapshot : undefined, refresh, created, expand)
   const workspaces = Map.groupBy(snapshot?.workspaces ?? [], (w) => w.projectId)
   const sessions = Map.groupBy(snapshot?.sessions ?? [], (s) => s.workspaceId)
@@ -198,6 +200,7 @@ export function Sidebar({
           项目{' '}
           {local && (
             <div className="flex">
+              {library.restore}
               {archive.button}
               <IconButton label="打开目录" onClick={() => addProject()}>
                 <FolderPlus />
@@ -254,7 +257,8 @@ export function Sidebar({
                         ]
                       : []),
                     renameAction(rename, 'project', project.id, project.name),
-                    ...archive.projectActions(project.id)
+                    ...archive.projectActions(project.id),
+                    ...library.actions(project.id)
                   ]}
                 >
                   <Button
@@ -268,7 +272,11 @@ export function Sidebar({
                       )
                     }
                   >
-                    <FolderIcon className="text-muted-foreground" />
+                    {project.style ? (
+                      <ProjectIcon style={project.style} />
+                    ) : (
+                      <FolderIcon className="text-muted-foreground" />
+                    )}
                     <span className="truncate font-medium">{project.name}</span>
                     {pinned.includes(project.id) && <Pin className="size-3" />}
                     {closed ? (
@@ -293,6 +301,7 @@ export function Sidebar({
                     <WorkspaceRow
                       hostId={snapshot.hostId}
                       key={w.id}
+                      sessionActions={library.session}
                       workspace={w}
                       name={w.id === project.id && w.name === project.name ? '主工作区' : w.name}
                       {...{ items, session, row, addSession, openWorkspace, choose, rename, merge }}
@@ -309,6 +318,7 @@ export function Sidebar({
         })}
       </nav>
       <AccountFooter {...{ alias, online, account }} />
+      {library.dialog}
       {archive.dialog}
       {creating && (
         <Suspense fallback={null}>

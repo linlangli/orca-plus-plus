@@ -16,6 +16,7 @@ export function WorkspaceRow({
   openWorkspace,
   choose,
   rename,
+  sessionActions,
   archive,
   merge
 }: {
@@ -30,6 +31,7 @@ export function WorkspaceRow({
   openWorkspace: (id: string) => void
   choose: (id: string) => void
   rename: Rename
+  sessionActions: (id: string, session: string) => Action[]
   archive: Action[]
   merge: (s: Session) => void
 }) {
@@ -93,7 +95,11 @@ export function WorkspaceRow({
             className={row}
             data-current={session?.workspaceId === w.id}
             onClick={() =>
-              pin && items.some((s) => s.id === pin) ? choose(pin) : openWorkspace(w.id)
+              pin && items.some((s) => s.id === pin)
+                ? choose(pin)
+                : items.length
+                  ? openWorkspace(w.id)
+                  : online && addSession(w.id)
             }
           >
             <span className="truncate">{name}</span>
@@ -129,7 +135,8 @@ export function WorkspaceRow({
                   }
                 },
                 renameAction(rename, 'session', s.id, s.title),
-                combine(s)
+                combine(s),
+                ...sessionActions(w.projectId ?? w.id, s.id)
               ]}
             >
               <Button

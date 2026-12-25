@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { imageInputs } from './images'
 import { citations } from './citations'
 
 const id = z.uuid()
@@ -7,7 +8,12 @@ export const messageText = z.string().trim().min(1).max(24000)
 export const maxQueue = 8
 export const revokedHold = 'revoked'
 export const editHold = 'editing'
-export const queuedMessage = z.strictObject({ id, prompt: messageText, citations })
+export const queuedMessage = z.strictObject({
+  id,
+  prompt: messageText,
+  citations,
+  imageCount: z.number().int().min(1).max(4).optional()
+})
 export type QueuedMessage = z.infer<typeof queuedMessage>
 export const queueView = z.strictObject({
   version,
@@ -17,7 +23,7 @@ export const queueView = z.strictObject({
 export type QueueView = z.infer<typeof queueView>
 const send = { id, runId: id, prompt: messageText, citations }
 export const delivery = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('enqueue'), ...send, version }),
+  z.strictObject({ kind: z.literal('enqueue'), ...send, version, images: imageInputs.optional() }),
   z.strictObject({ kind: z.literal('steer'), ...send }),
   z.strictObject({ kind: z.literal('promote'), version, id, runId: id }),
   z.strictObject({ kind: z.literal('remove'), version, id }),

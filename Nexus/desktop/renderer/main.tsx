@@ -135,6 +135,7 @@ function Workbench({ seed, alias, target, switchTo }: Route & { switchTo: Switch
                 snapshot &&
                 (folder ? (
                   <SessionTabs
+                    refresh={refresh}
                     invite={alias ? undefined : () => inspector.open('project')}
                     beside={inspector.beside}
                     key={session.workspaceId}
