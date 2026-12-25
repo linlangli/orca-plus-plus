@@ -94,7 +94,7 @@ export class DeliveryService {
         images?.length ? `${prompt}\n📎 图片 × ${images.length}` : prompt,
         prompt,
         undefined,
-        images
+        { images }
       )
     }
     const state = this.queue.session(sessionId)
@@ -107,7 +107,7 @@ export class DeliveryService {
           userText(prompt, items) + (images?.length ? `\n📎 图片 × ${images.length}` : ''),
           prefix + prompt,
           undefined,
-          images
+          { images, refs: items }
         )
       })
     )
@@ -209,7 +209,8 @@ export class DeliveryService {
           item.id,
           userText(item.prompt, item.citations),
           prefix + item.prompt,
-          q.version
+          q.version,
+          { refs: item.citations }
         )
       })
       .catch((reason) => {

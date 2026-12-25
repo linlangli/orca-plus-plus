@@ -1,3 +1,4 @@
+import { useMergeBranches, type BranchEntries } from './merge-branches'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Combine, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -30,7 +31,7 @@ function freeze(snapshot: Snapshot, workspaceId: string) {
       choices.set(session.id, { id: session.id, title: session.title, sequence: event.sequence })
     }
   }
-  function preview(selected: MergeSource[], mode: MergeInput['mode']) {
+  function preview(selected: MergeSource[], mode: MergeInput['mode'], branches: BranchEntries) {
     try {
       const plan = planMerge(
         mode,
@@ -41,7 +42,10 @@ function freeze(snapshot: Snapshot, workspaceId: string) {
           if (list?.at(-1)?.sequence !== source.sequence) {
             throw new Error('历史尚未同步完成，请稍后重新打开')
           }
-          return list
+          if (byId.get(source.id)?.hasCarry && !branches.has(source.id)) {
+            throw new Error('正在读取分支继承的历史…')
+          }
+          return [...(branches.get(source.id) ?? []), ...list]
         }
       )
       return { plan }
@@ -84,7 +88,7 @@ function Preview({ plan }: { plan: ReturnType<typeof planMerge> }) {
           </summary>
           <div className="max-h-48 space-y-2 overflow-auto rounded-md bg-muted p-2 select-text">
             {item.entries.map(({ sequence, type, text }) => (
-              <div key={sequence} className="whitespace-pre-wrap wrap-anywhere">
+              <div key={`${sequence}.${type}`} className="whitespace-pre-wrap wrap-anywhere">
                 <span className="mr-2 text-muted-foreground">{roles[type]}</span>
                 {text}
               </div>
@@ -107,9 +111,10 @@ export function MergeDialog({ snapshot, current, onClose, onMerged }: Props) {
   })
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const branches = useMergeBranches(frozen.sessions)
   const { plan, error: problem } = useMemo(
-    () => frozen.preview(selected, mode),
-    [frozen, selected, mode]
+    () => frozen.preview(selected, mode, branches.entries),
+    [frozen, selected, mode, branches.entries]
   )
   const ready = !!plan && selected.length >= 2 && title.trim() && frozen.hostId === snapshot.hostId
 
@@ -260,7 +265,7 @@ export function MergeDialog({ snapshot, current, onClose, onMerged }: Props) {
         <p className="text-muted-foreground">保留原会话和草稿。不会重放命令、审批或合并文件。</p>
         {(error || problem) && (
           <p role="alert" className="text-destructive">
-            {error || problem}
+            {error || branches.error || problem}
           </p>
         )}
         <footer className="flex items-center justify-end gap-2">

@@ -131,19 +131,15 @@ async function serve() {
       case 'attention':
         return journal.attention()
       case 'routing':
-        if (c.input.choice && (delivery.busy || authorizing())) {
-          throw new Error('请稍后重试')
-        }
-        if (c.input.discover) {
-          await routing.discover(c.input.discover)
-        }
-        return routing.query(journal, c.input)
+        return routing.resolve(journal, c.input, delivery.busy || authorizing())
       case 'impact':
         return journal.links.impact((id) => routing.read(id).profile === c.profile)
       case 'probeProvider':
         return probeProvider(routing.registry, c.input)
       case 'profiles':
-        return routing.registry.manage(c.action, accounts, busy())
+        return routing.registry
+          .manage(c.action, accounts, busy())
+          .finally(() => journal.capabilitiesChanged())
       case 'account': {
         return routing.registry.account(c, accounts, busy())
       }
@@ -174,8 +170,10 @@ async function serve() {
             throw new Error('连接或设备授权已失效，本次未写入')
           }
         })
-      case 'snapshot':
-        return journal.snapshot(c.after, c.known, (id) => runs.canSteer(id))
+      case 'snapshot': {
+        const snapshot = journal.snapshot(c.after, c.known, (id) => runs.canSteer(id))
+        return device ? routing.remote(snapshot) : snapshot
+      }
       case 'new':
         return routing.initialize(journal, journal.create(c.workspaceId, c.operationId))
       case 'bot':
@@ -185,6 +183,8 @@ async function serve() {
         return null
       case 'chat':
         return openChat(c.operationId)
+      case 'branchHistory':
+        return journal.links.branchHistory(c.sessionId)
       case 'merge':
         return routing.initialize(journal, journal.merge(c.input, c.operationId))
       case 'rename':

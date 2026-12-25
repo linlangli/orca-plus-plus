@@ -1,3 +1,4 @@
+import type { Citation } from '../../protocol/citations'
 import { SessionLinks } from './session-links'
 import { ChatStore } from './chat-store'
 import { randomUUID } from 'node:crypto'
@@ -14,6 +15,7 @@ import { databaseVersion, migrate } from './session-schema'
 import { ChangeLog } from './change-log'
 import { setArchived } from './workspace-archive'
 
+export type MessageAttachments = { images?: string[]; refs?: Citation[] }
 export class Journal {
   readonly hostId: string
   readonly changes: ChangeLog
@@ -37,6 +39,7 @@ export class Journal {
       this.hostId = transaction(this.db, () => {
         migrate(db, version)
         this.chats.initialize()
+        this.links.initialize()
         this.changes.recover()
         this.queue.recover()
         const hostId = db.prepare('SELECT hostId FROM identity').get()?.hostId
@@ -179,11 +182,22 @@ export class Journal {
     return id
   }
 
-  begin(sessionId: string, runId: string, prompt: string, queueVersion?: number) {
+  begin(
+    sessionId: string,
+    runId: string,
+    prompt: string,
+    queueVersion?: number,
+    { images = [], refs = [] }: MessageAttachments = {}
+  ) {
     return transaction(this.db, () => {
       const previous = this.db.prepare('SELECT sessionId,prompt FROM runs WHERE id=?').get(runId)
       if (previous) {
-        if (previous.sessionId !== sessionId || previous.prompt !== prompt) {
+        if (
+          previous.sessionId !== sessionId ||
+          previous.prompt !== prompt ||
+          JSON.stringify(this.links.references(sessionId, runId)) !== JSON.stringify(refs) ||
+          JSON.stringify(this.links.images(sessionId, runId)) !== JSON.stringify(images)
+        ) {
           throw new Error('请求标识已用于其他内容')
         }
         return null
@@ -206,14 +220,23 @@ export class Journal {
           `UPDATE sessions SET status='running',title=CASE WHEN runId IS NULL AND customTitle=0 THEN ? ELSE title END,runId=? WHERE id=?`
         )
         .run([...prompt.split('\n')[0]].slice(0, 30).join(''), runId, sessionId)
+      if (refs.length) {
+        this.links.saveReferences(runId, refs)
+      }
+      if (images.length) {
+        this.links.saveImages(runId, images)
+      }
       this.event(sessionId, runId, 'user', prompt)
       return {
         cwd: String(row.path),
         chat: row.kind === 'chat',
         canEdit: row.kind === 'folder' && (!row.threadId || !!row.editTools),
-        context:
-          this.chats.prompt(sessionId) ??
-          (row.threadId ? undefined : mergeContext(this.db, sessionId)),
+        context: [
+          row.threadId ? undefined : mergeContext(this.db, sessionId),
+          this.chats.prompt(sessionId)
+        ]
+          .filter(Boolean)
+          .join(''),
         threadId: typeof row.threadId === 'string' ? row.threadId : undefined
       }
     })

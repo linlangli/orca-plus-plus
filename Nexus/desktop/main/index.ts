@@ -1,9 +1,9 @@
+import { hostConnections } from './host-connections'
 import { workspaceTools } from './workspace-tools'
 import { isolatePreview } from './preview-policy'
 import { botAction, codexBotId } from '../../protocol/bots'
 import { configureWindow, windowFrame } from './window-policy'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
-import { connectHost } from './connect-host'
 import {
   providerProbe,
   modelId,
@@ -22,10 +22,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { PeerManager } from './peer-manager'
-import { connectPeer } from '../../client/peers'
 import { home, local, localEndpoint } from '../../client/local'
-import { impact, imageInputs, entity, type Command } from '../../protocol'
+import { impact, imageInputs, entity } from '../../protocol'
 import { fileQuery, fileResult } from '../../protocol/files'
 import { mergeInput } from '../../protocol/merge'
 
@@ -54,40 +52,7 @@ async function open() {
   })
   configureWindow(win)
   isolatePreview(win)
-  type Connection = Awaited<ReturnType<typeof connectHost>>
-  const connections = new Map<string, Promise<Connection>>()
-  const manager = new PeerManager((name) => connections.delete(name))
-  function connection(name: unknown) {
-    if (typeof name !== 'string') {
-      throw new Error('请先选择设备')
-    }
-    if (manager.paused.has(name)) {
-      throw new Error('设备已断开，请重新连接')
-    }
-    let promise = connections.get(name)
-    if (!promise) {
-      promise = (name ? connectPeer(name) : connectHost()).catch((error) => {
-        connections.delete(name)
-        throw error
-      })
-      connections.set(name, promise)
-    }
-    return promise
-  }
-  async function request(name: unknown, command: Command) {
-    const client = await connection(name)
-    try {
-      return await client.call(command)
-    } catch (error) {
-      if (
-        (command.method === 'snapshot' || command.method === 'attention') &&
-        typeof name === 'string'
-      ) {
-        connections.delete(name)
-      }
-      throw error
-    }
-  }
+  const { manager, connection, request } = hostConnections()
   function handle(channel: string, run: (...args: unknown[]) => Promise<unknown>) {
     ipcMain.handle(`nexus:${channel}`, (event, ...args: unknown[]) => {
       if (
@@ -235,6 +200,9 @@ async function open() {
   )
   handle('chat', async (name, bot) =>
     request(name, { method: 'chat', operationId: bot === 'codex' ? codexBotId : randomUUID() })
+  )
+  handle('branchHistory', async (name, id) =>
+    request(name, { method: 'branchHistory', sessionId: String(id) })
   )
   handle('merge', async (name, input) =>
     request(name, { method: 'merge', input: mergeInput.parse(input), operationId: randomUUID() })

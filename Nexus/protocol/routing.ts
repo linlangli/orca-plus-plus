@@ -1,3 +1,5 @@
+import { citations } from './citations'
+import { imageInputs } from './images'
 import { z } from 'zod'
 export const effortLabels = {
   none: '关闭',
@@ -19,16 +21,29 @@ export const selection = z.strictObject({
   effort: effort.optional()
 })
 export type Selection = z.infer<typeof selection>
+export const remoteRoute = z.strictObject({
+  account: z.string(),
+  model: z.string(),
+  agent: z.string(),
+  permission: z.string(),
+  level: z.string().optional(),
+  unavailable: z.boolean()
+})
 export const routeRequest = z.strictObject({
   sessionId: z.uuid(),
   choice: selection.optional(),
   providers: z.boolean().optional(),
   discover: profile.optional(),
   setDefault: z.boolean().optional(),
+  attachmentsFor: z.uuid().optional(),
+  roleFrom: z.uuid().optional(),
   carry: z.string().min(1).max(24000).optional()
 })
+export type RouteRequest = z.infer<typeof routeRequest>
 export const routeState = z.strictObject({
   current: selection,
+  images: imageInputs.optional(),
+  references: citations.optional(),
   preferred: selection.optional(),
   inherited: z.string().optional(),
   profiles: z.array(

@@ -28,8 +28,10 @@ export class ChatStore {
   }
   prompt(id: string) {
     const text = this.db
-      .prepare('SELECT instructions FROM custom_bots WHERE id=?')
-      .get(id)?.instructions
+      .prepare(
+        'SELECT instructions FROM custom_bots WHERE id=? UNION ALL SELECT instructions FROM branch_roles WHERE sessionId=?'
+      )
+      .get(id, id)?.instructions
     return typeof text === 'string' && text
       ? `当前 Bot 角色设定（沿用现有工具权限）：\n${text}\n\n本轮消息：\n`
       : undefined

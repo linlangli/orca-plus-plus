@@ -11,20 +11,13 @@ import { accountAction, type AccountAction, type AccountState } from './account'
 import { worktreeInput, worktreePlan, type WorktreeInput, type WorktreePlan } from './worktree'
 import { reviewTarget, type ReviewTarget, type EditReview, type ReviewResult } from './edits'
 
-export const imageInputs = z
-  .array(
-    z
-      .string()
-      .max(720000)
-      .regex(/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/)
-  )
-  .max(4)
-  .refine((a) => a.join('').length <= 760000)
+import { imageInputs } from './images'
+export { imageInputs }
 export const version = 1
 const id = z.uuid()
 export const entity = z.enum(['project', 'workspace', 'session'])
 export type Entity = z.infer<typeof entity>
-import { routeRequest, type RouteState, type Selection } from './routing'
+import { remoteRoute, routeRequest, type RouteState, type Selection } from './routing'
 import {
   providerProbe,
   type ProviderProbe,
@@ -81,6 +74,7 @@ const controls = [
   z.strictObject({ method: z.literal('new'), workspaceId: id, operationId: id }),
   z.strictObject({ method: z.literal('chat'), operationId: id }),
   z.strictObject({ method: z.literal('deleteChat'), sessionId: id, runId: id.nullable() }),
+  z.strictObject({ method: z.literal('branchHistory'), sessionId: id }),
   z.strictObject({ method: z.literal('merge'), operationId: id, input: mergeInput }),
   z.strictObject({
     method: z.literal('rename'),
@@ -183,6 +177,9 @@ export const snapshotSchema = z.object({
       approvalId: id.nullable(),
       editApproval: z.boolean(),
       hasThread: z.boolean(),
+      remote: remoteRoute.optional(),
+      hasCarry: z.boolean().optional(),
+      roleName: z.string().max(80).optional(),
       botAvatar: z.string().max(16).optional(),
       canSteer: z.boolean().optional(),
       canEdit: z.boolean(),
@@ -209,7 +206,13 @@ export type NexusBridge = {
   routing(
     sessionId: string,
     choice?: Selection,
-    options?: { discover?: string; setDefault?: boolean; carry?: string }
+    options?: {
+      discover?: string
+      setDefault?: boolean
+      carry?: string
+      attachmentsFor?: string
+      roleFrom?: string
+    }
   ): Promise<RouteState>
   impact(profile: string): Promise<z.infer<typeof impact>>
   probeProvider(input: ProviderProbe): Promise<string[]>
@@ -236,6 +239,7 @@ export type NexusBridge = {
   deleteChat(sessionId: string, runId: string | null): Promise<void>
   bot(action: BotAction): Promise<{ id: string; settings?: BotSettings }>
   newChat(bot?: 'codex'): Promise<string>
+  branchHistory(id: string): Promise<string>
   merge(input: MergeInput): Promise<string>
   rename(entity: Entity, id: string, title: string): Promise<void>
   files(workspaceId: string, query: FileQuery): Promise<FileResult>

@@ -1,3 +1,4 @@
+import { draftReferences, stripReferences, draftImages, useBranchImages } from './branch-images'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { GitBranch, RotateCcw, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -82,12 +83,28 @@ export function BranchDialog({
       ? (original?.text.replace(/\n📎 图片 × \d+$/, '') ?? '')
       : (localStorage.getItem(`draft.${snapshot.hostId}.${session.id}`) ?? '')
   )
+  const [savedImages] = useState(() => draftImages(`images.${snapshot.hostId}.${session.id}`))
+  const expected = retry ? Number(original?.text.match(/\n📎 图片 × (\d+)$/)?.[1] ?? 0) : 0
+  const hasRefs = retry && !!original?.text.includes('\n\n引用 · ')
+  const attachmentsFor = expected || hasRefs ? original?.runId : undefined
+  const refKey = `citations.${snapshot.hostId}.${session.workspaceId}.`
+  const [savedRefs] = useState(() => draftReferences(refKey + session.id))
+  const references = retry ? (route?.references ?? []) : savedRefs
+  const { images, refs, roleFrom, blocked, controls } = useBranchImages(
+    session,
+    retry ? route?.images : savedImages,
+    !!route && expected > 0 && expected !== route.images?.length,
+    references,
+    !!route && hasRefs && !references.length
+  )
   useEffect(() => {
     const el = ref.current
     el?.showModal()
-    window.nexus.routing(session.id).then(setRoute, (e) => setError(explain(e)))
+    window.nexus
+      .routing(session.id, undefined, { attachmentsFor })
+      .then(setRoute, (e) => setError(explain(e)))
     return () => el?.close()
-  }, [session.id])
+  }, [session.id, attachmentsFor])
   const choice = branch.choice ?? route?.current
   const profile = route?.profiles.find((p) => p.id === choice?.profile)
   const chat = snapshot.workspaces.find((w) => w.id === session.workspaceId)?.kind === 'chat'
@@ -126,7 +143,7 @@ export function BranchDialog({
   const api = window.nexus
   const [created, setCreated] = useState<string>()
   async function create() {
-    if (!choice || !profile || busy) {
+    if (!choice || !profile || busy || blocked) {
       return
     }
     setBusy(true)
@@ -135,13 +152,28 @@ export function BranchDialog({
       const id = created ?? (chat ? await api.newChat() : await api.newSession(session.workspaceId))
       setCreated(id)
       await api.rename('session', id, title.trim())
-      await api.routing(id, { ...choice, fullAccess: false }, { carry: plan?.context })
-      if (draft) {
-        localStorage.setItem(`draft.${snapshot.hostId}.${id}`, draft)
+      if (images) {
+        localStorage.setItem(`images.${snapshot.hostId}.${id}`, JSON.stringify(images))
+      } else {
+        localStorage.removeItem(`images.${snapshot.hostId}.${id}`)
       }
+      const text = retry ? stripReferences(draft, references) : draft
+      if (refs.length) {
+        localStorage.setItem(refKey + id, JSON.stringify(refs))
+      } else {
+        localStorage.removeItem(refKey + id)
+      }
+      if (text) {
+        localStorage.setItem(`draft.${snapshot.hostId}.${id}`, text)
+      } else {
+        localStorage.removeItem(`draft.${snapshot.hostId}.${id}`)
+      }
+      await api.routing(id, { ...choice, fullAccess: false }, { carry: plan?.context, roleFrom })
       if (action === 'retry') {
         try {
-          await api.send(id, draft, [], crypto.randomUUID())
+          await api.send(id, text, refs, crypto.randomUUID(), images)
+          localStorage.removeItem(refKey + id)
+          localStorage.removeItem(`images.${snapshot.hostId}.${id}`)
           localStorage.removeItem(`draft.${snapshot.hostId}.${id}`)
         } catch (e) {
           localStorage.setItem(`send-error.${snapshot.hostId}.${id}`, explain(e))
@@ -170,7 +202,7 @@ export function BranchDialog({
           close()
         }
       }}
-      className="m-auto w-full max-w-lg space-y-3 rounded-2xl bg-popover p-5 text-xs text-popover-foreground shadow-floating backdrop:bg-foreground/25"
+      className="m-auto max-h-[90dvh] overflow-auto w-full max-w-lg space-y-3 rounded-2xl bg-popover p-5 text-xs text-popover-foreground shadow-floating backdrop:bg-foreground/25"
     >
       <h2 className="text-sm font-semibold">
         {
@@ -184,8 +216,8 @@ export function BranchDialog({
         }
       </h2>
       <p>
-        {profile?.name ?? '请先选择可用账户'} · {choice?.model ?? '默认模型'} ·{' '}
-        {engine(profile?.provider)}
+        {profile?.name ?? (route ? '请先选择可用账户' : '读取会话…')} ·{' '}
+        {choice?.model ?? '默认模型'} · {engine(profile?.provider)}
       </p>
       <Input
         aria-label="新会话名称"
@@ -208,7 +240,7 @@ export function BranchDialog({
       <p className="text-muted-foreground">
         {plan?.overflow ? '正文过长，已转为摘要。' : ''}
         {mode === 'summary' || plan?.overflow ? '摘要仅摘录首尾请求和最后回复的片段。' : ''}
-        仅重建所选对话文字，不复制工具、附件、审批或完全访问权限。原会话保留。
+        历史只带入对话文字，不继承工具、审批或完全访问权限。原会话保留。
       </p>
       {plan && (
         <details>
@@ -224,10 +256,11 @@ export function BranchDialog({
           </pre>
         </details>
       )}
+      {controls}
       <Textarea
         aria-label="分支草稿"
         className="max-h-32"
-        value={draft}
+        value={retry ? stripReferences(draft, references) : draft}
         placeholder="新会话草稿"
         onChange={(e) => setDraft(e.target.value)}
       />
@@ -244,6 +277,7 @@ export function BranchDialog({
           size="sm"
           disabled={
             busy ||
+            blocked ||
             !profile ||
             !route ||
             draft.length > 24000 ||

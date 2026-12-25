@@ -31,11 +31,13 @@ export function readSnapshot(
     .all()
   const sessions = db
     .prepare(
-      `SELECT ${publicColumns},(SELECT avatar FROM custom_bots WHERE id=sessions.id) AS botAvatar FROM sessions WHERE workspaceId IN (SELECT id FROM workspaces WHERE archived=0) ORDER BY rowid`
+      `SELECT ${publicColumns},EXISTS(SELECT 1 FROM session_merges WHERE sessionId=sessions.id AND request='{}') AS hasCarry,(SELECT name FROM branch_roles WHERE sessionId=sessions.id) AS roleName,(SELECT avatar FROM custom_bots WHERE id=sessions.id) AS botAvatar FROM sessions WHERE workspaceId IN (SELECT id FROM workspaces WHERE archived=0) ORDER BY rowid`
     )
     .all()
     .map((session) => ({
       ...session,
+      hasCarry: session.hasCarry ? true : undefined,
+      roleName: session.roleName ?? undefined,
       botAvatar: session.botAvatar ?? undefined,
       queue: queues.get(String(session.id)) ?? emptyQueue,
       editApproval: session.approvalKind === 'edit',

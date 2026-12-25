@@ -86,7 +86,11 @@ export function searchSnapshot(
         sessionId: session.id,
         label: session.title,
         detail:
-          session.id === codexBotId ? 'Bots' : workspace.kind === 'chat' ? 'Chats' : workspace.name
+          session.id === codexBotId || session.botAvatar !== undefined
+            ? 'Bots'
+            : workspace.kind === 'chat'
+              ? 'Chats'
+              : workspace.name
       })
     }
   }

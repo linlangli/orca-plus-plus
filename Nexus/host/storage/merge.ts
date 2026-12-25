@@ -1,6 +1,6 @@
 import type { Database } from '../adapters/orca/runtime'
 import { mergeInput, type MergeInput, type MergeSource } from '../../protocol/merge'
-import { planMerge, roles } from '../../protocol/merge-history'
+import { inheritedMessages, planMerge, roles } from '../../protocol/merge-history'
 
 export const mergeSchema = `
  CREATE TABLE session_merges(
@@ -50,6 +50,12 @@ function isEntryType(value: unknown): value is keyof typeof roles {
 }
 
 function* history(db: Database, workspaceId: string, source: MergeSource) {
+  const branch = db
+    .prepare("SELECT context FROM session_merges WHERE sessionId=? AND request='{}'")
+    .get(source.id)
+  if (typeof branch?.context === 'string') {
+    yield* inheritedMessages(branch.context)
+  }
   const rows = db
     .prepare(`
     SELECT e.sequence,e.type,e.text FROM events e JOIN sessions s ON e.sessionId=s.id

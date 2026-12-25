@@ -6,7 +6,7 @@ import { runAgy } from '../adapters/orca/agy'
 import { runClaude } from '../adapters/orca/claude'
 import { runCodex, type AgentInput } from '../adapters/orca/codex'
 import type { Routing } from './routing'
-import type { Journal } from '../storage/journal'
+import type { Journal, MessageAttachments } from '../storage/journal'
 import { EditReviewService } from './edit-review'
 import { projectTool } from './project-tools'
 import { operation, type TextChange } from '../storage/change-log'
@@ -79,13 +79,13 @@ export class Runs {
     prompt: string,
     input = prompt,
     queueVersion?: number,
-    images?: string[]
+    files: MessageAttachments = {}
   ) {
-    const target = this.journal.begin(sessionId, runId, prompt, queueVersion)
+    const target = this.journal.begin(sessionId, runId, prompt, queueVersion, files)
     if (target) {
       const run: ActiveRun = { controller: new AbortController(), sessionId }
       this.active.set(runId, run)
-      run.completion = this.execute(runId, run, target, input, images)
+      run.completion = this.execute(runId, run, target, input, files.images)
     }
     return runId
   }

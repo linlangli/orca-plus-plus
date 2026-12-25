@@ -45,6 +45,7 @@ const bridge: NexusBridge = {
   deleteChat: (id, runId) => ipcRenderer.invoke('nexus:deleteChat', alias, id, runId),
   bot: (action) => ipcRenderer.invoke('nexus:bot', alias, action),
   newChat: (bot) => ipcRenderer.invoke('nexus:chat', alias, bot),
+  branchHistory: (id) => ipcRenderer.invoke('nexus:branchHistory', alias, id),
   merge: (input) => ipcRenderer.invoke('nexus:merge', alias, input),
   rename: (entity, id, title) => ipcRenderer.invoke('nexus:rename', alias, entity, id, title),
   files: (workspaceId, query) => ipcRenderer.invoke('nexus:files', alias, workspaceId, query),

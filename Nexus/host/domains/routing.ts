@@ -5,7 +5,16 @@ import { z } from 'zod'
 import { discoverCodex } from '../adapters/orca/codex-discovery'
 import { agyModels } from '../adapters/orca/agy-models'
 import { Profiles } from './profiles'
-import { selection, effort, type Selection, type RouteState } from '../../protocol/routing'
+import { engine } from '../../protocol/profiles'
+import type { Snapshot } from '../../protocol'
+import {
+  effortLabels,
+  selection,
+  effort,
+  type Selection,
+  type RouteRequest,
+  type RouteState
+} from '../../protocol/routing'
 import type { Journal } from '../storage/journal'
 
 const catalog = z.object({
@@ -100,20 +109,52 @@ export class Routing {
     }
     return id
   }
-  query(
-    journal: Journal,
-    input: {
-      sessionId: string
-      choice?: Selection
-      providers?: boolean
-      setDefault?: boolean
-      carry?: string
+  remote(snapshot: Snapshot | null) {
+    if (!snapshot) {
+      return null
     }
-  ) {
+    const accounts = new Map(this.registry.list().map((p) => [p.id, p]))
+    const fallback = defaults(this.home)
+    const chats = new Set(snapshot.workspaces.filter((w) => w.kind === 'chat').map((w) => w.id))
+    for (const session of snapshot.sessions) {
+      const file = this.file(session.id)
+      const choice = existsSync(file) ? this.read(session.id) : fallback
+      const profile = accounts.get(choice.profile)
+      const permission = chats.has(session.workspaceId)
+        ? '仅聊天'
+        : choice.readOnly
+          ? '只读'
+          : choice.fullAccess
+            ? '完全访问'
+            : session.canEdit || profile?.provider === 'anthropic'
+              ? '编辑需确认'
+              : '按需审批'
+      const model = choice.model ?? (choice.profile === 'default' ? fallback.model : undefined)
+      session.remote = {
+        account: profile?.name.replace(/[^\s@]+@[^\s@]+/g, '已隐藏邮箱') ?? '账户已删除',
+        model: model ?? '主机默认模型',
+        agent: profile ? engine(profile.provider) : '未选择',
+        permission,
+        level: choice.effort ? effortLabels[choice.effort] : undefined,
+        unavailable: !profile || !!profile.disabled
+      }
+    }
+    return snapshot
+  }
+  async resolve(journal: Journal, input: RouteRequest, busy: boolean) {
+    if (input.choice && busy) {
+      throw new Error('请稍后重试')
+    }
+    if (input.discover) {
+      await this.discover(input.discover)
+    }
+    return this.query(journal, input)
+  }
+  private query(journal: Journal, input: RouteRequest) {
     const { sessionId: id, choice, carry, setDefault } = input
     const inherited = journal.links.inherited(id)
     if (
-      carry &&
+      (carry || input.roleFrom) &&
       (!choice || journal.links.mergedHistory(id) || !journal.links.unused(id) || setDefault)
     ) {
       throw new Error('只能将历史带入空白新会话')
@@ -122,8 +163,15 @@ export class Routing {
       throw new Error('请新建会话切换账户')
     }
     const state = this.options(journal, id, choice, setDefault)
-    if (carry) {
-      journal.links.carry(id, carry)
+    if (carry || input.roleFrom) {
+      journal.links.carry(id, carry, input.roleFrom)
+    }
+    if (input.attachmentsFor) {
+      state.images = journal.links.images(id, input.attachmentsFor)
+      state.references = journal.links.references(id, input.attachmentsFor)
+    }
+    if (choice) {
+      journal.capabilitiesChanged()
     }
     state.preferred = this.preferred()
     state.inherited = carry ?? inherited ?? journal.links.mergedHistory(id)
