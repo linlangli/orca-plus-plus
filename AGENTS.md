@@ -6,6 +6,11 @@
 - Stacked PRs: `ORCA_CODE_QUALITY_BASE=<ref>` or `--base=<ref>`; `--base=HEAD` covers only uncommitted edits.
 - CI: `gh pr checks --watch` or `gh run watch <id> --compact --exit-status` (no polling). Read failures with `gh run view <id> --log-failed`; for long logs, filter with `grep -nE "error|FAIL|✗"` instead of tailing.
 
+# Local Nexus Builds
+
+- On the user's Mac, whenever you rebuild Nexus and `~/Desktop/Nexus.app` exists, deploy the fresh build to the app bundle that the desktop icon resolves to. Preserve the desktop link, app identity, and user data.
+- Stage the update, verify the updated bundle's signature and that its installed artifacts match the fresh build, then replace the bundle. Leave any running Nexus session open unless the user asks to restart it.
+
 # Repo Rules
 
 - Ensure main is always releasable
