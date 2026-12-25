@@ -102,6 +102,7 @@ function createRemoteControl(api) {
           : ic('MessageSquare', 17, 'mut')
   const action = (k, content, cl = '', title = '', disabled = false) =>
     `<button type="button" data-rx="${k}" class="${cl}"${title ? ' aria-label="' + esc(title) + '" title="' + esc(title) + '"' : ''}${disabled ? ' disabled' : ''}>${content}</button>`
+  const devices = createRemoteDevices(api, { action, status, glyph, recent, store, local })
   function live(i, n) {
     return Object.values(store().jobs).find(
       (j) => j.host === i && j.n === n && j.state === 'running'
@@ -124,7 +125,7 @@ function createRemoteControl(api) {
       if (job.unread && !rows.some(([i, n]) => i === job.host && n === job.n))
         rows.push([job.host, job.n, '已完成', 'green'])
     }
-    return rows
+    return rows.filter(([i]) => devices.visible(i))
   }
   function badge() {
     const waiting = tasks().filter((r) => r[3] === 'orange')
@@ -178,8 +179,9 @@ function createRemoteControl(api) {
     const waiting = rows.filter((r) => r[3] === 'orange')
     const rest = rows.filter((r) => r[3] !== 'orange')
     return `<div class="pop hostmenu rx-menu" role="dialog" aria-label="切换主机">
-      <div class="fl caption-label">我的电脑${fill}<small>${hosts.filter((_, i) => status(i) !== '离线').length} 台在线</small></div>
-      ${hosts.map(([name], i) => btn('host:' + i, glyph(i) + stack(name, esc(recent(i))) + fill + `<small class="rx-lag ${status(i) === '离线' ? 'orange' : ''}">${status(i)}</small><span class="rx-check">${api.host === i ? ic('Check', 14) : ''}</span>`, 'mi rx-host ' + (api.host === i ? 'cur' : ''))).join('')}
+      <div class="fl caption-label">我的电脑${fill}<small>${devices.ids().filter((i) => status(i) !== '离线').length} 台在线</small></div>
+      <div class="hd-list">${devices.rows()}</div>
+      ${action('add-host', ic('Plus', 16) + '添加远程设备', 'mi hd-add')}
       ${waiting.length ? line + '<div class="caption-label">待处理 · ' + waiting.length + '</div>' + taskList(waiting, true) : ''}
       ${rest.length ? line + '<div class="caption-label">跨设备任务 · ' + rest.length + '</div>' + taskList(rest.slice(0, 2), true) : ''}
       ${line}${btn('page:devices', ic('MonitorSmartphone', 16) + '连接配置' + fill + (rest.length > 2 ? '<small>全部任务</small>' : '') + ic('ChevronRight', 14, 'mut'), 'mi')}
@@ -206,11 +208,13 @@ function createRemoteControl(api) {
       <div class="ba-scroll" data-scroll="rx-devices"><div class="ba-wrap">
       <div class="ba-heading fl">${ic('MonitorSmartphone', 20)}<h1>连接配置</h1>${fill}${action('pair', ic('Plus', 15) + '配对设备', 'contrast')}</div>
       ${path(h)}
-      <div class="ba-sub fl">我的电脑${fill}<small>${hosts.length} 台</small></div>
+      <div class="ba-sub fl">我的电脑${fill}<small>${devices.ids().length} 台</small></div>
       <div class="rx-table">${hosts
-        .map(
-          ([name], i) => `<div class="rx-device">
-      ${action('info:' + i, glyph(i, 18) + stack(name, labels[i]), 'fl rx-name')}
+        .map(([name], i) =>
+          !devices.visible(i)
+            ? ''
+            : `<div class="rx-device" data-device="${i}">
+      ${action('info:' + i, glyph(i, 18) + stack(name, labels[i] ?? 'Linux'), 'fl rx-name')}
       <span class="el">${esc(recent(i))}</span>
       <small class="${status(i) === '离线' ? 'orange' : 'mut'}">${status(i)}</small>
       ${status(i) === '离线' ? action('retry:' + i, '重新连接', 'ba-soft') : i === h ? action('info:' + i, '正在使用' + ic('ChevronRight', 13), 'rx-current green') : btn('host:' + i, i === local ? '切回本机' : '切换主机', 'ba-soft')}</div>`
@@ -420,6 +424,7 @@ function createRemoteControl(api) {
     }
   }
   function after() {
+    devices.after()
     const tip = main.querySelector('[data-expiry]')
     clearInterval(clock)
     if (tip) {
@@ -506,13 +511,14 @@ function createRemoteControl(api) {
     if (duet) phone.preset()
   }
   function display() {
-    let html = modal()
+    let html = modal() + devices.modal()
     if (duet) html += phone.view()
     return html
   }
   function handle(k) {
     const [op, option, value] = k.split(':'),
       i = Number(option)
+    if (devices.run(op, i)) return
     if (op === 'task') {
       read(i, Number(value))
       layer = ''
@@ -597,6 +603,8 @@ function createRemoteControl(api) {
         e.stopImmediatePropagation()
         e.preventDefault()
         handle(hit.dataset.rx)
+      } else if (e.target.closest('.hd-sheet')) {
+        e.stopImmediatePropagation()
       } else if (e.target.classList.contains('rx-shade')) {
         e.stopImmediatePropagation()
         handle('close')
@@ -671,6 +679,7 @@ function createRemoteControl(api) {
     after,
     center,
     hostMenu,
+    syncDevices: devices.sync,
     badge,
     banner,
     read,

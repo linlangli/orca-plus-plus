@@ -115,10 +115,10 @@
       ['北欧路线灵感', '整理本周阅读清单', '给作品集取个名字'],
       ['周会备忘', '开发计划'],
       ['拍摄日程', '素材备份']
-    ][i]
+    ][i] ?? []
   const names = (i = host) => [
     hosts[i][6],
-    ['优化图片加载', '统一导航图标', '参考图整理'][i],
+    ['优化图片加载', '统一导航图标', '参考图整理'][i] ?? '项目计划',
     ...chats(i)
   ]
   const curr = () =>
@@ -665,6 +665,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     stateInput.value = JSON.stringify(data)
   }
   function restore() {
+    remote.syncDevices()
     const d = data.desk
     ;[account, model, level] = defaultModel()
     if (d) {
@@ -1195,6 +1196,10 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     open: () => tabTo('preview')
   })
   const remote = createRemoteControl({
+    backToLocal() {
+      chooseHost(1)
+      pop = 'host'
+    },
     main,
     root,
     board,

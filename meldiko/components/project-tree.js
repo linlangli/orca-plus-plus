@@ -14,11 +14,12 @@ function createProjectTree(api) {
   const base = () => (api.host === 2 ? 'D:/Projects' : '~/Projects')
   function seed() {
     const [, , , , first, tree, title] = api.hostInfo
-    const other = [
-      ['Studio Index', 'Archive'],
-      ['Launchpad', 'Dotfiles'],
-      ['Motion', 'Playground']
-    ][api.host]
+    const other =
+      [
+        ['Studio Index', 'Archive'],
+        ['Launchpad', 'Dotfiles'],
+        ['Motion', 'Playground']
+      ][api.host] ?? []
     const items = []
     for (const [index, name] of [first, ...other].entries()) {
       const path = base() + '/' + slug(name)

@@ -358,3 +358,83 @@
   opacity: 0.38;
   cursor: default;
 }
+
+#mock .hd-list {
+  max-height: 275px;
+  overflow: auto;
+}
+#mock .hd-row {
+  gap: 0;
+  border-radius: 9px;
+  padding-right: 5px;
+}
+#mock .hd-row:is(:hover, .hd-selected),
+#mock .hostbtn.hd-selected {
+  background: var(--sel);
+}
+#mock .hd-row .rx-host {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  padding-right: 5px;
+}
+#mock .hd-row .stack,
+#mock .hd-identity .stack {
+  min-width: 0;
+}
+#mock .hd-row .stack > *,
+#mock .hd-identity b,
+#mock .hostbtn b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mock .hd-more {
+  color: var(--mut);
+  flex: none;
+}
+#mock .hd-menu {
+  z-index: 52;
+  width: 192px;
+}
+#mock .hd-menu .mi {
+  height: 33px;
+}
+#mock .hd-red,
+#mock .hd-menu .hd-red .ico {
+  color: var(--red);
+}
+#mock .hd-add {
+  margin-top: 3px;
+  color: var(--sub);
+}
+#mock .hd-sheet .ba-field + .ba-field {
+  margin-top: 15px;
+}
+#mock .hd-sheet .ba-field input:focus {
+  box-shadow: none;
+  background: var(--sel);
+}
+#mock .hd-sheet footer {
+  border: 0;
+  padding-top: 0;
+}
+#mock .hd-identity {
+  padding: 12px;
+  gap: 12px;
+  border-radius: 10px;
+  background: var(--shade);
+  margin-bottom: 12px;
+}
+#mock .hd-code {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 4px;
+  margin-bottom: 10px;
+}
+#mock .hd-sheet [data-hd-time] {
+  display: block;
+  text-align: center;
+}
