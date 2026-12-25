@@ -34,7 +34,9 @@ import {
   type ProjectSettings,
   type ProjectAction
 } from './project'
+import { workAction, type WorkAction, type WorkResult } from './workbench'
 const local = [
+  z.strictObject({ method: z.literal('work'), workspaceId: id, action: workAction }),
   z.strictObject({ method: z.literal('organize'), id, action: libraryAction }),
   z.strictObject({ method: z.literal('project'), workspaceId: id, action: projectAction }),
   z.strictObject({ method: z.literal('bot'), action: botAction }),
@@ -255,6 +257,7 @@ export type NexusBridge = {
     known?: string
   ): Promise<Snapshot | null>
   snapshot(after?: number, hostId?: string, known?: string): Promise<Snapshot | null>
+  work(id: string, action: WorkAction): Promise<WorkResult>
   organize(id: string, action: LibraryAction): Promise<void>
   selectDirectory(): Promise<string | null>
   chooseFolder(projectId?: string): Promise<string | null>

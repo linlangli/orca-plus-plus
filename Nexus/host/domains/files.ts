@@ -56,7 +56,7 @@ async function list(root: string, path?: string): Promise<FileResult> {
 
 const moduleDir = import.meta.dirname
 const release = basename(moduleDir) === 'modules' ? dirname(moduleDir) : moduleDir
-const ripgrep = join(
+export const ripgrep = join(
   release,
   BUNDLED_RIPGREP_RESOURCE_DIR,
   bundledRipgrepBinaryName(process.platform)

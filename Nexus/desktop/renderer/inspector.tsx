@@ -233,6 +233,7 @@ export function Inspector({
               </p>
             ) : (
               <FilePanel
+                local={local}
                 viewKey={inspector.viewKey(mode)}
                 key={mode === 'files' ? panel.revision : 0}
                 workspaceId={workspaceId}

@@ -1,3 +1,4 @@
+import { workFiles } from '../domains/workbench-files'
 import { privateDirectory } from './private-directory'
 import type { BotSettings } from '../../protocol/bots'
 import { randomBytes, randomUUID } from 'node:crypto'
@@ -139,6 +140,8 @@ async function serve() {
       }
       case 'planWorktree':
         return planWorktree(journal.projectRoot(c.input.projectId), c.input)
+      case 'work':
+        return workFiles(journal, c.workspaceId, c.action, () => runs.writing)
       case 'organize':
         if (runs.writing || creating.size) {
           throw new Error('正在写入项目，请稍后重试')

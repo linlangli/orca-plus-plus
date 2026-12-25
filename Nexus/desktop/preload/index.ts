@@ -41,6 +41,7 @@ const bridge: NexusBridge = {
     ipcRenderer.invoke('nexus:snapshot', name, after, hostId, known),
   snapshot: (after, hostId, known) =>
     ipcRenderer.invoke('nexus:snapshot', alias, after, hostId, known),
+  work: (id, action) => ipcRenderer.invoke('nexus:work', alias, id, action),
   organize: (id, action) => ipcRenderer.invoke('nexus:organize', alias, id, action),
   selectDirectory: () => ipcRenderer.invoke('nexus:directory', alias),
   chooseFolder: (projectId) => ipcRenderer.invoke('nexus:folder', alias, projectId),

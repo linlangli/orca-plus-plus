@@ -25,6 +25,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home, local, localEndpoint } from '../../client/local'
 import { impact, imageInputs, entity } from '../../protocol'
+import { workAction, workResult } from '../../protocol/workbench'
 import { libraryAction } from '../../protocol/library'
 import { projectAction } from '../../protocol/project'
 import { fileQuery, fileResult } from '../../protocol/files'
@@ -220,6 +221,15 @@ async function open() {
       id: String(id),
       title: String(title)
     })
+  )
+  handle('work', async (name, id, action) =>
+    workResult.parse(
+      await request(localOnly(name), {
+        method: 'work',
+        workspaceId: String(id),
+        action: workAction.parse(action)
+      })
+    )
   )
   handle('organize', (name, id, action) =>
     request(localOnly(name), {
