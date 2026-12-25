@@ -1,5 +1,5 @@
 import { SessionLinks } from './session-links'
-import { codexBotId } from '../../protocol/bots'
+import { ChatStore } from './chat-store'
 import { randomUUID } from 'node:crypto'
 import { transaction } from './transaction'
 import { readSnapshot } from './snapshot'
@@ -18,12 +18,16 @@ export class Journal {
   readonly hostId: string
   readonly changes: ChangeLog
   readonly links: SessionLinks
+  readonly chats: ChatStore
   readonly queue: MessageQueue
   private boot = randomUUID()
   private readonly db: Database
   constructor(path: string) {
     const db = new Database(path)
     this.db = db
+    this.chats = new ChatStore(db, () => {
+      this.boot = randomUUID()
+    })
     this.links = new SessionLinks(db)
     this.queue = new MessageQueue(db)
     this.changes = new ChangeLog(db)
@@ -32,6 +36,7 @@ export class Journal {
       db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL')
       this.hostId = transaction(this.db, () => {
         migrate(db, version)
+        this.chats.initialize()
         this.changes.recover()
         this.queue.recover()
         const hostId = db.prepare('SELECT hostId FROM identity').get()?.hostId
@@ -57,8 +62,8 @@ export class Journal {
   capabilitiesChanged() {
     this.capabilities++
   }
-  snapshot(after: number, known?: string): Snapshot | null {
-    return readSnapshot(
+  snapshot(after: number, known?: string, canSteer?: (id: string) => boolean): Snapshot | null {
+    const snapshot = readSnapshot(
       this.db,
       this.hostId,
       this.boot,
@@ -67,6 +72,12 @@ export class Journal {
       known,
       this.capabilities
     )
+    for (const session of snapshot?.sessions ?? []) {
+      if (session.runId && session.status === 'running') {
+        session.canSteer = canSteer?.(session.runId)
+      }
+    }
+    return snapshot
   }
   attention() {
     return readAttention(this.db, this.hostId)
@@ -127,63 +138,6 @@ export class Journal {
       throw new Error('未找到项目工作树')
     }
     return String(row.path)
-  }
-
-  chat(id: string, path: string) {
-    return transaction(this.db, () => {
-      const existing = this.db
-        .prepare("SELECT id FROM workspaces WHERE id=? AND kind='chat' AND path=?")
-        .get(id, path)
-      if (!existing) {
-        const bot = id === codexBotId
-        this.db
-          .prepare("INSERT INTO workspaces(id,path,name,kind) VALUES (?,?,?,'chat')")
-          .run(id, path, bot ? 'Bots' : 'Chats')
-        this.db
-          .prepare(
-            "INSERT INTO sessions(id,workspaceId,title,status,customTitle) VALUES (?,?,?,'idle',?)"
-          )
-          .run(id, id, bot ? 'Codex' : '新聊天', bot ? 1 : 0)
-      }
-      return id
-    })
-  }
-
-  deleteChat(id: string, runId: string | null) {
-    transaction(this.db, () => {
-      const row = this.db
-        .prepare(`SELECT s.status,s.runId FROM sessions s JOIN workspaces w ON s.workspaceId=w.id
-        WHERE s.id=? AND w.id=s.id AND w.kind='chat'`)
-        .get(id)
-      if (!row || row.runId !== runId) {
-        throw new Error('聊天已变化，请重新确认')
-      }
-      if (
-        ['running', 'stopping', 'approval'].includes(String(row.status)) ||
-        this.db.prepare('SELECT 1 FROM message_queue WHERE sessionId=?').get(id)
-      ) {
-        throw new Error('请先结束任务并处理排队消息')
-      }
-      this.db
-        .prepare('DELETE FROM supplements WHERE runId IN (SELECT id FROM runs WHERE sessionId=?)')
-        .run(id)
-      this.db.prepare('DELETE FROM queue_state WHERE sessionId=?').run(id)
-      this.db.prepare('DELETE FROM session_merges WHERE sessionId=?').run(id)
-      this.db.prepare('DELETE FROM events WHERE sessionId=?').run(id)
-      this.db.prepare('DELETE FROM runs WHERE sessionId=?').run(id)
-      if (id === codexBotId) {
-        this.db
-          .prepare(
-            "UPDATE sessions SET threadId=NULL,runId=NULL,approvalId=NULL,status='idle' WHERE id=?"
-          )
-          .run(id)
-      } else {
-        this.db.prepare('DELETE FROM sessions WHERE id=?').run(id)
-        this.db.prepare('DELETE FROM workspaces WHERE id=?').run(id)
-      }
-    })
-    // SQLite may reuse the last event sequence after deletion.
-    this.boot = randomUUID()
   }
 
   merge(input: MergeInput, id: string) {
@@ -257,7 +211,9 @@ export class Journal {
         cwd: String(row.path),
         chat: row.kind === 'chat',
         canEdit: row.kind === 'folder' && (!row.threadId || !!row.editTools),
-        context: row.threadId ? undefined : mergeContext(this.db, sessionId),
+        context:
+          this.chats.prompt(sessionId) ??
+          (row.threadId ? undefined : mergeContext(this.db, sessionId)),
         threadId: typeof row.threadId === 'string' ? row.threadId : undefined
       }
     })

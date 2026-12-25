@@ -31,11 +31,12 @@ export function readSnapshot(
     .all()
   const sessions = db
     .prepare(
-      `SELECT ${publicColumns} FROM sessions WHERE workspaceId IN (SELECT id FROM workspaces WHERE archived=0) ORDER BY rowid`
+      `SELECT ${publicColumns},(SELECT avatar FROM custom_bots WHERE id=sessions.id) AS botAvatar FROM sessions WHERE workspaceId IN (SELECT id FROM workspaces WHERE archived=0) ORDER BY rowid`
     )
     .all()
     .map((session) => ({
       ...session,
+      botAvatar: session.botAvatar ?? undefined,
       queue: queues.get(String(session.id)) ?? emptyQueue,
       editApproval: session.approvalKind === 'edit',
       hasThread: !!session.hasThread,

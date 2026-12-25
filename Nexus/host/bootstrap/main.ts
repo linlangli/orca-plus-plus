@@ -1,3 +1,4 @@
+import type { BotSettings } from '../../protocol/bots'
 import { randomBytes, randomUUID } from 'node:crypto'
 import {
   existsSync,
@@ -73,6 +74,11 @@ async function serve() {
         .devices()
         .some((d) => d.deviceId === device && d.status === 'paired'))
   const delivery = new DeliveryService(journal, runs, routing, allowed)
+  function openChat(id: string, settings?: BotSettings) {
+    const dir = join(chats, id)
+    privateDirectory(dir)
+    return routing.initialize(journal, journal.chats.create(id, folder(dir), settings))
+  }
   let lastCall = Date.now()
 
   async function shutdown() {
@@ -168,25 +174,17 @@ async function serve() {
             throw new Error('连接或设备授权已失效，本次未写入')
           }
         })
-      case 'snapshot': {
-        const snapshot = journal.snapshot(c.after, c.known)
-        for (const session of snapshot?.sessions ?? []) {
-          if (session.runId && session.status === 'running') {
-            session.canSteer = runs.canSteer(session.runId)
-          }
-        }
-        return snapshot
-      }
+      case 'snapshot':
+        return journal.snapshot(c.after, c.known, (id) => runs.canSteer(id))
       case 'new':
         return routing.initialize(journal, journal.create(c.workspaceId, c.operationId))
+      case 'bot':
+        return journal.chats.manage(c.action, openChat)
       case 'deleteChat':
-        journal.deleteChat(c.sessionId, c.runId)
+        journal.chats.remove(c.sessionId, c.runId)
         return null
-      case 'chat': {
-        const dir = join(chats, c.operationId)
-        privateDirectory(dir)
-        return routing.initialize(journal, journal.chat(c.operationId, folder(dir)))
-      }
+      case 'chat':
+        return openChat(c.operationId)
       case 'merge':
         return routing.initialize(journal, journal.merge(c.input, c.operationId))
       case 'rename':

@@ -1,3 +1,4 @@
+import { botAction } from './bots'
 import { z } from 'zod'
 import { citations, type Citation } from './citations'
 import { delivery, messageText, queueView, type Delivery } from './delivery'
@@ -32,9 +33,10 @@ import {
 } from './profiles'
 export const impact = z.array(z.object({ title: z.string(), queued: z.number() }))
 const local = [
-  z.strictObject({ method: z.literal('profiles'), action: profileAction }),
+  z.strictObject({ method: z.literal('bot'), action: botAction }),
   z.strictObject({ method: z.literal('impact'), profile: profileId }),
   z.strictObject({ method: z.literal('probeProvider'), input: providerProbe }),
+  z.strictObject({ method: z.literal('profiles'), action: profileAction }),
   z.strictObject({ method: z.literal('routing'), input: routeRequest }),
   z.strictObject({
     method: z.literal('account'),
@@ -179,8 +181,9 @@ export const snapshotSchema = z.object({
       approvalId: id.nullable(),
       editApproval: z.boolean(),
       hasThread: z.boolean(),
-      canEdit: z.boolean(),
+      botAvatar: z.string().max(16).optional(),
       canSteer: z.boolean().optional(),
+      canEdit: z.boolean(),
       queue: queueView,
       approvalText: z.string().nullable()
     })
