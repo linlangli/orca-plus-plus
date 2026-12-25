@@ -89,7 +89,11 @@ export class SessionLinks {
         const role = this.role(roleFrom)
         if (
           !role ||
-          !this.db.prepare("SELECT 1 FROM workspaces WHERE id=? AND kind='chat'").get(id) ||
+          !this.db
+            .prepare(
+              `SELECT 1 FROM sessions target JOIN workspaces w ON target.workspaceId=w.id JOIN sessions source ON source.id=? WHERE target.id=? AND target.runId IS NULL AND w.archived=0 AND (w.kind='chat' OR target.workspaceId=source.workspaceId)`
+            )
+            .get(roleFrom, id) ||
           this.role(id)
         ) {
           throw new Error('Bot 角色不可用')

@@ -185,6 +185,7 @@ export function Inspector({
       {panel.tabs.includes('project') && local && files && (
         <div className={panel.current === 'project' ? 'flex min-h-0 flex-1' : 'hidden'}>
           <ProjectPanel
+            key={current}
             snapshot={snapshot}
             workspace={workspaceId}
             current={current}

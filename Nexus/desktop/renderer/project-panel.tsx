@@ -16,10 +16,28 @@ export function ProjectPanel({
   current?: string
   created: (id: string) => void
 }) {
+  const project = snapshot.workspaces.find((w) => w.id === workspace)?.projectId
+  const memoryKey = `memory-draft.${snapshot.hostId}.${project}`
+  const draftKey = `handoff.${snapshot.hostId}.${workspace}.${current}`
   const [settings, set] = useState<ProjectSettings>()
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
-  const [handoff, write] = useState('')
+  const [handoff, changeDraft] = useState(() => localStorage.getItem(draftKey) ?? '')
+  function saveDraft(key: string, text: string | null) {
+    try {
+      if (text !== null) {
+        localStorage.setItem(key, text)
+      } else {
+        localStorage.removeItem(key)
+      }
+    } catch {
+      fail('草稿未能保存，请先复制内容')
+    }
+  }
+  function write(text: string) {
+    changeDraft(text)
+    saveDraft(draftKey, text || null)
+  }
   const [saved, mark] = useState(false)
   const bots = snapshot.sessions.filter((s) => s.botAvatar !== undefined)
   useEffect(() => {
@@ -27,7 +45,11 @@ export function ProjectPanel({
     void window.nexus.project(workspace, { kind: 'read' }).then(
       (r) => {
         if (live) {
-          set(r.settings)
+          const draft = localStorage.getItem(memoryKey)
+          set(draft === null ? r.settings : { ...r.settings, memory: draft })
+          if (draft !== null) {
+            fail('已恢复未保存的项目记忆，请核对后保存')
+          }
         }
       },
       (e) => {
@@ -39,7 +61,7 @@ export function ProjectPanel({
     return () => {
       live = false
     }
-  }, [workspace])
+  }, [workspace, memoryKey])
   async function submit(action: ProjectAction) {
     wait(true)
     fail('')
@@ -57,6 +79,8 @@ export function ProjectPanel({
         write('')
         created(result.sessionId)
       } else {
+        saveDraft(memoryKey, null)
+        fail('')
         set(result.settings)
         mark(true)
       }
@@ -109,6 +133,7 @@ export function ProjectPanel({
             value={settings.memory}
             onChange={(e) => {
               mark(false)
+              saveDraft(memoryKey, e.target.value)
               set({ ...settings, memory: e.target.value })
             }}
           />
