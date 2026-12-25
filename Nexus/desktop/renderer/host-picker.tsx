@@ -17,7 +17,8 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/compon
 import type { Snapshot } from '../../protocol'
 import { useAttention, type HostEntry, type TaskLink } from './attention-feed'
 
-import { peerActions, PeerDialog, type PeerView } from './peer-dialog'
+import { useDeviceMenu } from './device-menu'
+import { PeerDialog, type PeerView } from './peer-dialog'
 import { Actions, More } from './workbench-controls'
 
 export type Destination = Pick<TaskLink, 'sessionId' | 'hostId' | 'runId'>
@@ -50,16 +51,16 @@ const caption = 'px-2 py-1.5 text-2xs font-medium text-muted-foreground'
 function HostRow({
   entry,
   current,
-  show,
+  menu,
   select
 }: {
   entry: HostEntry
   current: boolean
-  show: (view: PeerView) => void
+  menu: ReturnType<typeof useDeviceMenu>
   select: () => void
 }) {
   const { alias, tasks } = entry
-  const actions = peerActions(entry, show)
+  const actions = menu.actions(entry)
   const status = entry.paused
     ? '已断开'
     : tasks === undefined
@@ -89,7 +90,7 @@ function HostRow({
             )}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-medium">{alias || tasks?.hostName || '本机'}</span>
+            <span className="block truncate font-medium">{menu.displayName(entry)}</span>
             {tasks?.items[0] && (
               <span className="block truncate text-2xs text-muted-foreground">
                 {tasks.items[0].scope} · {tasks.items[0].title}
@@ -183,7 +184,11 @@ export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switc
     failure,
     open
   )
-  const hostName = alias || snapshot?.hostName || '本机'
+  const menu = useDeviceMenu(show)
+  const groups = entries
+    .filter((entry) => entry.alias && entry.alias !== alias)
+    .map((entry) => ({ label: entry.alias, actions: menu.actions(entry) }))
+  const hostName = menu.displayName(entries[0])
   const online = !!snapshot && !failure
   function toggle(next: boolean) {
     if (next) {
@@ -212,7 +217,15 @@ export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switc
   return (
     <>
       <Popover open={open} onOpenChange={toggle}>
-        <Actions actions={peerActions(entries[0], show)}>
+        <Actions
+          actions={menu.actions(entries[0])}
+          groups={groups}
+          onOpenChange={(visible) => {
+            if (visible) {
+              reloadHosts()
+            }
+          }}
+        >
           <PopoverAnchor asChild>
             <div className="flex h-10 items-center gap-1 rounded-xl bg-foreground/5 hover:bg-sidebar-accent">
               <PopoverTrigger asChild>
@@ -223,7 +236,7 @@ export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switc
                 >
                   <Monitor />
                   <span className="min-w-0 truncate" title={hostName}>
-                    {hostName.replace(/\.local$/i, '')}
+                    {hostName}
                   </span>
                   <span className="ml-auto flex shrink-0 items-center gap-1.5 text-2xs font-normal text-muted-foreground">
                     <span
@@ -262,7 +275,7 @@ export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switc
             <HostRow
               key={entry.alias}
               entry={entry}
-              show={show}
+              menu={menu}
               current={alias === entry.alias}
               select={() => {
                 setOpen(false)
@@ -305,6 +318,7 @@ export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switc
       {view && (
         <PeerDialog
           view={view}
+          menu={menu}
           current={alias}
           close={() => setView(undefined)}
           changed={(destination) => {

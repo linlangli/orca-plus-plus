@@ -41,22 +41,50 @@ export type Action = {
 }
 const item =
   'flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-settings-detail outline-none data-highlighted:bg-accent data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:size-3.5'
-export function Actions({ actions, children }: { actions: Action[]; children: ReactElement }) {
+function contextItems(actions: Action[]) {
+  return actions.map((action) => (
+    <Menu.Item
+      key={action.id ?? action.label}
+      className={action.destructive ? `${item} text-destructive` : item}
+      disabled={action.disabled}
+      onSelect={action.run}
+    >
+      {action.icon}
+      {action.label}
+    </Menu.Item>
+  ))
+}
+
+export function Actions({
+  actions,
+  groups,
+  onOpenChange,
+  children
+}: {
+  actions: Action[]
+  groups?: { label: string; actions: Action[] }[]
+  onOpenChange?: (open: boolean) => void
+  children: ReactElement
+}) {
   return (
-    <Menu.Root>
+    <Menu.Root onOpenChange={onOpenChange}>
       <Menu.Trigger asChild>{children}</Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content className={`${MENU_SURFACE_CLASS} z-50 min-w-40`}>
-          {actions.map((a) => (
-            <Menu.Item
-              key={a.label}
-              className={a.destructive ? `${item} text-destructive` : item}
-              disabled={a.disabled}
-              onSelect={a.run}
-            >
-              {a.icon}
-              {a.label}
-            </Menu.Item>
+        <Menu.Content
+          className={`${MENU_SURFACE_CLASS} z-50 min-w-40 max-h-[var(--radix-context-menu-content-available-height)] overflow-y-auto`}
+        >
+          {contextItems(actions)}
+          {groups?.map((group) => (
+            <Menu.Group key={group.label} aria-label={group.label}>
+              <Menu.Separator className="my-1 h-px bg-border" />
+              <Menu.Label
+                className="max-w-64 truncate px-2 py-1 text-2xs font-medium text-muted-foreground"
+                title={group.label}
+              >
+                {group.label}
+              </Menu.Label>
+              {contextItems(group.actions)}
+            </Menu.Group>
           ))}
         </Menu.Content>
       </Menu.Portal>

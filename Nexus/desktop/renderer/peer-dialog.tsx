@@ -1,18 +1,19 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Link2, Monitor, Pencil, RotateCw, ShieldCheck, Trash2, X } from 'lucide-react'
+import { Monitor, Pencil, ShieldCheck, Smartphone, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MobileAccess } from './mobile-access'
 import { Input } from '@/components/ui/input'
 import type { Pairing } from '../../protocol/peers'
 import type { HostEntry } from './attention-feed'
 import { explain } from './session-state'
-import type { Action } from './workbench-controls'
+import type { useDeviceMenu } from './device-menu'
 
 const titles = {
   pair: '添加远程设备',
   rename: '编辑设备名称',
-  delete: '移除设备',
+  delete: '移除远程设备',
   info: '设备详情',
+  mobile: '手机连接信息',
   reconnect: '重新连接',
   disconnect: '断开连接'
 }
@@ -20,29 +21,15 @@ const submitLabels = { ...titles, pair: '下一步', rename: '保存', delete: '
 type Operation = keyof typeof titles
 export type PeerView = { kind: Operation; entry: HostEntry }
 
-export function peerActions(entry: HostEntry, show: (view: PeerView) => void): Action[] {
-  const run = (kind: Operation) => () => show({ kind, entry })
-  const info = { label: titles.info, icon: <Monitor />, run: run('info') }
-  if (!entry.alias) {
-    return [info]
-  }
-  return [
-    { label: '编辑名称', icon: <Pencil />, run: run('rename') },
-    info,
-    entry.tasks
-      ? { label: titles.disconnect, icon: <Link2 />, run: run('disconnect') }
-      : { label: titles.reconnect, icon: <RotateCw />, run: run('reconnect') },
-    { label: titles.delete, icon: <Trash2 />, destructive: true, run: run('delete') }
-  ]
-}
-
 export function PeerDialog({
   view,
+  menu,
   current,
   close,
   changed
 }: {
   view: PeerView
+  menu: ReturnType<typeof useDeviceMenu>
   current: string
   close: () => void
   changed: (destination?: string) => void
@@ -56,6 +43,7 @@ export function PeerDialog({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const named = kind === 'rename' || kind === 'pair'
+  const actionable = kind !== 'info' && kind !== 'mobile'
   const active = current === alias
   const title = pair ? '核对配对信息' : titles[kind]
   const Icon = pair
@@ -64,7 +52,9 @@ export function PeerDialog({
       ? Trash2
       : kind === 'rename'
         ? Pencil
-        : Monitor
+        : kind === 'mobile'
+          ? Smartphone
+          : Monitor
   useEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
@@ -106,7 +96,7 @@ export function PeerDialog({
     close()
   }
   async function submit(form: HTMLFormElement) {
-    if (busy || pair || kind === 'info') {
+    if (busy || pair || !actionable) {
       return
     }
     const fields = new FormData(form)
@@ -114,7 +104,10 @@ export function PeerDialog({
     setBusy(true)
     setError('')
     try {
-      if (kind === 'pair') {
+      if (kind === 'rename' && !alias) {
+        menu.renameLocal(next)
+        close()
+      } else if (kind === 'pair') {
         const identity = await window.nexus.managePeer({
           kind,
           name: next,
@@ -127,6 +120,9 @@ export function PeerDialog({
         await window.nexus.managePeer(
           kind === 'rename' ? { kind, name: alias, next } : { kind, name: alias }
         )
+        if (menu.mobile?.name === alias && kind !== 'reconnect' && next !== alias) {
+          await menu.stopMobile(alias)
+        }
         changed(kind === 'reconnect' ? alias : active ? (kind === 'rename' ? next : '') : undefined)
       }
     } catch (reason) {
@@ -168,7 +164,12 @@ export function PeerDialog({
             <X />
           </Button>
         </header>
-        {pair ? (
+        {kind === 'mobile' ? (
+          <MobileAccess
+            entry={menu.mobile?.name === alias ? menu.mobile : null}
+            error={menu.error}
+          />
+        ) : pair ? (
           <div className="space-y-3">
             <p>
               请在远端运行 <code className="select-text">node Nexus/out/cli.mjs devices</code>
@@ -194,7 +195,7 @@ export function PeerDialog({
               <span className="text-muted-foreground">设备名称</span>
               <Input
                 name="name"
-                defaultValue={kind === 'rename' ? alias : ''}
+                defaultValue={kind === 'rename' ? menu.displayName(view.entry) : ''}
                 required
                 maxLength={48}
                 placeholder="例如：工作室主机"
@@ -225,7 +226,7 @@ export function PeerDialog({
             <div className="flex items-center gap-3 rounded-xl bg-muted p-3">
               <Monitor className="size-5 shrink-0" />
               <div className="min-w-0">
-                <p className="truncate font-medium">{alias || tasks?.hostName || '本机'}</p>
+                <p className="truncate font-medium">{menu.displayName(view.entry)}</p>
                 <p className="text-muted-foreground">
                   {active && '当前设备 · '}
                   {paused
@@ -240,7 +241,6 @@ export function PeerDialog({
                 </p>
               </div>
             </div>
-            {kind === 'info' && <MobileAccess alias={alias} />}
             {kind === 'info' && tasks && (
               <dl className="grid select-text grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
                 <dt className="text-muted-foreground">主机名称</dt>
@@ -268,7 +268,7 @@ export function PeerDialog({
             {error}
           </p>
         )}
-        {kind !== 'info' && (
+        {actionable && (
           <footer className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={cancel}>
               取消
