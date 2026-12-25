@@ -86,9 +86,6 @@ select option {
   background-color: var(--popover);
   color: var(--popover-foreground);
 }
-.composer:focus-within {
-  border-color: color-mix(in srgb, var(--foreground) 25%, var(--border));
-}
 @media (hover: hover) and (pointer: fine) {
   .queue-row:not(:hover):not(:focus-within) .queue-actions {
     position: absolute;

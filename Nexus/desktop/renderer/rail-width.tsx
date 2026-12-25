@@ -32,7 +32,7 @@ export function useRailWidth() {
       aria-valuenow={width}
       tabIndex={0}
       title="拖动调整侧栏宽度，双击恢复默认"
-      className="absolute inset-y-0 -right-1 z-10 flex w-2 touch-none cursor-col-resize justify-center outline-none after:w-0.5 hover:after:bg-ring/60 focus-visible:after:bg-ring active:after:bg-ring"
+      className="absolute inset-y-0 -right-1 z-10 flex w-2 touch-none cursor-col-resize justify-center outline-none after:w-0.5 focus-visible:after:bg-ring"
       onPointerDown={(e) => {
         if (e.button !== 0) {
           return
