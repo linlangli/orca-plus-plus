@@ -1,3 +1,4 @@
+import { ProviderCheck } from './provider-check'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -27,6 +28,7 @@ export function ProfileForm({
 }) {
   const [kind, setKind] = useState<ProfileInfo['provider']>(profile?.provider ?? 'chatgpt')
   const [error, setError] = useState('')
+  const [version, bump] = useState(0)
   const [busy, setBusy] = useState(false)
   const agy = kind === 'antigravity'
   const [keyMode, setKeyMode] = useState(!!profile?.keyAuth)
@@ -145,32 +147,37 @@ export function ProfileForm({
             autoFocus
           />
         </label>
-        {profile && !api && !(agy && keyMode) && account?.status !== 'pending' && !authorizing && (
-          <div className="flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-2.5">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium" title={account?.label}>
-                {account?.label ?? (agy ? 'Antigravity' : 'ChatGPT')}
-              </p>
-              <p className="text-muted-foreground">
-                {authorized && account?.status === 'signedIn' && (
-                  <span role="status" className="mr-2 text-status-success">
-                    已授权
-                  </span>
-                )}
-                {account?.detail ?? (agy ? 'Antigravity' : 'ChatGPT')}
-              </p>
+        {profile &&
+          !profile.disabled &&
+          !api &&
+          !(agy && keyMode) &&
+          account?.status !== 'pending' &&
+          !authorizing && (
+            <div className="flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium" title={account?.label}>
+                  {account?.label ?? (agy ? 'Antigravity' : 'ChatGPT')}
+                </p>
+                <p className="text-muted-foreground">
+                  {authorized && account?.status === 'signedIn' && (
+                    <span role="status" className="mr-2 text-status-success">
+                      已授权
+                    </span>
+                  )}
+                  {account?.detail ?? (agy ? 'Antigravity' : 'ChatGPT')}
+                </p>
+              </div>
+              {account?.status !== 'external' && !(agy && account?.status === 'signedIn') && (
+                <Button type="button" variant="secondary" size="sm" onClick={login}>
+                  {account?.status === 'signedOut'
+                    ? agy
+                      ? '登录 Google'
+                      : '登录 ChatGPT'
+                    : '重新授权登录'}
+                </Button>
+              )}
             </div>
-            {account?.status !== 'external' && !(agy && account?.status === 'signedIn') && (
-              <Button type="button" variant="secondary" size="sm" onClick={login}>
-                {account?.status === 'signedOut'
-                  ? agy
-                    ? '登录 Google'
-                    : '登录 ChatGPT'
-                  : '重新授权登录'}
-              </Button>
-            )}
-          </div>
-        )}
+          )}
         {agy && (
           <div className="space-y-2">
             {!profile && (
@@ -207,6 +214,7 @@ export function ProfileForm({
           <div key={kind} className="space-y-2">
             <Input
               name="endpoint"
+              onChange={() => bump((v) => v + 1)}
               type="url"
               readOnly={!!profile}
               required
@@ -219,19 +227,14 @@ export function ProfileForm({
             />
             <Input
               name="key"
+              onChange={() => bump((v) => v + 1)}
               type="password"
               autoComplete="off"
               required={!profile}
               aria-label="API Key"
               placeholder={profile ? '输入新 API Key，留空保留原密钥' : 'API Key'}
             />
-            <Input
-              name="models"
-              defaultValue={profile?.models.join(', ')}
-              required
-              aria-label="模型 ID"
-              placeholder="模型 ID，多个用逗号分隔"
-            />
+            <ProviderCheck version={version} kind={kind} profile={profile} />
             <p className="text-muted-foreground">
               {kind === 'responses'
                 ? '使用 Codex，接口需支持 /responses。'

@@ -1,3 +1,4 @@
+import { SessionLinks } from './session-links'
 import { codexBotId } from '../../protocol/bots'
 import { randomUUID } from 'node:crypto'
 import { transaction } from './transaction'
@@ -16,12 +17,14 @@ import { setArchived } from './workspace-archive'
 export class Journal {
   readonly hostId: string
   readonly changes: ChangeLog
+  readonly links: SessionLinks
   readonly queue: MessageQueue
   private boot = randomUUID()
   private readonly db: Database
   constructor(path: string) {
     const db = new Database(path)
     this.db = db
+    this.links = new SessionLinks(db)
     this.queue = new MessageQueue(db)
     this.changes = new ChangeLog(db)
     try {
@@ -50,8 +53,20 @@ export class Journal {
     this.db.close()
   }
 
+  private capabilities = 0
+  capabilitiesChanged() {
+    this.capabilities++
+  }
   snapshot(after: number, known?: string): Snapshot | null {
-    return readSnapshot(this.db, this.hostId, this.boot, this.queue, after, known)
+    return readSnapshot(
+      this.db,
+      this.hostId,
+      this.boot,
+      this.queue,
+      after,
+      known,
+      this.capabilities
+    )
   }
   attention() {
     return readAttention(this.db, this.hostId)
@@ -153,6 +168,7 @@ export class Journal {
         .prepare('DELETE FROM supplements WHERE runId IN (SELECT id FROM runs WHERE sessionId=?)')
         .run(id)
       this.db.prepare('DELETE FROM queue_state WHERE sessionId=?').run(id)
+      this.db.prepare('DELETE FROM session_merges WHERE sessionId=?').run(id)
       this.db.prepare('DELETE FROM events WHERE sessionId=?').run(id)
       this.db.prepare('DELETE FROM runs WHERE sessionId=?').run(id)
       if (id === codexBotId) {

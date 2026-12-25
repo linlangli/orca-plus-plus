@@ -159,6 +159,9 @@ export class DeliveryService {
     if (runId !== q.runId || q.status !== 'running') {
       throw new Error('当前轮次不可补充，消息已保留')
     }
+    if (!this.runs.canSteer(runId)) {
+      throw new Error('当前执行器暂不可即时补充，排队消息保持不变')
+    }
     this.steering.add(sessionId)
     let accepted = false
     try {

@@ -197,6 +197,24 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
       </header>
       {form ? (
         <div hidden={confirmDelete}>
+          {form !== 'add' && !waiting && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={!!action || pending}
+              onClick={async () => {
+                try {
+                  await data.manage({ kind: 'enable', id: form.id, enabled: !!form.disabled })
+                  setForm(undefined)
+                } catch (reason) {
+                  setError(explain(reason))
+                }
+              }}
+            >
+              {form.disabled ? '重新启用账户' : '停用账户'}
+            </Button>
+          )}
           <ProfileForm
             remove={
               form !== 'add' && form.id !== 'default'
@@ -252,6 +270,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
       )}
       {confirmDelete && form && form !== 'add' && form.id !== 'default' && (
         <DeleteProfileConfirmation
+          profile={form.id}
           name={form.name}
           deleting={deleting}
           cancel={close}

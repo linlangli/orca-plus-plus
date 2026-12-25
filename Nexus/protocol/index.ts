@@ -22,9 +22,19 @@ const id = z.uuid()
 export const entity = z.enum(['project', 'workspace', 'session'])
 export type Entity = z.infer<typeof entity>
 import { routeRequest, type RouteState, type Selection } from './routing'
-import { profileAction, profileId, type ProfileAction, type ProfileInfo } from './profiles'
+import {
+  providerProbe,
+  type ProviderProbe,
+  profileAction,
+  profileId,
+  type ProfileAction,
+  type ProfileInfo
+} from './profiles'
+export const impact = z.array(z.object({ title: z.string(), queued: z.number() }))
 const local = [
   z.strictObject({ method: z.literal('profiles'), action: profileAction }),
+  z.strictObject({ method: z.literal('impact'), profile: profileId }),
+  z.strictObject({ method: z.literal('probeProvider'), input: providerProbe }),
   z.strictObject({ method: z.literal('routing'), input: routeRequest }),
   z.strictObject({
     method: z.literal('account'),
@@ -170,6 +180,7 @@ export const snapshotSchema = z.object({
       editApproval: z.boolean(),
       hasThread: z.boolean(),
       canEdit: z.boolean(),
+      canSteer: z.boolean().optional(),
       queue: queueView,
       approvalText: z.string().nullable()
     })
@@ -188,7 +199,13 @@ export type Snapshot = z.infer<typeof snapshotSchema>
 export type Session = Snapshot['sessions'][number]
 export type EventType = (typeof eventTypes)[number]
 export type NexusBridge = {
-  routing(sessionId: string, choice?: Selection): Promise<RouteState>
+  routing(
+    sessionId: string,
+    choice?: Selection,
+    options?: { discover?: string; setDefault?: boolean; carry?: string }
+  ): Promise<RouteState>
+  impact(profile: string): Promise<z.infer<typeof impact>>
+  probeProvider(input: ProviderProbe): Promise<string[]>
   profiles(action: ProfileAction): Promise<ProfileInfo[]>
   account(action: AccountAction, profile?: string, answer?: string): Promise<AccountState>
   openLogin(profile?: string): Promise<void>

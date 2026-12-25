@@ -22,10 +22,15 @@ export type Selection = z.infer<typeof selection>
 export const routeRequest = z.strictObject({
   sessionId: z.uuid(),
   choice: selection.optional(),
-  providers: z.boolean().optional()
+  providers: z.boolean().optional(),
+  discover: profile.optional(),
+  setDefault: z.boolean().optional(),
+  carry: z.string().min(1).max(24000).optional()
 })
 export const routeState = z.strictObject({
   current: selection,
+  preferred: selection.optional(),
+  inherited: z.string().optional(),
   profiles: z.array(
     z.strictObject({
       id: profile,

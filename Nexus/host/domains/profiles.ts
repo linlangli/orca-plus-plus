@@ -25,6 +25,9 @@ export class Profiles {
     if (c.action === 'secondary' && !existsSync(join(this.directory(id), 'auth.json'))) {
       return { status: 'signedOut', label: '未登录' }
     }
+    if (this.list().find((p) => p.id === id)?.disabled) {
+      return { status: 'signedOut', label: '已停用' }
+    }
     const p = this.get(id)
     if (p.provider !== 'chatgpt' && p.provider !== 'antigravity') {
       return {
@@ -99,10 +102,25 @@ export class Profiles {
   }
   get(id: string) {
     const item = this.list().find((p) => p.id === id)
+    if (item?.disabled) {
+      throw new Error('此账户已停用，请重新启用或切换账户')
+    }
     if (!item) {
       throw new Error('账户不可用，请刷新账户列表')
     }
     return item
+  }
+  async manage(action: ProfileAction, accounts: Map<string, AccountClient>, busy: boolean) {
+    if (busy && ['delete', 'enable', 'editApi'].includes(action.kind)) {
+      throw new Error('请等待主机任务和授权结束后再修改账户')
+    }
+    const list = this.change(action)
+    if (action.kind === 'delete' || action.kind === 'enable' || action.kind === 'editApi') {
+      const account = accounts.get(action.id)
+      accounts.delete(action.id)
+      await account?.close()
+    }
+    return list
   }
   change(action: ProfileAction) {
     const items = this.list()
@@ -114,6 +132,15 @@ export class Profiles {
       items.some((p) => p.name === action.name && (!('id' in action) || action.id !== p.id))
     ) {
       throw new Error('账户名称已存在')
+    }
+    if (action.kind === 'enable') {
+      const item = items.find((p) => p.id === action.id)
+      if (!item) {
+        throw new Error('账户已移除')
+      }
+      item.disabled = !action.enabled
+      this.write(items)
+      return items
     }
     if (action.kind === 'delete') {
       if (!items.some((p) => p.id === action.id)) {

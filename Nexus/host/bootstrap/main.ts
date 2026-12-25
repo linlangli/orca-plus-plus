@@ -19,6 +19,7 @@ import { Journal } from '../storage/journal'
 import { Runs, folder } from '../domains/runs'
 import { DeliveryService } from '../domains/delivery'
 import { inspectFiles } from '../domains/files'
+import { probeProvider } from '../domains/provider-probe'
 import { Routing } from '../domains/routing'
 import type { AccountClient } from '../domains/profiles'
 import { planWorktree, createWorktree } from '../domains/worktree'
@@ -127,22 +128,16 @@ async function serve() {
         if (c.input.choice && (delivery.busy || authorizing())) {
           throw new Error('请稍后重试')
         }
+        if (c.input.discover) {
+          await routing.discover(c.input.discover)
+        }
         return routing.query(journal, c.input)
+      case 'impact':
+        return journal.links.impact((id) => routing.read(id).profile === c.profile)
+      case 'probeProvider':
+        return probeProvider(routing.registry, c.input)
       case 'profiles':
-        if (c.action.kind === 'delete') {
-          if (busy()) {
-            throw new Error('请等待主机任务和授权结束后再删除账户')
-          }
-          const list = routing.registry.change(c.action)
-          const account = accounts.get(c.action.id)
-          accounts.delete(c.action.id)
-          await account?.close()
-          return list
-        }
-        if (c.action.kind === 'editApi' && busy()) {
-          throw new Error('请等待主机任务结束再编辑 API 账户')
-        }
-        return routing.registry.change(c.action)
+        return routing.registry.manage(c.action, accounts, busy())
       case 'account': {
         return routing.registry.account(c, accounts, busy())
       }
@@ -156,7 +151,7 @@ async function serve() {
       case 'createWorktree': {
         const project = journal.projectRoot(c.input.projectId, c.expected.path)
         const work = createWorktree(project, c.input, c.expected).then((path) =>
-          journal.open(folder(path), c.input.projectId)
+          routing.initialize(journal, journal.open(folder(path), c.input.projectId))
         )
         creating.add(work)
         try {
@@ -173,20 +168,27 @@ async function serve() {
             throw new Error('连接或设备授权已失效，本次未写入')
           }
         })
-      case 'snapshot':
-        return journal.snapshot(c.after, c.known)
+      case 'snapshot': {
+        const snapshot = journal.snapshot(c.after, c.known)
+        for (const session of snapshot?.sessions ?? []) {
+          if (session.runId && session.status === 'running') {
+            session.canSteer = runs.canSteer(session.runId)
+          }
+        }
+        return snapshot
+      }
       case 'new':
-        return journal.create(c.workspaceId, c.operationId)
+        return routing.initialize(journal, journal.create(c.workspaceId, c.operationId))
       case 'deleteChat':
         journal.deleteChat(c.sessionId, c.runId)
         return null
       case 'chat': {
         const dir = join(chats, c.operationId)
         privateDirectory(dir)
-        return journal.chat(c.operationId, folder(dir))
+        return routing.initialize(journal, journal.chat(c.operationId, folder(dir)))
       }
       case 'merge':
-        return journal.merge(c.input, c.operationId)
+        return routing.initialize(journal, journal.merge(c.input, c.operationId))
       case 'rename':
         journal.rename(c.entity, c.id, c.title)
         return null
@@ -212,7 +214,7 @@ async function serve() {
         runs.decide(c.approvalId, c.allow, device)
         return null
       case 'open':
-        return journal.open(folder(c.path), c.projectId)
+        return routing.initialize(journal, journal.open(folder(c.path), c.projectId))
       case 'offer':
         return networking().offer()
       case 'devices':

@@ -14,11 +14,13 @@ function Quota() {
     return null
   }
   const { pending, refresh, failed } = data
-  const accounts = data.profiles.flatMap(({ id, name }) => {
-    const source = sourceOf(id)
-    const account = data.accounts[source]
-    return account ? [{ source, account, name }] : []
-  })
+  const accounts = data.profiles
+    .filter((p) => !p.disabled)
+    .flatMap(({ id, name }) => {
+      const source = sourceOf(id)
+      const account = data.accounts[source]
+      return account ? [{ source, account, name }] : []
+    })
   return (
     <>
       <div className="flex items-center justify-between px-2 text-xs font-medium">
@@ -34,7 +36,11 @@ function Quota() {
         </Button>
       </div>
       {failed && <p className="px-2 text-status-warning-foreground">部分额度未更新</p>}
-      {!accounts.length && <p className="p-2 text-xs text-muted-foreground">正在查询…</p>}
+      {!accounts.length && (
+        <p className="p-2 text-xs text-muted-foreground">
+          {pending ? '正在查询…' : '暂无可用账户'}
+        </p>
+      )}
       {accounts.map(({ source, account: a, name }) => {
         if (source === 'secondary' && a.status === 'signedOut') {
           return null

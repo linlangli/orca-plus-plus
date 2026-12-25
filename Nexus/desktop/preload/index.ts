@@ -8,8 +8,10 @@ if (process.platform === 'darwin') {
 }
 let alias = ''
 const bridge: NexusBridge = {
-  routing: (sessionId, choice) =>
-    ipcRenderer.invoke('nexus:routing', alias, { sessionId, choice, providers: true }),
+  routing: (sessionId, choice, options) =>
+    ipcRenderer.invoke('nexus:routing', alias, { sessionId, choice, providers: true, ...options }),
+  impact: (id) => ipcRenderer.invoke('nexus:impact', alias, id),
+  probeProvider: (input) => ipcRenderer.invoke('nexus:probeProvider', alias, input),
   profiles: (action) => ipcRenderer.invoke('nexus:profiles', alias, action),
   account: (action, profile, answer) =>
     ipcRenderer.invoke('nexus:account', alias, action, profile, answer),

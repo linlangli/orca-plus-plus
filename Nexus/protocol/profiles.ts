@@ -36,6 +36,7 @@ export const profileInfo = z.strictObject({
   provider,
   keyAuth: z.boolean().optional(),
   archived: z.boolean(),
+  disabled: z.boolean().optional(),
   models: z.array(modelId).max(80),
   endpoint: endpoint.optional()
 })
@@ -45,8 +46,17 @@ const secret = z
   .min(1)
   .max(4096)
   .regex(/^[!-~]+$/)
+export const providerProbe = z.strictObject({
+  id: z.uuid().optional(),
+  provider: z.enum(['responses', 'anthropic']),
+  endpoint,
+  key: secret.optional(),
+  model: modelId.optional()
+})
+export type ProviderProbe = z.infer<typeof providerProbe>
 export const profileAction = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('list') }),
+  z.strictObject({ kind: z.literal('enable'), id: profileId, enabled: z.boolean() }),
   z.strictObject({
     kind: z.literal('add'),
     name,

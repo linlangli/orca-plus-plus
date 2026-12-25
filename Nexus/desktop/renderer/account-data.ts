@@ -100,6 +100,14 @@ export function useAccountData(hostId?: string) {
   const waiting = Object.values(accounts).some((a) => a?.status === 'pending')
   async function manage(action: ProfileAction) {
     const list = await window.nexus.profiles(action)
+    setData((last) => ({
+      ...last,
+      accounts: Object.fromEntries(
+        Object.entries(last.accounts).filter(([id]) =>
+          list.some((p) => sourceOf(p.id) === id && !p.disabled)
+        )
+      )
+    }))
     setProfiles(list)
     setRevision((v) => v + 1)
     request.current = { hostId, expires: 0, pending: false }

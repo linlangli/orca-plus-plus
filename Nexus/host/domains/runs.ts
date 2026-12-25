@@ -28,9 +28,7 @@ type ActiveRun = {
   steer?: Steer
 }
 
-function reviewer(device?: string) {
-  return device ? `配对设备 ${device.slice(0, 8)}` : '执行主机'
-}
+const reviewer = (id?: string) => (id ? `配对设备 ${id.slice(0, 8)}` : '执行主机')
 
 export function folder(path: string) {
   if (!isAbsolute(path)) {
@@ -57,6 +55,9 @@ export class Runs {
     return this.active.size > 0 || this.edits.busy
   }
 
+  canSteer(runId: string) {
+    return !!this.active.get(runId)?.steer
+  }
   get writing() {
     return this.edits.busy
   }
@@ -149,6 +150,7 @@ export class Runs {
           signal,
           onReady: (steer) => {
             run.steer = steer
+            this.journal.capabilitiesChanged()
           },
           onThread: (id) => this.journal.thread(sessionId, runId, id, editable),
           onEvent,

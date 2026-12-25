@@ -2,7 +2,13 @@ import { codexBotId } from '../../protocol/bots'
 import { configureWindow, windowFrame } from './window-policy'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { connectHost } from './connect-host'
-import { profileAction, profileId, profileInfo } from '../../protocol/profiles'
+import {
+  providerProbe,
+  modelId,
+  profileAction,
+  profileId,
+  profileInfo
+} from '../../protocol/profiles'
 import { routeRequest, routeState } from '../../protocol/routing'
 import { delivery } from '../../protocol/delivery'
 import { citations } from '../../protocol/citations'
@@ -16,7 +22,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { connectPeer, peers } from '../../client/peers'
 import { home, local, localEndpoint } from '../../client/local'
-import { imageInputs, entity, snapshotSchema, type Command } from '../../protocol'
+import { impact, imageInputs, entity, snapshotSchema, type Command } from '../../protocol'
 import { fileQuery, fileResult } from '../../protocol/files'
 import { mergeInput } from '../../protocol/merge'
 
@@ -109,6 +115,18 @@ async function open() {
       await request(localOnly(name), { method: 'routing', input: routeRequest.parse(input) })
     )
   )
+  handle('impact', async (name, id) =>
+    impact.parse(await request(localOnly(name), { method: 'impact', profile: profileId.parse(id) }))
+  )
+  handle('probeProvider', async (name, input) => {
+    const parsed = providerProbe.safeParse(input)
+    if (!parsed.success) {
+      throw new Error('请检查地址、密钥和模型 ID，外部地址需使用 HTTPS')
+    }
+    return modelId
+      .array()
+      .parse(await request(localOnly(name), { method: 'probeProvider', input: parsed.data }))
+  })
   handle('profiles', async (name, action) => {
     const parsed = profileAction.safeParse(action)
     if (!parsed.success) {

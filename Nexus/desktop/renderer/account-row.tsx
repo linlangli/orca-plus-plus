@@ -29,8 +29,9 @@ export function AccountRow({
       : state?.status === 'external'
         ? state.detail
         : undefined
-  const status =
-    action === 'login'
+  const status = profile.disabled
+    ? '已停用'
+    : action === 'login'
       ? '获取登录码'
       : action === 'cancel'
         ? '正在取消'

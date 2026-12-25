@@ -11,12 +11,13 @@ export function readSnapshot(
   boot: string,
   queue: MessageQueue,
   after: number,
-  known?: string
+  known?: string,
+  capabilities = 0
 ): Snapshot | null {
   const info = db
     .prepare('SELECT total_changes() AS changes, COALESCE(MAX(sequence),0) AS cursor FROM events')
     .get()
-  const revision = `${boot}.${Number(info?.changes)}`
+  const revision = `${boot}.${Number(info?.changes)}.${capabilities}`
   if (known === revision && info?.cursor === after) {
     return null
   }
