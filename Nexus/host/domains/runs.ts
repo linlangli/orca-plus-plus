@@ -105,14 +105,11 @@ export class Runs {
       }
       const choice = this.routing.read(sessionId)
       const profile = this.routing.registry.get(choice.profile)
-      const claude = profile.provider === 'anthropic'
-      const editable = target.canEdit || (claude && !target.chat)
-      const runAgent = profile.provider === 'antigravity' ? runAgy : claude ? runClaude : runCodex
-      const cancelPending = () => {
-        if (!run.approval?.writing) {
-          this.dismiss(run, false)
-        }
-      }
+      const provider = profile.provider
+      const editable = target.canEdit || (provider === 'anthropic' && !target.chat)
+      const runAgent =
+        provider === 'antigravity' ? runAgy : provider === 'anthropic' ? runClaude : runCodex
+      const cancelPending = () => !run.approval?.writing && this.dismiss(run, false)
       const onEvent: AgentInput['onEvent'] = (type, text) => {
         if (signal.aborted || !text || this.active.get(runId) !== run) {
           return
@@ -157,7 +154,8 @@ export class Runs {
           onEvent,
           approve: (summary) => this.ask(runId, run, summary)
         },
-        cancelPending
+        cancelPending,
+        (edit: TextChange) => this.journal.changes.recordExternal(runId, edit)
       )
       signal.throwIfAborted()
       this.journal.transition(sessionId, runId, 'idle', 'done', '已完成')

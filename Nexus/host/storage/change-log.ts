@@ -1,3 +1,4 @@
+import { transaction } from './transaction'
 import type { Database } from '../adapters/orca/runtime'
 import type { EditAction } from '../../protocol/edits'
 
@@ -144,6 +145,14 @@ export class ChangeLog {
       }
     }
     return { files, action, lastId } as const
+  }
+  recordExternal(runId: string, change: TextChange) {
+    transaction(this.db, () => {
+      if (!this.run(runId).active) {
+        throw new Error('文件修改所属的任务已结束')
+      }
+      this.finish(this.prepare(runId, 'apply', change), change.after?.revision)
+    })
   }
   prepare(runId: string, action: EditAction, change: TextChange) {
     const result = this.db

@@ -1,23 +1,30 @@
+import { AgyEdits } from './agy-edits'
+import type { TextChange } from '../../storage/change-log'
 import { spawnProcess } from '@orca/process-host'
 import { forceTerminateProcessTree } from '@orca/process-host/process-tree-termination'
 import { createProviderRecordReader } from '../../../../src/main/provider-process/provider-record-reader'
 import { readRecord } from '../../../../src/main/codex/app-server/codex-item-field-readers'
 import { redactString } from '../../../../src/shared/observability/redactor'
 import { isAntigravityProviderFailureNotice, isAntigravityQuotaNotice } from './agy-notices.mjs'
-import { choose } from './agy-models'
-import { modelId } from '../../../protocol/profiles'
+import { choose, availableIds } from './agy-models'
 import { agySpec } from './agy-process'
 import type { AgentInput } from './codex'
 
 type Frame = Record<string, unknown>
-export function runAgy(input: AgentInput, cancelPending: () => void) {
-  return agySession(input.home, input.key, input, cancelPending)
+export function runAgy(
+  input: AgentInput,
+  cancelPending: () => void,
+  record: (edit: TextChange) => void
+) {
+  const edits = input.chat || input.readOnly ? undefined : new AgyEdits(input, record)
+  return agySession(input.home, input.key, input, cancelPending, edits)
 }
 export async function agySession(
   home: string,
   key?: string,
   input?: AgentInput,
-  cancelPending?: () => void
+  cancelPending?: () => void,
+  edits?: AgyEdits
 ) {
   input?.signal.throwIfAborted()
   const full = input?.fullAccess && !input.readOnly && !input.chat
@@ -28,7 +35,7 @@ export async function agySession(
       'acp',
       '--disable-telemetry',
       '--include-default-customizations=false',
-      ...(full ? ['--dangerously-skip-permissions'] : restricted ? ['--sandbox'] : [])
+      ...(restricted ? ['--sandbox'] : [])
     ],
     stdio: 'pipe',
     detached: process.platform !== 'win32'
@@ -111,6 +118,9 @@ export async function agySession(
           detail === redactString(detail) &&
           (await input.approve(`Antigravity · ${input.cwd}\n${detail}`)))
     }
+    if (active && edits && p.sessionId === sessionId) {
+      await edits.update(tool, allow)
+    }
     write({
       jsonrpc: '2.0',
       id,
@@ -174,6 +184,7 @@ export async function agySession(
       }
     }
     if (u.sessionUpdate === 'tool_call' || u.sessionUpdate === 'tool_call_update') {
+      void edits?.update(u)
       const details = Array.isArray(u.content)
         ? u.content.map((v) => readRecord(readRecord(v).content).text).filter(Boolean)
         : []
@@ -227,12 +238,7 @@ export async function agySession(
       ...(input?.threadId ? { sessionId: input.threadId } : {})
     })
     const models = readRecord(info.models)
-    const ids = Array.isArray(models.availableModels)
-      ? models.availableModels.flatMap((m) => {
-          const id = modelId.safeParse(readRecord(m).modelId)
-          return id.success ? [id.data] : []
-        })
-      : []
+    const ids = availableIds(models)
     if (!input) {
       return ids
     }
@@ -241,9 +247,7 @@ export async function agySession(
       throw failure
     }
     sessionId = id
-    if (!full) {
-      await request('session/set_mode', { sessionId, modeId: 'default' })
-    }
+    await request('session/set_mode', { sessionId, modeId: 'default' })
     const model = input.model
       ? choose(ids, models.currentModelId, input.model, input.effort)
       : models.currentModelId
@@ -290,5 +294,6 @@ export async function agySession(
     if (child.exitCode === null) {
       await forceTerminateProcessTree(child).catch(() => {})
     }
+    await edits?.drain()
   }
 }
