@@ -135,6 +135,7 @@ function Workbench({ seed, alias, target, switchTo }: Route & { switchTo: Switch
                 snapshot &&
                 (folder ? (
                   <SessionTabs
+                    beside={inspector.beside}
                     key={session.workspaceId}
                     {...{ snapshot, online, choose, merge: setMerge, rename, empty, closeLast }}
                     current={session}
@@ -234,6 +235,7 @@ function Workbench({ seed, alias, target, switchTo }: Route & { switchTo: Switch
           {account.dialog}
           {right && snapshot && (
             <Inspector
+              current={session?.id}
               key={workspace.id}
               workspaceId={workspace.id}
               files={folder && !alias}

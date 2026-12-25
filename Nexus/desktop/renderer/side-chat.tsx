@@ -8,6 +8,8 @@ import { explain } from './session-state'
 import type { Snapshot } from '../../protocol'
 
 type Props = {
+  current?: string
+  workspace?: string
   storageKey: string
   snapshot: Snapshot
   online: boolean
@@ -16,13 +18,27 @@ type Props = {
   refresh: () => void
   move: (id: string) => void
 }
-export function SideChat({ storageKey, snapshot, online, local, ready, refresh, move }: Props) {
+export function SideChat({
+  current,
+  workspace,
+  storageKey,
+  snapshot,
+  online,
+  local,
+  ready,
+  refresh,
+  move
+}: Props) {
   const [id, select] = useState(() => localStorage.getItem(storageKey))
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const session = snapshot.sessions.find(
     (s) =>
-      s.id === id && snapshot.workspaces.some((w) => w.id === s.workspaceId && w.kind === 'chat')
+      s.id === id &&
+      s.id !== current &&
+      (workspace
+        ? s.workspaceId === workspace
+        : snapshot.workspaces.some((w) => w.id === s.workspaceId && w.kind === 'chat'))
   )
   async function create() {
     if (pending) {
@@ -31,7 +47,9 @@ export function SideChat({ storageKey, snapshot, online, local, ready, refresh, 
     setPending(true)
     setError('')
     try {
-      const next = await window.nexus.newChat()
+      const next = workspace
+        ? await window.nexus.newSession(workspace)
+        : await window.nexus.newChat()
       localStorage.setItem(storageKey, next)
       select(next)
       refresh()
@@ -43,6 +61,28 @@ export function SideChat({ storageKey, snapshot, online, local, ready, refresh, 
   }
   return (
     <section className="side-chat flex min-h-0 flex-1 flex-col" aria-label="右栏聊天">
+      {workspace && (
+        <select
+          className="mx-2 my-1 rounded-lg bg-muted px-2 py-1.5 text-xs"
+          aria-label="选择并排会话"
+          value={session?.id ?? ''}
+          onChange={(e) => {
+            localStorage.setItem(storageKey, e.target.value)
+            select(e.target.value)
+          }}
+        >
+          <option value="" disabled>
+            选择同一工作树中的会话
+          </option>
+          {snapshot.sessions
+            .filter((s) => s.workspaceId === workspace && s.id !== current)
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title}
+              </option>
+            ))}
+        </select>
+      )}
       {error && (
         <p role="alert" className="p-3 text-xs text-destructive">
           {error}
@@ -59,7 +99,7 @@ export function SideChat({ storageKey, snapshot, online, local, ready, refresh, 
               variant="ghost"
               size="icon-sm"
               disabled={pending || !online}
-              aria-label="新建临时聊天"
+              aria-label={workspace ? '新建并排会话' : '新建临时聊天'}
               onClick={create}
             >
               <Plus />
@@ -82,7 +122,7 @@ export function SideChat({ storageKey, snapshot, online, local, ready, refresh, 
           onClick={create}
         >
           <Plus />
-          新建临时聊天
+          {workspace ? '新建并排会话' : '新建临时聊天'}
         </Button>
       )}
     </section>

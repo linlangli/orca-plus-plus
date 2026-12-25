@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Pin, PinOff, Check, ChevronDown, Combine, History, Plus, X } from 'lucide-react'
+import { Columns2, Pin, PinOff, Check, ChevronDown, Combine, History, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Session, Snapshot } from '../../protocol'
 import { Actions, IconButton, More, renameAction, type Rename } from './workbench-controls'
@@ -23,6 +23,7 @@ type Props = {
   closeLast: (id: string) => void
   rename: Rename
   merge: (s: Session) => void
+  beside: (id: string) => void
   add: () => void
 }
 export function SessionTabs({
@@ -32,6 +33,7 @@ export function SessionTabs({
   choose,
   rename,
   merge,
+  beside,
   add,
   empty,
   closeLast
@@ -117,6 +119,20 @@ export function SessionTabs({
                   label: pinned ? '取消固定' : '固定页签',
                   icon: pinned ? <PinOff /> : <Pin />,
                   run: () => pin(tab.id)
+                },
+                {
+                  label: '在右侧打开',
+                  icon: <Columns2 />,
+                  disabled: tabs.length < 2 && active,
+                  run: () => {
+                    if (active) {
+                      const other = tabs.find((t) => t !== tab)
+                      if (other) {
+                        choose(other.id)
+                      }
+                    }
+                    beside(tab.id)
+                  }
                 },
                 renameAction(rename, 'session', tab.id, tab.title),
                 {

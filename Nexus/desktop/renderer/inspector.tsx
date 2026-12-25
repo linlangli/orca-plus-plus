@@ -1,5 +1,10 @@
-import { useState } from 'react'
+import { useRailWidth } from './rail-width'
+import { PagePreview } from './page-preview'
+import { lazy, Suspense, useState, useRef, useEffect } from 'react'
 import {
+  Globe,
+  SquareTerminal,
+  Columns2,
   MessageSquare,
   FileDiff,
   Files,
@@ -15,7 +20,10 @@ import { More, IconButton } from './workbench-controls'
 
 import type { Snapshot } from '../../protocol'
 import { SideChat } from './side-chat'
-type Mode = 'files' | 'changes' | 'chat'
+const TerminalPanel = lazy(async () => ({
+  default: (await import('./terminal-panel')).TerminalPanel
+}))
+type Mode = 'files' | 'changes' | 'chat' | 'terminal' | 'page' | 'session'
 type Target = { path: string; line?: number; column?: number }
 type Panel = {
   tabs: Mode[]
@@ -30,7 +38,15 @@ function restore(key: string): Panel {
   const saved = localStorage.getItem(key)?.split(',') ?? []
   const tabs = saved
     .slice(2)
-    .filter((s): s is Mode => s === 'files' || s === 'changes' || s === 'chat')
+    .filter(
+      (s): s is Mode =>
+        s === 'files' ||
+        s === 'changes' ||
+        s === 'chat' ||
+        s === 'terminal' ||
+        s === 'page' ||
+        s === 'session'
+    )
   return {
     open: saved[0] === 'open',
     full: false,
@@ -49,6 +65,10 @@ export function useInspector(hostId?: string, workspaceId?: string) {
     localStorage.setItem(key, [next.open ? 'open' : 'closed', next.current, ...next.tabs].join(','))
   }
   const viewKey = (mode: Mode) => `${key}.${mode}`
+  function beside(id: string) {
+    localStorage.setItem(viewKey('session'), id)
+    open('session')
+  }
   function open(mode: Mode, target?: Target) {
     if (target) {
       localStorage.setItem(viewKey(mode), `read:${target.path}`)
@@ -62,6 +82,10 @@ export function useInspector(hostId?: string, workspaceId?: string) {
   }
   function close(mode: Mode) {
     localStorage.removeItem(viewKey(mode))
+    sessionStorage.removeItem(viewKey(mode))
+    if (mode === 'terminal' && workspaceId) {
+      void import('./terminal-panel').then((m) => m.closeTerminal(workspaceId))
+    }
     const tabs = panel.tabs.filter((m) => m !== mode)
     const current =
       panel.current === mode
@@ -69,15 +93,19 @@ export function useInspector(hostId?: string, workspaceId?: string) {
         : panel.current
     update({ tabs, current, ...(mode === 'files' && { target: undefined }) })
   }
-  return { panel, open, close, update, viewKey }
+  return { panel, open, close, update, viewKey, beside }
 }
 
 const modes = [
+  { mode: 'terminal', label: '终端', Icon: SquareTerminal },
+  { mode: 'page', label: '页面', Icon: Globe },
+  { mode: 'session', label: '并排会话', Icon: Columns2 },
   { mode: 'files', label: '文件', Icon: Files },
   { mode: 'changes', label: '变更', Icon: FileDiff },
   { mode: 'chat', label: '临时聊天', Icon: MessageSquare }
 ] as const
 export function Inspector({
+  current,
   workspaceId,
   inspector,
   files,
@@ -89,6 +117,7 @@ export function Inspector({
   choose
 }: {
   workspaceId: string
+  current?: string
   inspector: ReturnType<typeof useInspector>
   files: boolean
   snapshot: Snapshot
@@ -99,8 +128,30 @@ export function Inspector({
   choose: (id: string) => void
 }) {
   const { panel, open, close, update } = inspector
+  const rail = useRailWidth(true)
+  const activeButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    activeButton.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [panel.current, rail.width, panel.full])
+  function reorder(from: string, to: Mode) {
+    const tabs = [...panel.tabs]
+    const names: readonly string[] = tabs
+    const start = names.indexOf(from)
+    const end = tabs.indexOf(to)
+    if (start === -1 || end === -1 || start === end) {
+      return
+    }
+    tabs.splice(end, 0, ...tabs.splice(start, 1))
+    update({ tabs })
+  }
+  const directory = snapshot.workspaces.find((w) => w.id === workspaceId)
   const actions = modes
-    .filter(({ mode }) => (files || mode === 'chat') && !panel.tabs.includes(mode))
+    .filter(
+      ({ mode }) =>
+        (mode === 'session'
+          ? directory?.kind === 'folder'
+          : files || mode === 'chat' || mode === 'page') && !panel.tabs.includes(mode)
+    )
     .map(({ mode, label, Icon }) => ({
       label,
       icon: <Icon />,
@@ -108,9 +159,11 @@ export function Inspector({
     }))
   return (
     <aside
+      style={panel.full ? undefined : { width: rail.width }}
       aria-label="工作树预览"
-      className={`${panel.full ? 'absolute inset-0 z-20' : 'w-[35%] min-w-80'} flex shrink-0 flex-col border-l border-border bg-background`}
+      className={`${panel.full ? 'absolute inset-0 z-20' : 'relative min-w-80'} flex shrink-0 flex-col border-l border-border bg-background`}
     >
+      {!panel.full && rail.handle}
       <header
         data-full={panel.full}
         className="window-bar flex h-12 shrink-0 items-center gap-1 border-b border-border px-2"
@@ -118,11 +171,24 @@ export function Inspector({
         <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
           {panel.tabs.map((mode) => {
             const active = panel.current === mode
-            const title = modes.find((item) => item.mode === mode)?.label
+            const entry = modes.find((item) => item.mode === mode)
+            const title = entry?.label
+            const Icon = entry?.Icon
             return (
               <div
                 key={mode}
                 data-active={active}
+                draggable
+                onDragStart={(e) => e.dataTransfer.setData('application/nexus-tool', mode)}
+                onDragOver={(e) => {
+                  if (e.dataTransfer.types.includes('application/nexus-tool')) {
+                    e.preventDefault()
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  reorder(e.dataTransfer.getData('application/nexus-tool'), mode)
+                }}
                 className="flex shrink-0 items-center rounded-lg pr-1 data-[active=true]:bg-muted"
               >
                 <Button
@@ -130,8 +196,10 @@ export function Inspector({
                   size="sm"
                   className="px-2 text-xs"
                   onClick={() => open(mode)}
+                  ref={active ? activeButton : undefined}
                   aria-pressed={active}
                 >
+                  {Icon && <Icon className="size-3.5" />}
                   {title}
                 </Button>
                 <Button
@@ -178,9 +246,28 @@ export function Inspector({
           </div>
         </div>
       )}
-      {panel.current === 'chat' && (
+      {panel.tabs.includes('page') && (
+        <PagePreview
+          visible={panel.current === 'page'}
+          storageKey={inspector.viewKey('page')}
+          local={local}
+        />
+      )}
+      {panel.tabs.includes('terminal') && files && directory && (
+        <Suspense fallback={null}>
+          <TerminalPanel
+            visible={panel.current === 'terminal'}
+            workspace={workspaceId}
+            path={directory.path}
+          />
+        </Suspense>
+      )}
+      {(panel.current === 'chat' || panel.current === 'session') && (
         <SideChat
-          storageKey={inspector.viewKey('chat')}
+          key={panel.current + String(localStorage.getItem(inspector.viewKey(panel.current)))}
+          storageKey={inspector.viewKey(panel.current)}
+          workspace={panel.current === 'session' ? workspaceId : undefined}
+          current={current}
           {...{ snapshot, online, ready, local, refresh }}
           move={(id) => {
             update({ open: false, full: false })
@@ -189,7 +276,7 @@ export function Inspector({
         />
       )}
       {panel.tabs.map((mode) =>
-        mode === 'chat' ? null : (
+        mode !== 'files' && mode !== 'changes' ? null : (
           <div key={mode} className={panel.current === mode ? 'min-h-0 flex-1' : 'hidden'}>
             <FilePanel
               viewKey={inspector.viewKey(mode)}
