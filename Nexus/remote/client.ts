@@ -31,18 +31,27 @@ function exchange(remote: Credential, request: unknown): Promise<unknown> {
       maxPayload: REMOTE_RUNTIME_MAX_WEBSOCKET_FRAME_BYTES
     })
     let stage: 'hello' | 'auth' | 'response' = 'hello'
-    const timeout = setTimeout(() => ws.terminate(), 20_000)
+    let unavailable = false
+    const timeout = setTimeout(() => {
+      unavailable = true
+      ws.terminate()
+    }, 20_000)
     ws.once('close', () => {
       clearTimeout(timeout)
       reject(
         new Error(
-          stage === 'response'
-            ? '连接中断，请核对主机状态'
-            : '无法连接主机，请检查地址、配对和授权状态'
+          unavailable || stage === 'response'
+            ? '远程连接中断'
+            : stage === 'auth'
+              ? '主机未确认设备授权，请重新检查配对'
+              : '无法连接主机，请检查地址、配对和授权状态'
         )
       )
     })
-    ws.once('error', () => ws.terminate())
+    ws.once('error', () => {
+      unavailable = stage !== 'auth'
+      ws.terminate()
+    })
     ws.once('open', () => ws.send(handshake.helloText()))
     ws.on('message', (raw, binary) => {
       try {

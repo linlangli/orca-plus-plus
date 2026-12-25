@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Link2, Monitor, Pencil, Plus, RotateCw, ShieldCheck, Trash2, X } from 'lucide-react'
+import { Link2, Monitor, Pencil, RotateCw, ShieldCheck, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { Pairing } from '../../protocol/peers'
@@ -10,21 +10,20 @@ import type { Action } from './workbench-controls'
 const titles = {
   pair: '添加远程设备',
   rename: '编辑设备名称',
-  delete: '删除设备',
+  delete: '移除设备',
   info: '设备详情',
   reconnect: '重新连接',
   disconnect: '断开连接'
 }
-const submitLabels = { ...titles, pair: '下一步', info: '完成', rename: '保存', delete: '确认删除' }
+const submitLabels = { ...titles, pair: '下一步', rename: '保存', delete: '确认移除' }
 type Operation = keyof typeof titles
 export type PeerView = { kind: Operation; entry: HostEntry }
 
 export function peerActions(entry: HostEntry, show: (view: PeerView) => void): Action[] {
   const run = (kind: Operation) => () => show({ kind, entry })
-  const add = { label: titles.pair, icon: <Plus />, run: run('pair') }
   const info = { label: titles.info, icon: <Monitor />, run: run('info') }
   if (!entry.alias) {
-    return [info, add]
+    return [info]
   }
   return [
     { label: '编辑名称', icon: <Pencil />, run: run('rename') },
@@ -32,7 +31,6 @@ export function peerActions(entry: HostEntry, show: (view: PeerView) => void): A
     entry.tasks
       ? { label: titles.disconnect, icon: <Link2 />, run: run('disconnect') }
       : { label: titles.reconnect, icon: <RotateCw />, run: run('reconnect') },
-    add,
     { label: titles.delete, icon: <Trash2 />, destructive: true, run: run('delete') }
   ]
 }
@@ -107,7 +105,7 @@ export function PeerDialog({
     close()
   }
   async function submit(form: HTMLFormElement) {
-    if (busy || pair) {
+    if (busy || pair || kind === 'info') {
       return
     }
     const fields = new FormData(form)
@@ -115,9 +113,7 @@ export function PeerDialog({
     setBusy(true)
     setError('')
     try {
-      if (kind === 'info') {
-        close()
-      } else if (kind === 'pair') {
+      if (kind === 'pair') {
         const identity = await window.nexus.managePeer({
           kind,
           name: next,
@@ -231,25 +227,30 @@ export function PeerDialog({
                 <p className="truncate font-medium">{alias || tasks?.hostName || '本机'}</p>
                 <p className="text-muted-foreground">
                   {active && '当前设备 · '}
-                  {paused ? '已断开' : tasks ? (alias ? '远程在线' : '本机') : '离线'}
+                  {paused
+                    ? '已断开'
+                    : tasks
+                      ? alias
+                        ? '远程在线'
+                        : '本机'
+                      : tasks === null
+                        ? '离线'
+                        : '连接中'}
                 </p>
               </div>
             </div>
             {kind === 'info' && tasks && (
-              <div className="select-text space-y-1 break-all">
-                <p>主机名称　{tasks.hostName}</p>
-                <p>主机 ID　{tasks.hostId}</p>
-                {tasks.items.map((task) => (
-                  <p key={task.runId} className="truncate text-muted-foreground">
-                    {task.scope} · {task.title}
-                  </p>
-                ))}
-              </div>
+              <dl className="grid select-text grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
+                <dt className="text-muted-foreground">主机名称</dt>
+                <dd className="break-all">{tasks.hostName}</dd>
+                <dt className="text-muted-foreground">主机 ID</dt>
+                <dd className="break-all">{tasks.hostId}</dd>
+              </dl>
             )}
             {kind === 'delete' && (
               <p>
                 将移除本机保存的连接凭据，再次连接需要重新配对。远端文件和任务会保留。
-                {active && '删除后将切回本机。'}
+                {active && '移除后将切回本机。'}
               </p>
             )}
             {kind === 'disconnect' && (
@@ -265,35 +266,35 @@ export function PeerDialog({
             {error}
           </p>
         )}
-        <footer className="flex justify-end gap-2">
-          {kind !== 'info' && (
+        {kind !== 'info' && (
+          <footer className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={cancel}>
               取消
             </Button>
-          )}
-          {pair ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setPair(undefined)
-                setError('')
-              }}
-            >
-              重新配对
-            </Button>
-          ) : (
-            <Button
-              type="submit"
-              size="sm"
-              variant={kind === 'delete' ? 'destructive' : 'default'}
-              disabled={busy}
-            >
-              {busy ? '处理中…' : submitLabels[kind]}
-            </Button>
-          )}
-        </footer>
+            {pair ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setPair(undefined)
+                  setError('')
+                }}
+              >
+                重新配对
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                size="sm"
+                variant={kind === 'delete' ? 'destructive' : 'default'}
+                disabled={busy}
+              >
+                {busy ? '处理中…' : submitLabels[kind]}
+              </Button>
+            )}
+          </footer>
+        )}
       </form>
     </dialog>
   )

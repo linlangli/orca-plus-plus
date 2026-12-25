@@ -69,6 +69,7 @@ export function Composer({
     images.loading ||
     (enqueue && !!images.urls.length) ||
     (local && !routing.provider) ||
+    (!local && session.remote?.unavailable) ||
     routing.saving ||
     refs.pending ||
     !typed ||
@@ -191,7 +192,7 @@ export function Composer({
               ? '写下下一条消息…'
               : chat
                 ? '发送消息…'
-                : `给 ${local ? (routing.provider ? engine(routing.provider) : '未选择') : '远端主机'} 发送消息…`
+                : `给 ${local ? (routing.provider ? engine(routing.provider) : '未选择') : (session.remote?.agent ?? '远端主机')} 发送消息…`
           }
           onKeyDown={(e) => {
             if (
@@ -221,6 +222,16 @@ export function Composer({
             disabled={disabled || routing.saving || enqueue}
           />
           <div className="ml-auto min-w-0">
+            {!local && session.remote && (
+              <div
+                className="max-w-56 truncate text-xs"
+                title={`${snapshot.hostName} · ${session.remote.account} · ${session.remote.model} · 请在执行主机上调整`}
+              >
+                {session.remote.unavailable ? '账户不可用' : session.remote.account}{' '}
+                <span className="font-medium text-foreground">{session.remote.model}</span>{' '}
+                {session.remote.level}
+              </div>
+            )}
             {local && (
               <ModelPicker
                 session={session}
@@ -271,14 +282,21 @@ export function Composer({
           </Button>
         )}
         <span className="truncate">
-          {session.id === codexBotId || session.botAvatar !== undefined
-            ? 'Bot 对话'
-            : chat
-              ? '独立聊天'
-              : session.title}
+          {session.roleName
+            ? `Bot · ${session.roleName}`
+            : session.id === codexBotId || session.botAvatar !== undefined
+              ? 'Bot 对话'
+              : chat
+                ? '独立聊天'
+                : session.title}
         </span>
         <span className="ml-auto rounded-md bg-muted px-2 py-0.5">
-          ›_　{local ? (routing.provider ? engine(routing.provider) : '未选择') : '远端主机'}
+          ›_　
+          {local
+            ? routing.provider
+              ? engine(routing.provider)
+              : '未选择'
+            : (session.remote?.agent ?? '远端主机')}
         </span>
       </div>
     </>

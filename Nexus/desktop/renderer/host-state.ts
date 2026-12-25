@@ -10,8 +10,10 @@ export function useHost(alias: string, seed?: Snapshot) {
   const [snapshot, setSnapshot] = useState<Snapshot | undefined>(seed)
   const [failure, setFailure] = useState('')
   const [sync, setSync] = useState(0)
+  const confirmed = useRef(0)
   const previous = useRef<Snapshot | undefined>(seed)
   useEffect(() => {
+    confirmed.current ||= Date.now()
     let live = true
     let timer: number
     async function poll() {
@@ -39,6 +41,7 @@ export function useHost(alias: string, seed?: Snapshot) {
           remember(alias, previous.current)
           setSnapshot(previous.current)
         }
+        confirmed.current = Date.now()
         setFailure('')
         const state = previous.current
         next = state?.hasMore ? 0 : state?.sessions.some(busy) ? 300 : 1200
@@ -47,12 +50,18 @@ export function useHost(alias: string, seed?: Snapshot) {
         }
       } catch (error) {
         if (live) {
-          if (alias) {
+          const reason = explain(error)
+          const cached = alias && previous.current && reason.includes('远程连接中断')
+          if (alias && !cached) {
             remember(alias)
             previous.current = undefined
             setSnapshot(undefined)
           }
-          setFailure(explain(error))
+          setFailure(
+            cached
+              ? `连接中断 · 显示 ${new Date(confirmed.current).toLocaleTimeString()} 的只读快照，正在重连…`
+              : reason
+          )
         }
       }
       if (live) {

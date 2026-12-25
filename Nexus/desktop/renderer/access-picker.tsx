@@ -34,7 +34,7 @@ export function AccessPicker({
   const label = chat
     ? '仅聊天'
     : !local
-      ? '主机权限'
+      ? (session.remote?.permission ?? '主机权限')
       : !current
         ? '权限'
         : current.readOnly
@@ -211,7 +211,7 @@ export function AccessPicker({
             )}
           </>
         ) : (
-          <p className="p-2">请在执行主机上调整会话权限。</p>
+          <p className="p-2">{session.remote?.permission} · 请在执行主机上调整会话权限。</p>
         )}
         {routing.error && (
           <p role="alert" className="p-2 text-destructive">
