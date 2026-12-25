@@ -135,9 +135,13 @@ function attempt(directory: string, login: boolean, usage: boolean) {
   function cancel(expired = false) {
     if (phase === 'waiting') {
       nextStage()
-      rpc.request('account/login/cancel', { loginId }, () =>
-        verify(expired ? unavailable('授权已超时，请刷新后重试。') : signedOut)
-      )
+      rpc.request('account/login/cancel', { loginId }, () => {
+        if (expired) {
+          finish(unavailable('授权已超时，请刷新后重试。'))
+        } else {
+          verify(signedOut)
+        }
+      })
     } else if (phase === 'starting') {
       finish(unavailable('已停止授权，请刷新确认当前状态。'))
     }
@@ -153,13 +157,11 @@ function attempt(directory: string, login: boolean, usage: boolean) {
       return
     }
     nextStage()
-    verify(
-      unavailable(
-        params.success === true
-          ? '尚未读到已授权的 ChatGPT 账户，请刷新确认。'
-          : '授权未完成。请检查 ChatGPT 的设备代码登录设置后重试。'
-      )
-    )
+    if (params.success !== true) {
+      finish(unavailable('授权未完成。请检查 ChatGPT 的设备代码登录设置后重试。'))
+      return
+    }
+    verify(unavailable('尚未读到已授权的 ChatGPT 账户，请刷新确认。'))
   }
 
   rpc.request(
@@ -176,7 +178,7 @@ function attempt(directory: string, login: boolean, usage: boolean) {
       function inspect() {
         rpc.request('account/read', { refreshToken: false }, (reply) => {
           const account = identity(reply)
-          if (login && account.status === 'signedOut') {
+          if (login && (account.status === 'signedOut' || account.status === 'signedIn')) {
             rpc.request('account/login/start', { type: 'chatgptDeviceCode' }, begin)
           } else if (usage && account.status === 'signedIn') {
             rpc.request(
