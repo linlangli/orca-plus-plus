@@ -137,12 +137,14 @@ async function serve() {
         return journal.links.impact((id) => routing.read(id).profile === c.profile)
       case 'probeProvider':
         return probeProvider(routing.registry, c.input)
+      case 'accountOverview':
+        return routing.overview()
       case 'importOrca': {
-        if (authorizing()) {
-          throw new Error('请先完成当前账户授权。')
+        if (authorizing() || (c.renew && busy())) {
+          throw new Error('请等待任务和账户授权结束后再试。')
         }
-        const summary = routing.registry.importOrca()
-        if (summary.imported) {
+        const summary = routing.importOrca(c.renew, accounts)
+        if (summary.imported || summary.updated) {
           journal.capabilitiesChanged()
         }
         return summary

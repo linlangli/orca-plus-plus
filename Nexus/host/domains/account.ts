@@ -6,7 +6,7 @@ import {
 } from '../../../src/shared/agent-accounts/host-account-sign-in-types'
 import { readRecord, readString } from '../../../src/main/codex/app-server/codex-item-field-readers'
 import { accountState, type AccountAction, type AccountState } from '../../protocol/account'
-import { startCodexServer } from '../adapters/orca/codex-stdio'
+import { ExpiredLogin, startCodexServer } from '../adapters/orca/codex-stdio'
 
 type Frame = Record<string, unknown>
 const unavailable = (detail: string): AccountState => ({
@@ -72,8 +72,11 @@ function attempt(directory: string, login: boolean, usage: boolean) {
     login ? 30_000 : 20_000
   )
   const done = rpc.done
-    .catch(() => {
-      result = offline()
+    .catch((error) => {
+      result =
+        error instanceof ExpiredLogin
+          ? { status: 'signedOut', label: '登录已失效', detail: error.message }
+          : offline()
     })
     .then(async () => {
       phase = 'finished'
@@ -249,6 +252,9 @@ export class Account {
   private closed = false
   constructor(private readonly home: string) {}
 
+  get checking() {
+    return !!this.active
+  }
   get pending() {
     return this.active?.login === true
   }

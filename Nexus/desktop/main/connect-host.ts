@@ -4,14 +4,36 @@ import { home, local, localEndpoint } from '../../client/local'
 import type { Command } from '../../protocol'
 import { setTimeout as delay } from 'node:timers/promises'
 import { spawnProcess } from '@orca/process-host'
+import { upgradeIdle } from './idle-upgrade'
 export async function connectHost() {
-  async function connect() {
-    const target = localEndpoint()
+  let retryAt = 0
+  async function upgrade(target: ReturnType<typeof localEndpoint>) {
+    const result = await upgradeIdle(target).catch(() => 'current')
+    retryAt = result === 'later' ? Date.now() + 30000 : 0
+    return result === 'restart'
+  }
+  async function connect(target = localEndpoint()) {
     await local({ method: 'snapshot', after: Number.MAX_SAFE_INTEGER }, target)
-    return { hostId: target.hostId, call: (command: Command) => local(command, target) }
+    return {
+      hostId: target.hostId,
+      call: async (command: Command) => {
+        if (command.method === 'snapshot' && retryAt && Date.now() >= retryAt) {
+          retryAt = 0
+          if (await upgrade(target)) {
+            throw new Error('后台已更新，正在重新连接')
+          }
+        }
+        return local(command, target)
+      }
+    }
   }
   try {
-    return await connect()
+    const target = localEndpoint()
+    const client = await connect(target)
+    if (await upgrade(target)) {
+      return await connectHost()
+    }
+    return client
   } catch {
     const runtime = join(
       __dirname,

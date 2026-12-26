@@ -75,7 +75,11 @@ export function useRouting(session: Session, local: boolean) {
     setSaving(true)
     setError('')
     try {
-      setRoute(await window.nexus.routing(session.id, choice, { setDefault }))
+      const result = await window.nexus.routing(session.id, choice, { setDefault })
+      setRoute(result)
+      if (setDefault) {
+        data?.setPreferred(result.preferred?.profile ?? 'default')
+      }
       return true
     } catch (reason) {
       setError(explain(reason))

@@ -19,15 +19,7 @@ const id = z.uuid()
 export const entity = z.enum(['project', 'workspace', 'session'])
 export type Entity = z.infer<typeof entity>
 import { remoteRoute, routeRequest, type RouteState, type Selection } from './routing'
-import {
-  type importSummary,
-  providerProbe,
-  type ProviderProbe,
-  profileAction,
-  profileId,
-  type ProfileAction,
-  type ProfileInfo
-} from './profiles'
+import * as profiles from './profiles'
 export const impact = z.array(z.object({ title: z.string(), queued: z.number() }))
 import { libraryAction, appearance, type LibraryAction } from './library'
 import {
@@ -43,16 +35,17 @@ const local = [
   z.strictObject({ method: z.literal('organize'), id, action: libraryAction }),
   z.strictObject({ method: z.literal('project'), workspaceId: id, action: projectAction }),
   z.strictObject({ method: z.literal('bot'), action: botAction }),
-  z.strictObject({ method: z.literal('impact'), profile: profileId }),
-  z.strictObject({ method: z.literal('probeProvider'), input: providerProbe }),
-  z.strictObject({ method: z.literal('importOrca') }),
-  z.strictObject({ method: z.literal('profiles'), action: profileAction }),
+  z.strictObject({ method: z.literal('impact'), profile: profiles.profileId }),
+  z.strictObject({ method: z.literal('probeProvider'), input: profiles.providerProbe }),
+  z.strictObject({ method: z.literal('accountOverview') }),
+  z.strictObject({ method: z.literal('importOrca'), renew: profiles.profileId.optional() }),
+  z.strictObject({ method: z.literal('profiles'), action: profiles.profileAction }),
   z.strictObject({ method: z.literal('routing'), input: routeRequest }),
   z.strictObject({
     method: z.literal('account'),
     action: accountAction,
     answer: z.string().max(16384).optional(),
-    profile: profileId.optional()
+    profile: profiles.profileId.optional()
   }),
   z.strictObject({ method: z.literal('planWorktree'), input: worktreeInput }),
   z.strictObject({ method: z.literal('archive'), workspaceId: id, archived: z.boolean() }),
@@ -241,9 +234,11 @@ export type NexusBridge = {
     }
   ): Promise<RouteState>
   impact(profile: string): Promise<z.infer<typeof impact>>
-  probeProvider(input: ProviderProbe): Promise<string[]>
-  importOrca(): Promise<z.infer<typeof importSummary>>
-  profiles(action: ProfileAction): Promise<ProfileInfo[]>
+  probeProvider(input: profiles.ProviderProbe): Promise<string[]>
+  proxy(action: profiles.ProxyAction): Promise<string>
+  accountOverview(): Promise<profiles.AccountOverview>
+  importOrca(renew?: string): Promise<z.infer<typeof profiles.importSummary>>
+  profiles(action: profiles.ProfileAction): Promise<profiles.ProfileInfo[]>
   account(action: AccountAction, profile?: string, answer?: string): Promise<AccountState>
   openLogin(profile?: string): Promise<void>
   planWorktree(input: WorktreeInput): Promise<WorktreePlan>

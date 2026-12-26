@@ -6,6 +6,21 @@ import { createCodexRecordReader } from '../../../../src/main/codex/app-server/c
 import { readRecord } from '../../../../src/main/codex/app-server/codex-item-field-readers'
 
 type Frame = Record<string, unknown>
+export class ExpiredLogin extends Error {
+  constructor() {
+    super('登录已失效，请在账户管理中更新 Orca 登录或重新授权。')
+  }
+}
+export function expiredLogin(error: unknown) {
+  const { message, code } = readRecord(error)
+  return (
+    code === 401 ||
+    (typeof message === 'string' &&
+      /\b401\b|refresh_token_(expired|reused|invalidated)|token has expired|refresh token (?:has|was)|please sign in again/i.test(
+        message
+      ))
+  )
+}
 
 export function codexEnvironment(home: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {}
@@ -187,6 +202,15 @@ export function startCodexServer(home: string, onMessage: (frame: Frame) => void
         const { method, params, reply, refuse } = pending
         pending = undefined
         if (frame.error || !frame.result) {
+          if (
+            !key &&
+            (method === 'account/read' ||
+              method === 'account/rateLimits/read' ||
+              method === 'getAuthStatus') &&
+            expiredLogin(frame.error)
+          ) {
+            return settle(new ExpiredLogin())
+          }
           if (
             method === 'account/read' &&
             readRecord(frame.error).message === 'workspace routing discovery failed'

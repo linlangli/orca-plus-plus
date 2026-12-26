@@ -7,6 +7,7 @@ type Accounts = Partial<Record<Source, AccountState>>
 const lifetime = 5 * 60_000
 export function useAccountData(hostId?: string) {
   const [profiles, setProfiles] = useState<ProfileInfo[]>([])
+  const [preferred, setPreferred] = useState('default')
   const [revision, setRevision] = useState(0)
   const [data, setData] = useState<{
     hostId?: string
@@ -54,10 +55,14 @@ export function useAccountData(hostId?: string) {
         })
       }
       void (async () => {
-        const list = known ?? (await window.nexus.profiles({ kind: 'list' }))
+        const [list, overview] = await Promise.all([
+          known ?? window.nexus.profiles({ kind: 'list' }),
+          window.nexus.accountOverview().catch(() => undefined)
+        ])
         if (request.current !== task) {
           return
         }
+        setPreferred(overview?.preferred ?? 'default')
         setProfiles(list)
         const queue = [...list]
         const worker = async () => {
@@ -138,6 +143,8 @@ export function useAccountData(hostId?: string) {
   return {
     accounts,
     profiles,
+    preferred,
+    setPreferred,
     manage,
     revision,
     refresh,

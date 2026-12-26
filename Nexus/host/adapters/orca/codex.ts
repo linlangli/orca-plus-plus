@@ -1,3 +1,4 @@
+import { measureTurn } from './codex-timing'
 import { readCodexContextUsage } from './codex-catalog.mjs'
 import { codexPermissions } from './codex-permissions'
 import { realpathSync } from 'node:fs'
@@ -6,7 +7,7 @@ import {
   readRecord,
   readString
 } from '../../../../src/main/codex/app-server/codex-item-field-readers'
-import { startCodexServer } from './codex-stdio'
+import { ExpiredLogin, expiredLogin, startCodexServer } from './codex-stdio'
 import { createSteer } from './codex-steer'
 import { planTrace, toolTrace } from './codex-tool-trace'
 import { projectTools } from '../../domains/project-tools'
@@ -23,6 +24,7 @@ export async function runCodex(input: AgentInput): Promise<void> {
   let turnId: string | undefined
   let approvalId: string | number | undefined
   const streamed = new Set<string>()
+  const timing = measureTurn()
   const rpc = startCodexServer(home, receive, input.key)
 
   function startThread(result: Frame) {
@@ -80,6 +82,7 @@ export async function runCodex(input: AgentInput): Promise<void> {
       'notice',
       `Codex · ${redactString(readString(result, 'model') ?? '默认模型')} · ${input.chat ? '仅聊天' : input.readOnly ? '只读' : input.tool ? (input.fullAccess ? '完全访问' : '编辑需确认') : '只读 · 按需审批'}`
     )
+    timing.turn()
     rpc.request(
       'turn/start',
       {
@@ -120,6 +123,9 @@ export async function runCodex(input: AgentInput): Promise<void> {
   function finish(turn: Frame) {
     if (context) {
       input.onEvent('notice', context)
+    }
+    if (!input.key && expiredLogin(turn.error)) {
+      return rpc.settle(new ExpiredLogin())
     }
     if (turn.status === 'completed') {
       rpc.settle()
@@ -240,6 +246,7 @@ export async function runCodex(input: AgentInput): Promise<void> {
       if (typeof params.itemId === 'string') {
         streamed.add(params.itemId)
       }
+      timing.delta()
       input.onEvent('delta', params.delta)
     } else if (method === 'item/started' || method === 'item/completed') {
       const item = readRecord(params.item)
@@ -250,6 +257,7 @@ export async function runCodex(input: AgentInput): Promise<void> {
         typeof item.text === 'string' &&
         !streamed.has(String(item.id))
       ) {
+        timing.delta()
         input.onEvent('delta', item.text)
       } else {
         const trace = toolTrace(item, completed)
@@ -284,11 +292,13 @@ export async function runCodex(input: AgentInput): Promise<void> {
         if (info.codexHome !== home) {
           throw new Error('Codex 未使用 Nexus 专用目录')
         }
+        timing.ready()
         rpc.send({ method: 'initialized' })
         rpc.request('account/read', { refreshToken: false }, startThread)
       }
     )
     await rpc.done
+    timing.finish()
   } finally {
     input.signal.removeEventListener('abort', abort)
     await rpc.close()

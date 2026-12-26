@@ -40,7 +40,22 @@ export const profileInfo = z.strictObject({
   models: z.array(modelId).max(80),
   endpoint: endpoint.optional()
 })
+export const accountOverview = z.strictObject({
+  preferred: profileId,
+  timing: z
+    .object({ startup: z.number(), prepare: z.number(), first: z.number(), total: z.number() })
+    .optional()
+})
+export type AccountOverview = z.infer<typeof accountOverview>
+export const proxyAction = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('read') }),
+  z.strictObject({ kind: z.literal('save'), url: z.string().max(512) }),
+  z.strictObject({ kind: z.literal('test'), url: z.string().max(512) })
+])
+export type ProxyAction = z.infer<typeof proxyAction>
 export const importSummary = z.strictObject({
+  selected: z.boolean().optional(),
+  updated: z.int().nonnegative().optional(),
   imported: z.int().nonnegative(),
   duplicates: z.int().nonnegative(),
   skipped: z.int().nonnegative()

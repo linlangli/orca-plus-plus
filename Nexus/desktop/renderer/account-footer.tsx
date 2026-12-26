@@ -5,7 +5,7 @@ import { useContext, useState } from 'react'
 import { ChevronDown, RefreshCw, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import avatar from './avatar.webp'
+import { iconOf, profileIcons } from './profile-icons'
 import usageIcon from './usage.png'
 
 function Quota() {
@@ -97,6 +97,8 @@ export function AccountFooter({
   account: { label: string; show: () => void }
 }) {
   const [open, setOpen] = useState(false)
+  const data = useContext(AccountData)
+  const Icon = profileIcons[iconOf(data?.profiles.find((p) => p.id === data.preferred))].Icon
   return (
     <div className="flex items-center gap-2 border-t border-border px-1 pt-3 text-xs font-semibold">
       {alias ? (
@@ -113,8 +115,10 @@ export function AccountFooter({
                 title={account.label}
                 className="min-w-0 flex-1 justify-start gap-2 px-0.5"
               >
-                <img src={avatar} alt="" className="size-7 rounded-lg" />
-                <span className="truncate">{account.label.split('@')[0]}</span>
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted">
+                  <Icon className="size-4" />
+                </span>
+                <span className="truncate">{account.label.replace(/@[^ ]+/, '')}</span>
                 <ChevronDown className="ml-auto text-muted-foreground" />
               </Button>
             </PopoverTrigger>

@@ -1,3 +1,5 @@
+import { useOrcaImport } from './orca-import'
+import { AccountNetwork } from './account-network'
 import { Input } from '@/components/ui/input'
 import { explain } from './session-state'
 import { DeleteProfileConfirmation } from './delete-profile-confirmation'
@@ -20,32 +22,6 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const sequence = useRef(0)
   const { profiles, refresh, pending, failed, update } = data
-  const [importing, setImporting] = useState(false)
-  const [summary, setSummary] = useState('')
-  async function importAccounts() {
-    setImporting(true)
-    setSummary('')
-    setError('')
-    try {
-      const { imported, duplicates, skipped } = await window.nexus.importOrca()
-      setSummary(
-        `${[
-          imported ? `已导入 ${imported} 个 Codex 账户` : '',
-          duplicates ? `${duplicates} 个账户已存在` : '',
-          skipped ? `${skipped} 个账户无法导入，请检查 Orca 本机登录状态` : ''
-        ]
-          .filter(Boolean)
-          .join('，')}。`
-      )
-      if (imported) {
-        await data.manage({ kind: 'list' })
-      }
-    } catch (reason) {
-      setError(explain(reason))
-    } finally {
-      setImporting(false)
-    }
-  }
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [active, setActive] = useState('default')
@@ -53,6 +29,9 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
   const state = data.accounts[sourceOf(active)]
   const [action, setAction] = useState<AccountAction>()
   const [error, setError] = useState('')
+  const { importing, summary, setSummary, importAccounts } = useOrcaImport(data, setError, () =>
+    setForm(undefined)
+  )
   const waiting = state?.status === 'pending'
   const google = waiting && !state.userCode
   const [authorized, setAuthorized] = useState(false)
@@ -237,6 +216,17 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
       )}
       {form ? (
         <div hidden={confirmDelete}>
+          {form !== 'add' && form.provider === 'chatgpt' && !form.disabled && !waiting && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              disabled={importing || pending || !!action}
+              onClick={() => void importAccounts(form.id)}
+            >
+              {importing ? '正在更新…' : '从 Orca 更新登录'}
+            </Button>
+          )}
           <ProfileForm
             pending={pending}
             remove={
@@ -275,6 +265,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
           {!profiles.length && <p className="py-2 text-muted-foreground">正在读取账户…</p>}
           {profiles.map((profile) => (
             <AccountRow
+              preferred={profile.id === data.preferred}
               key={profile.id}
               profile={profile}
               state={data.accounts[sourceOf(profile.id)]}
@@ -284,6 +275,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
               edit={() => {
                 setError('')
                 setAuthorized(false)
+                setSummary('')
                 setActive(profile.id)
                 setForm(profile)
               }}
@@ -291,6 +283,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
           ))}
         </div>
       )}
+      {!form && !waiting && <AccountNetwork onSave={() => data.manage({ kind: 'list' })} />}
       {confirmDelete && form && form !== 'add' && form.id !== 'default' && (
         <DeleteProfileConfirmation
           profile={form.id}

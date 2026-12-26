@@ -1,3 +1,4 @@
+import { accountProxy } from './account-proxy'
 import { computer } from './computers'
 import { hostConnections } from './host-connections'
 import { workspaceTools } from './workspace-tools'
@@ -5,14 +6,7 @@ import { isolatePreview } from './preview-policy'
 import { botAction, codexBotId } from '../../protocol/bots'
 import { configureWindow, windowFrame } from './window-policy'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
-import {
-  importSummary,
-  providerProbe,
-  modelId,
-  profileAction,
-  profileId,
-  profileInfo
-} from '../../protocol/profiles'
+import * as profiles from '../../protocol/profiles'
 import { routeRequest, routeState } from '../../protocol/routing'
 import { delivery } from '../../protocol/delivery'
 import { citations } from '../../protocol/citations'
@@ -89,33 +83,40 @@ async function open() {
     )
   )
   handle('impact', async (name, id) =>
-    impact.parse(await request(localOnly(name), { method: 'impact', profile: profileId.parse(id) }))
+    impact.parse(
+      await request(localOnly(name), { method: 'impact', profile: profiles.profileId.parse(id) })
+    )
   )
   handle('probeProvider', async (name, input) => {
-    const parsed = providerProbe.safeParse(input)
+    const parsed = profiles.providerProbe.safeParse(input)
     if (!parsed.success) {
       throw new Error('请检查地址、密钥和模型 ID，外部地址需使用 HTTPS')
     }
-    return modelId
+    return profiles.modelId
       .array()
       .parse(await request(localOnly(name), { method: 'probeProvider', input: parsed.data }))
   })
-  handle('importOrca', async (name) => {
-    try {
-      return importSummary.parse(await request(localOnly(name), { method: 'importOrca' }))
-    } catch (error) {
-      if (error instanceof Error && error.message.includes('协议版本')) {
-        throw new Error('后台版本过旧，请在远程访问中更新后台，或重启电脑后再导入。')
-      }
-      throw error
-    }
+  handle('proxy', (name, action) => {
+    localOnly(name)
+    return accountProxy(action)
   })
+  handle('accountOverview', async (name) =>
+    profiles.accountOverview.parse(await request(localOnly(name), { method: 'accountOverview' }))
+  )
+  handle('importOrca', async (name, renew) =>
+    profiles.importSummary.parse(
+      await request(localOnly(name), {
+        method: 'importOrca',
+        renew: profiles.profileId.optional().parse(renew)
+      })
+    )
+  )
   handle('profiles', async (name, action) => {
-    const parsed = profileAction.safeParse(action)
+    const parsed = profiles.profileAction.safeParse(action)
     if (!parsed.success) {
       throw new Error('请检查账户名称、模型 ID 和接口地址，外部地址需使用 HTTPS')
     }
-    return profileInfo
+    return profiles.profileInfo
       .array()
       .parse(await request(localOnly(name), { method: 'profiles', action: parsed.data }))
   })
@@ -125,7 +126,7 @@ async function open() {
         method: 'account',
         action: accountAction.parse(action),
         answer: typeof answer === 'string' ? answer : undefined,
-        profile: profileId.optional().parse(profile)
+        profile: profiles.profileId.optional().parse(profile)
       })
     )
   )
@@ -134,7 +135,7 @@ async function open() {
       await request(localOnly(name), {
         method: 'account',
         action: 'status',
-        profile: profileId.optional().parse(profile)
+        profile: profiles.profileId.optional().parse(profile)
       })
     )
     if (data.status !== 'pending') {

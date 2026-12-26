@@ -6,7 +6,8 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { discoverCodex } from '../adapters/orca/codex-discovery'
 import { agyModels } from '../adapters/orca/agy-models'
-import { Profiles } from './profiles'
+import { lastTiming } from '../adapters/orca/codex-timing'
+import { Profiles, type AccountClient } from './profiles'
 import { engine } from '../../protocol/profiles'
 import type { Snapshot } from '../../protocol'
 import {
@@ -50,6 +51,20 @@ export class Routing {
   }
   private get preferenceFile() {
     return join(dirname(this.home), 'preferred-route.json')
+  }
+  overview() {
+    return { preferred: this.preferred()?.profile ?? 'default', timing: lastTiming }
+  }
+  importOrca(renew: string | undefined, clients: Map<string, AccountClient>) {
+    if (renew) {
+      return { ...this.registry.renew(renew, clients), selected: false }
+    }
+    const { first, ...summary } = this.registry.importOrca()
+    const selected = !!first && !existsSync(this.preferenceFile)
+    if (selected) {
+      this.write(this.preferenceFile, { profile: first })
+    }
+    return { ...summary, selected, updated: 0 }
   }
   private preferred() {
     if (!existsSync(this.preferenceFile)) {

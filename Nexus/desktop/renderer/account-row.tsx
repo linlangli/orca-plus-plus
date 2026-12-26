@@ -4,6 +4,7 @@ import type { AccountAction, AccountState } from '../../protocol/account'
 import { QuotaBadge } from './quota-badge'
 
 export function AccountRow({
+  preferred,
   profile,
   disabled,
   edit,
@@ -11,6 +12,7 @@ export function AccountRow({
   action,
   stale
 }: {
+  preferred: boolean
   profile: ProfileInfo
   disabled: boolean
   edit: () => void
@@ -46,7 +48,7 @@ export function AccountRow({
                 : state?.status === 'pending'
                   ? '等待授权'
                   : state?.status === 'signedOut'
-                    ? '未登录'
+                    ? state.label
                     : '连接失败'
   return (
     <button
@@ -65,6 +67,7 @@ export function AccountRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-settings-detail font-medium" title={label}>
+          {preferred && <span className="mr-1 text-2xs text-muted-foreground">默认</span>}
           {label}
         </span>
         {connected && (

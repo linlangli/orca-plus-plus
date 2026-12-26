@@ -1,0 +1,42 @@
+import { useState } from 'react'
+import type { useAccountData } from './account-data'
+import { explain } from './session-state'
+export function useOrcaImport(
+  data: ReturnType<typeof useAccountData>,
+  setError: (message: string) => void,
+  closeForm: () => void
+) {
+  const [importing, setImporting] = useState(false)
+  const [summary, setSummary] = useState('')
+  async function importAccounts(renew?: string) {
+    setImporting(true)
+    setSummary('')
+    setError('')
+    try {
+      const { imported, duplicates, skipped, selected, updated } =
+        await window.nexus.importOrca(renew)
+      setSummary(
+        `${[
+          selected ? '已将首个导入账户设为新会话默认账户' : '',
+          updated ? '已从 Orca 更新登录' : '',
+          imported ? `已导入 ${imported} 个 Codex 账户` : '',
+          duplicates ? `${duplicates} 个账户已存在` : '',
+          skipped ? `${skipped} 个账户无法导入，请检查 Orca 本机登录状态` : ''
+        ]
+          .filter(Boolean)
+          .join('，')}。`
+      )
+      if (imported || updated) {
+        if (updated) {
+          closeForm()
+        }
+        await data.manage({ kind: 'list' })
+      }
+    } catch (reason) {
+      setError(explain(reason))
+    } finally {
+      setImporting(false)
+    }
+  }
+  return { importing, summary, setSummary, importAccounts }
+}

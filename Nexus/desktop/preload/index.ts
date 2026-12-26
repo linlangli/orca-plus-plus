@@ -21,7 +21,9 @@ const bridge: NexusBridge = {
     ipcRenderer.invoke('nexus:routing', alias, { sessionId, choice, providers: true, ...options }),
   impact: (id) => ipcRenderer.invoke('nexus:impact', alias, id),
   probeProvider: (input) => ipcRenderer.invoke('nexus:probeProvider', alias, input),
-  importOrca: () => ipcRenderer.invoke('nexus:importOrca', alias),
+  accountOverview: () => ipcRenderer.invoke('nexus:accountOverview', alias),
+  proxy: (action) => ipcRenderer.invoke('nexus:proxy', alias, action),
+  importOrca: (renew) => ipcRenderer.invoke('nexus:importOrca', alias, renew),
   profiles: (action) => ipcRenderer.invoke('nexus:profiles', alias, action),
   account: (action, profile, answer) =>
     ipcRenderer.invoke('nexus:account', alias, action, profile, answer),
