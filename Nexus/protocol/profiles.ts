@@ -40,6 +40,11 @@ export const profileInfo = z.strictObject({
   models: z.array(modelId).max(80),
   endpoint: endpoint.optional()
 })
+export const importSummary = z.strictObject({
+  imported: z.int().nonnegative(),
+  duplicates: z.int().nonnegative(),
+  skipped: z.int().nonnegative()
+})
 const secret = z
   .string()
   .trim()

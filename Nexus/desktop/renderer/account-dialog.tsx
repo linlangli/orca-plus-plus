@@ -20,6 +20,32 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const sequence = useRef(0)
   const { profiles, refresh, pending, failed, update } = data
+  const [importing, setImporting] = useState(false)
+  const [summary, setSummary] = useState('')
+  async function importAccounts() {
+    setImporting(true)
+    setSummary('')
+    setError('')
+    try {
+      const { imported, duplicates, skipped } = await window.nexus.importOrca()
+      setSummary(
+        `${[
+          imported ? `已导入 ${imported} 个 Codex 账户` : '',
+          duplicates ? `${duplicates} 个账户已存在` : '',
+          skipped ? `${skipped} 个账户无法导入，请检查 Orca 本机登录状态` : ''
+        ]
+          .filter(Boolean)
+          .join('，')}。`
+      )
+      if (imported) {
+        await data.manage({ kind: 'list' })
+      }
+    } catch (reason) {
+      setError(explain(reason))
+    } finally {
+      setImporting(false)
+    }
+  }
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [active, setActive] = useState('default')
@@ -154,6 +180,15 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
         {!form && (
           <>
             <Button
+              size="sm"
+              variant="ghost-muted"
+              title="导入本机 Orca 当前配置中的 Codex 登录，跳过已有账户"
+              disabled={importing || !!action || waiting}
+              onClick={() => void importAccounts()}
+            >
+              {importing ? '导入中…' : '从 Orca 导入'}
+            </Button>
+            <Button
               variant="ghost-muted"
               size="icon-sm"
               aria-label="添加账户"
@@ -195,6 +230,11 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
           <X />
         </Button>
       </header>
+      {summary && !form && (
+        <p role="status" className="mt-2 text-muted-foreground">
+          {summary}
+        </p>
+      )}
       {form ? (
         <div hidden={confirmDelete}>
           <ProfileForm

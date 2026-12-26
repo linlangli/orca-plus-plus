@@ -10,6 +10,8 @@ import {
 import { readCodexTopLevelModelProvider } from '../../../src/main/codex/structured/launch/codex-model-provider-config'
 
 import type { Command } from '../../protocol'
+import { codexAuthMatchesSystemDefaultIdentity } from '../../../src/main/codex-accounts/credentials/codex-auth-identity'
+import { orcaAccounts } from '../adapters/orca/managed-accounts'
 import { Account } from './account'
 import { AgyAccount } from './agy-account'
 export type AccountClient = Account | AgyAccount
@@ -121,6 +123,52 @@ export class Profiles {
       await account?.close()
     }
     return list
+  }
+  importOrca() {
+    const { accounts, skipped } = orcaAccounts()
+    const items = this.list()
+    const existing = items
+      .filter((p) => p.provider === 'chatgpt')
+      .flatMap((p) => {
+        const file = join(this.directory(p.id), 'auth.json')
+        return existsSync(file) ? [readFileSync(file, 'utf8')] : []
+      })
+    const created: string[] = []
+    try {
+      for (const { name, auth } of accounts) {
+        if (existing.some((previous) => codexAuthMatchesSystemDefaultIdentity(previous, auth))) {
+          continue
+        }
+        let label = name.slice(0, 32)
+        for (let i = 2; items.some((p) => p.name === label); i++) {
+          const suffix = ` ${i}`
+          label = name.slice(0, 32 - suffix.length) + suffix
+        }
+        const id = randomUUID()
+        const item = profileInfo.parse({
+          id,
+          name: label,
+          provider: 'chatgpt',
+          archived: false,
+          models: []
+        })
+        const dir = this.directory(id)
+        mkdirSync(dir, { mode: 0o700 })
+        created.push(dir)
+        writeFileSync(join(dir, 'auth.json'), auth, { mode: 0o600, flag: 'wx' })
+        items.push(item)
+        existing.push(auth)
+      }
+      if (created.length) {
+        this.write(items)
+      }
+    } catch {
+      for (const dir of created) {
+        rmSync(dir, { recursive: true, force: true })
+      }
+      throw new Error('未能保存导入账户，请检查 Nexus 目录权限和可用空间。')
+    }
+    return { imported: created.length, duplicates: accounts.length - created.length, skipped }
   }
   change(action: ProfileAction) {
     const items = this.list()

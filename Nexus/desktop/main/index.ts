@@ -6,6 +6,7 @@ import { botAction, codexBotId } from '../../protocol/bots'
 import { configureWindow, windowFrame } from './window-policy'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import {
+  importSummary,
   providerProbe,
   modelId,
   profileAction,
@@ -98,6 +99,16 @@ async function open() {
     return modelId
       .array()
       .parse(await request(localOnly(name), { method: 'probeProvider', input: parsed.data }))
+  })
+  handle('importOrca', async (name) => {
+    try {
+      return importSummary.parse(await request(localOnly(name), { method: 'importOrca' }))
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('协议版本')) {
+        throw new Error('后台版本过旧，请在远程访问中更新后台，或重启电脑后再导入。')
+      }
+      throw error
+    }
   })
   handle('profiles', async (name, action) => {
     const parsed = profileAction.safeParse(action)

@@ -1,3 +1,4 @@
+import { existsSync, lstatSync } from 'node:fs'
 import type { Citation } from '../../protocol/citations'
 import { SessionLinks } from './session-links'
 import { ChatStore } from './chat-store'
@@ -29,6 +30,9 @@ export class Journal {
   private boot = randomUUID()
   private readonly db: Database
   constructor(path: string) {
+    if (existsSync(path) && !lstatSync(path).isFile()) {
+      throw new Error('无效数据库路径')
+    }
     const db = new Database(path)
     this.db = db
     this.projects = new ProjectStore(db)

@@ -20,6 +20,7 @@ export const entity = z.enum(['project', 'workspace', 'session'])
 export type Entity = z.infer<typeof entity>
 import { remoteRoute, routeRequest, type RouteState, type Selection } from './routing'
 import {
+  type importSummary,
   providerProbe,
   type ProviderProbe,
   profileAction,
@@ -44,6 +45,7 @@ const local = [
   z.strictObject({ method: z.literal('bot'), action: botAction }),
   z.strictObject({ method: z.literal('impact'), profile: profileId }),
   z.strictObject({ method: z.literal('probeProvider'), input: providerProbe }),
+  z.strictObject({ method: z.literal('importOrca') }),
   z.strictObject({ method: z.literal('profiles'), action: profileAction }),
   z.strictObject({ method: z.literal('routing'), input: routeRequest }),
   z.strictObject({
@@ -240,6 +242,7 @@ export type NexusBridge = {
   ): Promise<RouteState>
   impact(profile: string): Promise<z.infer<typeof impact>>
   probeProvider(input: ProviderProbe): Promise<string[]>
+  importOrca(): Promise<z.infer<typeof importSummary>>
   profiles(action: ProfileAction): Promise<ProfileInfo[]>
   account(action: AccountAction, profile?: string, answer?: string): Promise<AccountState>
   openLogin(profile?: string): Promise<void>

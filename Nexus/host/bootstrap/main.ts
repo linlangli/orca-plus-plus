@@ -2,15 +2,7 @@ import { workFiles } from '../domains/workbench-files'
 import { privateDirectory } from './private-directory'
 import type { BotSettings } from '../../protocol/bots'
 import { randomBytes, randomUUID } from 'node:crypto'
-import {
-  existsSync,
-  lstatSync,
-  mkdtempSync,
-  renameSync,
-  rmSync,
-  rmdirSync,
-  writeFileSync
-} from 'node:fs'
+import { mkdtempSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setImmediate } from 'node:timers'
 import { z } from 'zod'
@@ -38,11 +30,7 @@ async function serve() {
   privateDirectory(home)
   const chats = join(root, 'chats')
   privateDirectory(chats)
-  const dbFile = join(root, 'nexus.sqlite')
-  if (existsSync(dbFile) && !lstatSync(dbFile).isFile()) {
-    throw new Error('无效数据库路径')
-  }
-  const journal = new Journal(dbFile)
+  const journal = new Journal(join(root, 'nexus.sqlite'))
   const routing = new Routing(home)
   const runs = new Runs(journal, routing)
   const accounts = new Map<string, AccountClient>()
@@ -149,6 +137,16 @@ async function serve() {
         return journal.links.impact((id) => routing.read(id).profile === c.profile)
       case 'probeProvider':
         return probeProvider(routing.registry, c.input)
+      case 'importOrca': {
+        if (authorizing()) {
+          throw new Error('请先完成当前账户授权。')
+        }
+        const summary = routing.registry.importOrca()
+        if (summary.imported) {
+          journal.capabilitiesChanged()
+        }
+        return summary
+      }
       case 'profiles':
         return routing.registry
           .manage(c.action, accounts, busy())
