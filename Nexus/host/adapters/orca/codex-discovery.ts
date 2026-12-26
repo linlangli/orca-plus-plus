@@ -1,5 +1,5 @@
 import { realpathSync } from 'node:fs'
-import { listCodexModelPages } from './codex-catalog.mjs'
+import { listCodexModelPages } from './codex-catalog'
 import { startCodexServer } from './codex-stdio'
 import { modelId } from '../../../protocol/profiles'
 import { effort } from '../../../protocol/routing'

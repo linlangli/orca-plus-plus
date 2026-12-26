@@ -14,6 +14,7 @@ export function packagePty() {
   }
   rmSync(dest, { force: true, recursive: true })
   cpSync(join(pkg, 'LICENSE'), join(dest, 'LICENSE'))
+  cpSync(join(pkg, 'package.json'), join(dest, 'package.json'))
   cpSync(join(pkg, 'lib'), join(dest, 'lib'), {
     recursive: true,
     filter: (path) => !/(\.test\.js|\.map)$/.test(path)

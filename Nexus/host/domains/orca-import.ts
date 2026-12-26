@@ -8,7 +8,7 @@ import {
   readCodexAuthIdentity,
   codexAuthIsFresher,
   codexAuthMatchesSystemDefaultIdentity
-} from '../../../src/main/codex-accounts/credentials/codex-auth-identity'
+} from '../../core/main/codex-accounts/credentials/codex-auth-identity'
 import { orcaAccounts } from '../adapters/orca/managed-accounts'
 export function renew(profiles: Profiles, id: string, clients: Map<string, AccountClient>) {
   const client = clients.get(id)

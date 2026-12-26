@@ -15,7 +15,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { runProcess, spawnProcess } from '@orca/process-host'
+import { runProcess, spawnProcess } from '../out/process.mjs'
 import { server, inputs, toolsets } from './loopback-responses.mjs'
 
 const build = resolve(import.meta.dirname, '../out')

@@ -1,5 +1,5 @@
-import { readRecord } from '../../../../src/main/codex/app-server/codex-item-field-readers'
-import { redactString } from '../../../../src/shared/observability/redactor'
+import { readRecord } from '../../../core/main/codex/app-server/codex-item-field-readers'
+import { redactString } from '../../../core/shared/observability/redactor'
 
 export function agyTrace(u: Record<string, unknown>, calls: Map<string, number>, cwd: string) {
   const id = typeof u.toolCallId === 'string' ? u.toolCallId : ''

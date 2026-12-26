@@ -1,0 +1,41 @@
+const labels = new Map([
+  ['bash', 'Bash'],
+  ['c', 'C'],
+  ['carousel', 'carousel'],
+  ['cpp', 'C++'],
+  ['css', 'CSS'],
+  ['diff', 'Diff'],
+  ['go', 'Go'],
+  ['graphql', 'GraphQL'],
+  ['html', 'HTML'],
+  ['java', 'Java'],
+  ['javascript', 'JavaScript'],
+  ['json', 'JSON'],
+  ['kotlin', 'Kotlin'],
+  ['markdown', 'Markdown'],
+  ['mermaid', 'Mermaid'],
+  ['powershell', 'PowerShell'],
+  ['python', 'Python'],
+  ['ruby', 'Ruby'],
+  ['rust', 'Rust'],
+  ['scss', 'SCSS'],
+  ['shell', 'Shell'],
+  ['sql', 'SQL'],
+  ['swift', 'Swift'],
+  ['typescript', 'TypeScript'],
+  ['xml', 'XML'],
+  ['yaml', 'YAML'],
+  ['ts', 'TypeScript'],
+  ['js', 'JavaScript'],
+  ['py', 'Python'],
+  ['sh', 'Shell'],
+  ['rs', 'Rust'],
+  ['md', 'Markdown'],
+  ['yml', 'YAML'],
+  ['tsx', 'TSX'],
+  ['jsx', 'JSX']
+])
+export function codeFenceLabel(info?: string) {
+  const tag = info?.trim().split(/\s+/, 1)[0]
+  return tag ? (labels.get(tag.toLowerCase()) ?? tag.slice(0, 48)) : '代码'
+}

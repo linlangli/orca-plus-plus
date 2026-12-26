@@ -1,11 +1,11 @@
-import { DeviceRegistry } from '../../src/main/runtime/rpc/server/pairing/device-registry'
+import { DeviceRegistry } from '../core/main/runtime/rpc/server/pairing/device-registry'
 import {
   findTokenDevice,
   type DeviceEntry
-} from '../../src/main/runtime/rpc/server/pairing/device-entry'
-import { toAuthenticatedDevice } from '../../src/main/runtime/rpc/server/pairing/device-principal'
-import { promoteExchangedTicket } from '../../src/main/runtime/rpc/server/pairing/pairing-ticket-exchange'
-import type { E2EEAuthenticatedDevice } from '../../src/main/runtime/rpc/server/mobile-e2ee-authenticated-device'
+} from '../core/main/runtime/rpc/server/pairing/device-entry'
+import { toAuthenticatedDevice } from '../core/main/runtime/rpc/server/pairing/device-principal'
+import { promoteExchangedTicket } from '../core/main/runtime/rpc/server/pairing/pairing-ticket-exchange'
+import type { E2EEAuthenticatedDevice } from '../core/main/runtime/rpc/server/mobile-e2ee-authenticated-device'
 
 const OFFER_TTL = 120_000
 

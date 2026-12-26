@@ -1,3 +1,4 @@
+import { linkedSelectionText } from '@/components/native-chat/paste/native-chat-pasted-links'
 import { useRef, useState, type ClipboardEvent } from 'react'
 import { ImagePlus, LoaderCircle, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -114,6 +115,20 @@ export function useImages(
     if (images.length) {
       e.preventDefault()
       void add(images)
+      return
+    }
+    const input = e.currentTarget
+    const { selectionStart: start, selectionEnd: end } = input
+    if (!input.readOnly && start < end) {
+      const link = linkedSelectionText(
+        input.value.slice(start, end),
+        e.clipboardData.getData('text/plain')
+      )
+      if (link && input.value.length - (end - start) + link.length <= input.maxLength) {
+        e.preventDefault()
+        input.setRangeText(link, start, end, 'end')
+        change(input.value)
+      }
     }
   }
   return {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { MemoryEntry } from '../../protocol/project'
-import { redactString } from '../../../src/shared/observability/redactor'
+import { redactString } from '../../core/shared/observability/redactor'
 async function describe(workspace: string, path: string) {
   const file = await window.nexus.files(workspace, { kind: 'read', path })
   if (file.kind !== 'read' || file.redacted) {

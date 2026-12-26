@@ -763,12 +763,21 @@ importers:
 
   Nexus:
     dependencies:
-      '@orca/process-host':
-        specifier: workspace:*
-        version: link:../src/packages/process-host
       '@vscode/ripgrep-universal':
         specifier: 1.18.0
         version: 1.18.0
+      '@xterm/addon-fit':
+        specifier: 0.12.0-beta.336
+        version: 0.12.0-beta.336(@xterm/xterm@6.1.0-beta.340(patch_hash=c8c58289e1feec82e4d09686639a1b1d59364370ad3181dcccf56104706024bb))
+      '@xterm/xterm':
+        specifier: 6.1.0-beta.340
+        version: 6.1.0-beta.340(patch_hash=c8c58289e1feec82e4d09686639a1b1d59364370ad3181dcccf56104706024bb)
+      class-variance-authority:
+        specifier: 0.7.1
+        version: 0.7.1
+      clsx:
+        specifier: 2.1.1
+        version: 2.1.1
       cmdk:
         specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.9(@types/react@19.2.18)(react@19.2.9))(react@19.2.9)
@@ -781,6 +790,12 @@ importers:
       marked:
         specifier: ^17.0.1
         version: 17.0.6
+      node-pty:
+        specifier: 1.1.0
+        version: 1.1.0(patch_hash=a5d433185680c215bb202e9778b140b8ff7a8d55d1a156cb075ca74db7989f73)
+      qrcode:
+        specifier: 1.5.4
+        version: 1.5.4
       radix-ui:
         specifier: ^1.6.7
         version: 1.6.7(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.9(@types/react@19.2.18)(react@19.2.9))(react@19.2.9)
@@ -790,6 +805,9 @@ importers:
       react-dom:
         specifier: ~19.2.9
         version: 19.2.9(@types/react@19.2.18)(react@19.2.9)
+      tailwind-merge:
+        specifier: 3.7.0
+        version: 3.7.0
       tweetnacl:
         specifier: ^1.0.3
         version: 1.0.3
@@ -806,6 +824,9 @@ importers:
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
+      '@types/qrcode':
+        specifier: 1.5.6
+        version: 1.5.6
       '@types/react':
         specifier: ~19.2.18
         version: 19.2.18
@@ -827,6 +848,12 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      node-addon-api:
+        specifier: 7.1.1
+        version: 7.1.1
+      node-gyp:
+        specifier: 12.4.0
+        version: 12.4.0
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5

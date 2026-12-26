@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { version, type Command } from '../protocol'
 import { callRemote, remoteSession } from '../remote/client'
 import { home, resultOf } from './local'
-import { restrictWindowsPathSync } from '../../src/shared/secure-storage/secure-path-windows-acl'
+import { restrictWindowsPathSync } from '../core/shared/secure-storage/secure-path-windows-acl'
 
 import { peerName } from '../protocol/peers'
 function valid(name: string) {

@@ -1,3 +1,4 @@
+import { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { ContextUsage } from './context-usage'
 import { RouteRecovery } from './route-recovery'
 import { BranchContext } from './branch-dialog'
@@ -47,6 +48,7 @@ export function Composer({
   input,
   perform
 }: Props) {
+  const ime = useImeEnterGestureOwnership()
   const branch = useContext(BranchContext)
   const refs = useCitations()
   const routing = useRouting(session, local)
@@ -182,6 +184,9 @@ export function Composer({
         <Textarea
           ref={input}
           onPaste={images.paste}
+          onCompositionStart={() => ime.setComposing(true)}
+          onCompositionEnd={() => ime.setComposing(false)}
+          onBlur={ime.reset}
           aria-label="消息"
           value={draft}
           maxLength={24000}
@@ -196,13 +201,7 @@ export function Composer({
                 : `给 ${local ? (routing.provider ? engine(routing.provider) : '未选择') : (session.remote?.agent ?? '远端主机')} 发送消息…`
           }
           onKeyDown={(e) => {
-            if (
-              e.key !== 'Enter' ||
-              e.shiftKey ||
-              e.altKey ||
-              e.nativeEvent.isComposing ||
-              e.keyCode === 229
-            ) {
+            if (e.key !== 'Enter' || e.shiftKey || e.altKey || ime.ownsKeyDown(e)) {
               return
             }
             e.preventDefault()

@@ -5,8 +5,8 @@ import { dirname, isAbsolute, join } from 'node:path'
 import {
   isMobileBinaryPath,
   isSafeMobileRelativePath
-} from '../../../src/main/runtime/files/mobile-file-kind'
-import { redactString } from '../../../src/shared/observability/redactor'
+} from '../../core/main/runtime/files/mobile-file-kind'
+import { redactString } from '../../core/shared/observability/redactor'
 import { maxFileBytes, maxPathLength } from '../../protocol/files'
 
 const hidden =

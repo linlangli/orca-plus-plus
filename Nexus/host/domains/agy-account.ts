@@ -1,10 +1,10 @@
-import { spawnProcess } from '@orca/process-host'
+import { spawnProcess } from '../../core/packages/process-host/src/run-process'
 import { createInterface } from 'node:readline'
-import { agyLoginAnswer, agyLoginLink } from '../../../src/main/antigravity/antigravity-sign-in-url'
+import { agyLoginAnswer, agyLoginLink } from '../../core/main/antigravity/antigravity-sign-in-url'
 import {
   parseAntigravityUsageEnvelope,
   parseAntigravityUsageStdout
-} from '../../../src/main/rate-limits/providers/antigravity/antigravity-usage-response'
+} from '../../core/main/rate-limits/providers/antigravity/antigravity-usage-response'
 import { agySpec, agyCommand } from '../adapters/orca/agy-process'
 import { agySession } from '../adapters/orca/agy'
 import type { AccountAction, AccountState } from '../../protocol/account'

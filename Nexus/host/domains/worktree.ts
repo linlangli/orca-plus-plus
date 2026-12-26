@@ -1,7 +1,7 @@
 import { lstat, mkdir, realpath, rmdir } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { isSafeGitRefName } from '../../../src/shared/git/status/git-status-upstream-ref'
+import { isSafeGitRefName } from '../../core/shared/git/status/git-status-upstream-ref'
 import {
   worktreeInput,
   worktreePlan,

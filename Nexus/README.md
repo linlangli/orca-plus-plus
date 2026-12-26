@@ -1,38 +1,38 @@
-# Nexus · M1 工作台开发中
+# Nexus · 独立工作台
 
-[产品需求](PRD.md) · [架构决策](ARCHITECTURE.md) · [Orca 复用清单](ORCA-REUSE.md) · [工作台设计](DESIGN-INDEX.md) · [M1 开发前评估](M1-REUSE.md)
+[独立安装与迁移说明](STANDALONE.md) · [产品需求](PRD.md) · [架构决策](ARCHITECTURE.md) · [Orca 复用清单](ORCA-REUSE.md) · [工作台设计](DESIGN-INDEX.md) · [M1 开发前评估](M1-REUSE.md)
 
-可以直接开始独立 Chat，也可以把已有目录或 Git worktree 组织为项目，在同一工作树打开多个独立的 Codex 会话。主机拥有执行进程和记录，退出窗口后，其他获准的控制端仍可查看任务、处理审批或停止执行。每台主机当前只接一个专用 Codex 身份。
+可以直接开始独立 Chat，也可以把已有目录或 Git worktree 组织为项目，在同一工作树打开多个独立的 Codex 会话。主机拥有执行进程和记录，退出窗口后，其他获准的控制端仍可查看任务、处理审批或停止执行。每台主机独立管理账户。
 
 ## 本地运行
 
-**从旧版升级**　先让任务结束、退出工作台，在各执行主机运行 `node Nexus/out/cli.mjs shutdown` 关闭仍在线的旧进程。建议停机备份整个数据目录，再更新两端。首次启动自动在事务中把数据库从 v1–v4 升至 v5。v1 的每个工作树会成为一个项目的主工作区，主机身份、会话、原生线程和事件保留。已升级的库不能直接用旧版打开。
+**从旧版升级**　先让任务结束、退出工作台，在各执行主机运行 `node out/cli.mjs shutdown` 关闭仍在线的旧进程。建议停机备份整个数据目录，再更新两端。首次启动自动在事务中把数据库从 v1–v4 升至 v5。v1 的每个工作树会成为一个项目的主工作区，主机身份、会话、原生线程和事件保留。已升级的库不能直接用旧版打开。
 
-在 Orca 仓库根目录使用 Node.js 24、pnpm 12.18.0 与可通过 PATH 运行的 Codex CLI。首次检出安装依赖并构建仓库内的进程库。
+在 Nexus 目录中使用 Node.js 24、pnpm 12.18.0 与可通过 PATH 运行的 Codex CLI。无需安装 Orca。
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run build:packages
-pnpm --filter nexus run build
-pnpm --filter nexus run package:host
-pnpm --filter nexus run smoke
+pnpm run typecheck
+pnpm run build
+pnpm run package:host
+pnpm run smoke
 ```
 
-`package:host` 复用仓库的下载与校验逻辑，为当前平台准备固定版本 Node。独立主机需要 `Nexus/out/` 中的 `host.mjs`、`cli.mjs`、`modules/`、`ripgrep/` 和 `runtime/`。发布目录不入库。开发阶段没有固定运行时时可使用本机 Node 24。
+`package:host` 使用本目录的下载与校验脚本，为当前平台准备固定版本 Node。独立主机需要 `out/` 中的 `host.mjs`、`cli.mjs`、`modules/`、`ripgrep/` 和 `runtime/`。发布目录不入库。开发阶段没有固定运行时时可使用本机 Node 24。
 
 `smoke` 在临时目录运行真实 Codex CLI，接入只监听本机回环地址的测试 Responses 服务，用合成内容验证协议和状态。不会读取已有 Codex 登录，不需要 API 密钥。不会验证官方模型的联网效果。测试结束后清理临时目录。
 
 ### 进入工作台
 
 ```sh
-pnpm --filter nexus start
+pnpm start
 ```
 
-如果机器上的 pnpm 自动切换版本时报告 `ENOEXEC`，已构建的工作台也可以从仓库根目录执行 `node_modules/.bin/electron Nexus`。这条路径要求已经执行过 `package:host`。
+如果机器上的 pnpm 自动切换版本时报告 `ENOEXEC`，已构建的工作台也可以从 Nexus 目录执行 `node_modules/.bin/electron .`。这条路径要求已经执行过 `package:host`。
 
 正常启动时工作台会尝试连接本地主机，未启动时自动拉起。关闭工作台不会主动停止任务。自动拉起的本地主机在没有任务和客户端约五分钟后退出。手动启动或启用远程访问的主机保持在线。
 
-在**执行主机本机**点左下角账户，选择使用 ChatGPT 登录，按提示在官方页面输入设备码。首次发送时如未登录会保留草稿，登录后请核对并手动发送。切换远程主机不会传递账户或设备码。每台主机使用一个独立的 Codex 配置。已有外部配置可继续使用。
+在**执行主机本机**点左下角账户，选择使用 ChatGPT 登录，按提示在官方页面输入设备码。首次发送时如未登录会保留草稿，登录后请核对并手动发送。切换远程主机不会传递账户或设备码。每个 Codex 账户使用独立目录。已有外部配置可继续使用。
 
 也可以先启动一次工作台创建私有目录，再用 CLI 登录。以下示例适用于 macOS 和 Linux 的默认数据目录。
 
@@ -44,7 +44,7 @@ CODEX_HOME="$HOME/.nexus/host-v1/codex" codex -c 'cli_auth_credentials_store="fi
 
 ### 验证官方账户
 
-在已启动的本机工作台完成 ChatGPT 登录后，可选运行 `pnpm --filter nexus run smoke:live --confirm-usage`。这会**消耗模型额度**，创建并保留一个独立 Chat。第一轮让模型原样返回随机短文本，第二轮恢复原线程并要求复述。脚本仅输出检查结果，未登录、使用外部配置或指定 `NEXUS_PEER` 时会停止。回复格式变化也可能导致检查失败，可在工作台核对。
+在已启动的本机工作台完成 ChatGPT 登录后，可选运行 `pnpm run smoke:live --confirm-usage`。这会**消耗模型额度**，创建并保留一个独立 Chat。第一轮让模型原样返回随机短文本，第二轮恢复原线程并要求复述。脚本仅输出检查结果，未登录、使用外部配置或指定 `NEXUS_PEER` 时会停止。回复格式变化也可能导致检查失败，可在工作台核对。
 
 ## 使用工作台
 
@@ -80,17 +80,17 @@ CODEX_HOME="$HOME/.nexus/host-v1/codex" codex -c 'cli_auth_credentials_store="fi
 
 ## 两台电脑联调
 
-默认不开网络端口。在电脑 B 关闭本地工作台并确保没有运行中任务。若已有自动拉起的主机，先执行 `node Nexus/out/cli.mjs shutdown`。指定 B 的实际局域网 IPv4 地址和固定端口，主机重启时应继续使用相同地址、端口与数据目录。
+默认不开网络端口。在电脑 B 关闭本地工作台并确保没有运行中任务。若已有自动拉起的主机，先执行 `node out/cli.mjs shutdown`。指定 B 的实际局域网 IPv4 地址和固定端口，主机重启时应继续使用相同地址、端口与数据目录。
 
 ```sh
-NEXUS_BIND=192.168.1.25 NEXUS_PORT=47821 node Nexus/out/host.mjs
+NEXUS_BIND=192.168.1.25 NEXUS_PORT=47821 node out/host.mjs
 ```
 
-1. 在 B 的另一个终端运行 `node Nexus/out/cli.mjs offer`，取得两分钟有效的一次性邀请。邀请包含敏感凭证，只通过私密通道交给自己的控制端。
-2. 在 A 运行 `node Nexus/out/cli.mjs pair B`，通过标准输入粘贴邀请，回车后按 Ctrl+D 结束输入。`B` 是本机设备别名。不要将凭证放在命令参数中。
-3. 在 B 运行 `node Nexus/out/cli.mjs devices`，与 A 比对设备 ID 和校验码。一致后运行 `node Nexus/out/cli.mjs approve <设备ID>`。配对后可访问这台主机的所有项目会话与独立 Chats，可新建、重命名、合并会话、发送、停止和处理命令与文件审批，也能重命名项目和工作树。仅批准自己信任的设备。
-4. 在 A 的工作台左上角切换到 B。也可以运行 `NEXUS_PEER=B node Nexus/out/cli.mjs snapshot` 核对目标主机和会话。远端仅能使用 B 已登记的项目目录。在 A 发起编辑或接手 B 的待审批操作时，点「审阅修改」查看差异后确认。预览只对取得它的设备有效，同一审批只接受一次决定，另一端可查看处理结果。远程仅可审阅进行中的文件审批。右栏文件和变更默认关闭，需在 B 的「项目协作」中按项目开启。登录、工作树创建与归档、历史撤销和重新应用、配对管理及主机关停限 B 本地。授权设备仍能看到会话中包含的文件内容和命令输出。
-5. 在 B 运行 `node Nexus/out/cli.mjs revoke <设备ID>` 撤销设备。已启动的任务仍归 B 所有。A 的旧凭证失效，重新配对时使用新的别名。
+1. 在 B 的另一个终端运行 `node out/cli.mjs offer`，取得两分钟有效的一次性邀请。邀请包含敏感凭证，只通过私密通道交给自己的控制端。
+2. 在 A 运行 `node out/cli.mjs pair B`，通过标准输入粘贴邀请，回车后按 Ctrl+D 结束输入。`B` 是本机设备别名。不要将凭证放在命令参数中。
+3. 在 B 运行 `node out/cli.mjs devices`，与 A 比对设备 ID 和校验码。一致后运行 `node out/cli.mjs approve <设备ID>`。配对后可访问这台主机的所有项目会话与独立 Chats，可新建、重命名、合并会话、发送、停止和处理命令与文件审批，也能重命名项目和工作树。仅批准自己信任的设备。
+4. 在 A 的工作台左上角切换到 B。也可以运行 `NEXUS_PEER=B node out/cli.mjs snapshot` 核对目标主机和会话。远端仅能使用 B 已登记的项目目录。在 A 发起编辑或接手 B 的待审批操作时，点「审阅修改」查看差异后确认。预览只对取得它的设备有效，同一审批只接受一次决定，另一端可查看处理结果。远程仅可审阅进行中的文件审批。右栏文件和变更默认关闭，需在 B 的「项目协作」中按项目开启。登录、工作树创建与归档、历史撤销和重新应用、配对管理及主机关停限 B 本地。授权设备仍能看到会话中包含的文件内容和命令输出。
+5. 在 B 运行 `node out/cli.mjs revoke <设备ID>` 撤销设备。已启动的任务仍归 B 所有。A 的旧凭证失效，重新配对时使用新的别名。
 
 ## 通过 Tailscale 连接电脑
 
@@ -114,7 +114,7 @@ NEXUS_BIND=192.168.1.25 NEXUS_PORT=47821 node Nexus/out/host.mjs
 
 ## 命令与数据
 
-在下表各命令前加 `node Nexus/out/cli.mjs`。如要操作另一台电脑，在命令前设置 `NEXUS_PEER`，连接失败不会回落到本机。
+在下表各命令前加 `node out/cli.mjs`。如要操作另一台电脑，在命令前设置 `NEXUS_PEER`，连接失败不会回落到本机。
 
 | 命令                                              | 用途                                                                                             |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------ |

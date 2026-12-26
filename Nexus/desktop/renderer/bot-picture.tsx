@@ -1,4 +1,4 @@
-import { botFallback } from '../../../src/shared/bots/bot-avatar-fallback'
+import { botFallback } from '../../core/shared/bots/bot-avatar-fallback'
 import type { Session } from '../../protocol'
 import orbit from './orbit.png'
 

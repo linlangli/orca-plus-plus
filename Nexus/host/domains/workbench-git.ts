@@ -1,6 +1,6 @@
-import { runProcess } from '@orca/process-host'
+import { runProcess } from '../../core/packages/process-host/src/run-process'
 import { createHash } from 'node:crypto'
-import { redactString } from '../../../src/shared/observability/redactor'
+import { redactString } from '../../core/shared/observability/redactor'
 import { git, repository, readIndexBlob } from './file-git'
 import { checkPath, decodeText } from './guarded-file'
 import { readState, writeState } from './guarded-text'

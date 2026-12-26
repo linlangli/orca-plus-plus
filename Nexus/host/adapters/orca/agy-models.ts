@@ -1,5 +1,5 @@
-import { readRecord } from '../../../../src/main/codex/app-server/codex-item-field-readers'
-import { parseAntigravityLevelModelId } from '../../../../src/shared/agent-session/options/catalog-providers/agent-session-option-catalog-antigravity'
+import { readRecord } from '../../../core/main/codex/app-server/codex-item-field-readers'
+import { parseAntigravityLevelModelId } from '../../../core/shared/agent-session/options/catalog-providers/agent-session-option-catalog-antigravity'
 import { modelId } from '../../../protocol/profiles'
 import { effort, type RouteState } from '../../../protocol/routing'
 export function agyModels(ids: string[]) {

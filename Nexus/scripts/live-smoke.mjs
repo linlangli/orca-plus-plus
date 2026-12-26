@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { runProcess } from '@orca/process-host'
+import { runProcess } from '../out/process.mjs'
 
 const cli = resolve(import.meta.dirname, '../out/cli.mjs')
 const sessionId = randomUUID()

@@ -3,12 +3,12 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
-import { getActiveProfileStateLocation } from '../../../../src/main/persistence/profile-state/offline-access/profile-state-active-location'
-import { assertOwnedHostCodexManagedHomePath } from '../../../../src/main/codex-accounts/managed-homes/host-codex-managed-home-ownership'
+import { getActiveProfileStateLocation } from '../../../core/main/persistence/profile-state/offline-access/profile-state-active-location'
+import { assertOwnedHostCodexManagedHomePath } from '../../../core/main/codex-accounts/managed-homes/host-codex-managed-home-ownership'
 import {
   codexAuthMatchesManagedAccount,
   readCodexAuthIdentity
-} from '../../../../src/main/codex-accounts/credentials/codex-auth-identity'
+} from '../../../core/main/codex-accounts/credentials/codex-auth-identity'
 
 const account = z.object({
   id: z.uuid(),

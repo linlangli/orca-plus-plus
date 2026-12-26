@@ -1,4 +1,4 @@
-import { runProcess, spawnProcess } from '@orca/process-host'
+import { runProcess, spawnProcess } from '../core/packages/process-host/src/run-process'
 import { tailscaleExecutable } from './tailscale'
 
 export class ServeSetup extends Error {

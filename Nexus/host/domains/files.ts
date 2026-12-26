@@ -1,10 +1,10 @@
-import { runProcess } from '@orca/process-host'
+import { runProcess } from '../../core/packages/process-host/src/run-process'
 import { createTwoFilesPatch, OMIT_HEADERS } from 'diff'
 import { opendir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { basename, dirname, join } from 'node:path'
-import { isMobileBinaryPath } from '../../../src/main/runtime/files/mobile-file-kind'
-import { sortDirEntries } from '../../../src/shared/file-listing/file-name-sort'
+import { isMobileBinaryPath } from '../../core/main/runtime/files/mobile-file-kind'
+import { sortDirEntries } from '../../core/shared/file-listing/file-name-sort'
 import {
   allowed,
   checkPath,
@@ -17,11 +17,11 @@ import {
 import {
   prepareQuickOpenFiles,
   rankQuickOpenFilesWithTotalCount
-} from '../../../src/shared/quick-open/quick-open-path-search'
+} from '../../core/shared/quick-open/quick-open-path-search'
 import {
   bundledRipgrepBinaryName,
   BUNDLED_RIPGREP_RESOURCE_DIR
-} from '../../../src/shared/ripgrep/bundled-ripgrep'
+} from '../../core/shared/ripgrep/bundled-ripgrep'
 import {
   fileQuery,
   fileResult,

@@ -1,6 +1,5 @@
 import { packagePty } from './desktop/main/pty-build'
 import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -26,30 +25,9 @@ export default defineConfig({
     root: resolve('desktop/renderer'),
     base: './',
     resolve: {
-      alias: { '@renderer': resolve('../src/renderer/src'), '@': resolve('../src/renderer/src') }
+      alias: { '@renderer': resolve('core/renderer/src'), '@': resolve('core/renderer/src') }
     },
-    plugins: [
-      react(),
-      {
-        name: 'nexus-theme',
-        enforce: 'pre',
-        transform(source, id) {
-          if (!id.endsWith('/workbench.css')) {
-            return
-          }
-          const file = resolve('../src/renderer/src/assets/main.css')
-          this.addWatchFile(file)
-          const tokens = readFileSync(file, 'utf8').match(
-            /^(?:@theme(?: inline)?|:root|\.dark)(?:,[^{]+)? \{[^{}]*\}/gm
-          )
-          if (!tokens?.length) {
-            throw new Error('Missing Orca theme tokens')
-          }
-          return `${source}\n${tokens.join('\n')}`
-        }
-      },
-      tailwindcss()
-    ],
+    plugins: [react(), tailwindcss()],
     build: { rollupOptions: { input: resolve('desktop/renderer/index.html') } }
   }
 })

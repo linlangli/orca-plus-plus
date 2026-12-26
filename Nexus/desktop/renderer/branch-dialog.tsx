@@ -4,7 +4,7 @@ import { GitBranch, RotateCcw, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { redactString } from '../../../src/shared/observability/redactor'
+import { redactString } from '../../core/shared/observability/redactor'
 import { inheritedMessages, planMerge } from '../../protocol/merge-history'
 import type { Session, Snapshot } from '../../protocol'
 import type { Selection } from '../../protocol/routing'
@@ -14,7 +14,7 @@ import { explain } from './session-state'
 type Event = Snapshot['events'][number]
 export type Branch = {
   event?: Event
-  action: 'edit' | 'retry' | 'fork' | 'switch' | 'compact'
+  action: 'edit' | 'retry' | 'fork' | 'side' | 'switch' | 'compact'
   choice?: Selection
 }
 export const BranchContext = createContext<((b: Branch) => void) | undefined>(undefined)
@@ -65,6 +65,7 @@ export function BranchDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const { event, action } = branch
+  const side = action === 'side'
   const [mode, setMode] = useState<'summary' | 'full' | 'none'>(
     action === 'compact' || action === 'switch' ? 'summary' : 'full'
   )
@@ -79,16 +80,20 @@ export function BranchDialog({
     action === 'edit' ? event : events.find((e) => e.type === 'user' && e.runId === event?.runId)
   const retry = action === 'edit' || action === 'retry'
   const [draft, setDraft] = useState(() =>
-    retry
-      ? (original?.text.replace(/\n📎 图片 × \d+$/, '') ?? '')
-      : (localStorage.getItem(`draft.${snapshot.hostId}.${session.id}`) ?? '')
+    side
+      ? ''
+      : retry
+        ? (original?.text.replace(/\n📎 图片 × \d+$/, '') ?? '')
+        : (localStorage.getItem(`draft.${snapshot.hostId}.${session.id}`) ?? '')
   )
-  const [savedImages] = useState(() => draftImages(`images.${snapshot.hostId}.${session.id}`))
+  const [savedImages] = useState(() =>
+    side ? undefined : draftImages(`images.${snapshot.hostId}.${session.id}`)
+  )
   const expected = retry ? Number(original?.text.match(/\n📎 图片 × (\d+)$/)?.[1] ?? 0) : 0
   const hasRefs = retry && !!original?.text.includes('\n\n引用 · ')
   const attachmentsFor = expected || hasRefs ? original?.runId : undefined
   const refKey = `citations.${snapshot.hostId}.${session.workspaceId}.`
-  const [savedRefs] = useState(() => draftReferences(refKey + session.id))
+  const [savedRefs] = useState(() => (side ? [] : draftReferences(refKey + session.id)))
   const references = retry ? (route?.references ?? []) : savedRefs
   const { images, refs, roleFrom, blocked, controls } = useBranchImages(
     session,
@@ -107,7 +112,8 @@ export function BranchDialog({
   }, [session.id, attachmentsFor])
   const choice = branch.choice ?? route?.current
   const profile = route?.profiles.find((p) => p.id === choice?.profile)
-  const chat = snapshot.workspaces.find((w) => w.id === session.workspaceId)?.kind === 'chat'
+  const chat =
+    side || snapshot.workspaces.find((w) => w.id === session.workspaceId)?.kind === 'chat'
   const cutoff = event ? events.findIndex((e) => e.sequence === event.sequence) : events.length
   const plan = useMemo(() => {
     if (mode === 'none') {
@@ -168,7 +174,11 @@ export function BranchDialog({
       } else {
         localStorage.removeItem(`draft.${snapshot.hostId}.${id}`)
       }
-      await api.routing(id, { ...choice, fullAccess: false }, { carry: plan?.context, roleFrom })
+      await api.routing(
+        id,
+        { ...choice, fullAccess: false },
+        { carry: plan?.context, roleFrom: side ? undefined : roleFrom }
+      )
       if (action === 'retry') {
         try {
           await api.send(id, text, refs, crypto.randomUUID(), images)
@@ -210,6 +220,7 @@ export function BranchDialog({
             edit: '编辑并分叉',
             retry: '在新会话重新生成',
             fork: '从这里分叉',
+            side: '从主对话继续临时聊天',
             switch: '切换账户并继续',
             compact: '压缩为新会话'
           }[action]
@@ -256,7 +267,13 @@ export function BranchDialog({
           </pre>
         </details>
       )}
-      {controls}
+      {side ? (
+        <p className="text-muted-foreground">
+          从最近完成的回复开始，不复制草稿、附件或 Bot 角色。聊天记录会保留。
+        </p>
+      ) : (
+        controls
+      )}
       <Textarea
         aria-label="分支草稿"
         className="max-h-32"

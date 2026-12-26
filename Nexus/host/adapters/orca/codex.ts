@@ -1,12 +1,12 @@
 import { measureTurn } from './codex-timing'
-import { readCodexContextUsage } from './codex-catalog.mjs'
+import { readCodexContextUsage } from './codex-catalog'
 import { codexPermissions } from './codex-permissions'
 import { realpathSync } from 'node:fs'
-import { redactString } from '../../../../src/shared/observability/redactor'
+import { redactString } from '../../../core/shared/observability/redactor'
 import {
   readRecord,
   readString
-} from '../../../../src/main/codex/app-server/codex-item-field-readers'
+} from '../../../core/main/codex/app-server/codex-item-field-readers'
 import { ExpiredLogin, expiredLogin, startCodexServer } from './codex-stdio'
 import { createSteer } from './codex-steer'
 import { planTrace, toolTrace } from './codex-tool-trace'

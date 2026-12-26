@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, RotateCw, Smartphone, Monitor, Globe, X } from '
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { previewPartition, safePage } from '../../protocol/preview'
-import { isHttpDefaultLocalHostname } from '../../../src/shared/browser/navigation/http-default-local-host'
+import { isHttpDefaultLocalHostname } from '../../core/shared/browser/navigation/http-default-local-host'
 import { InsertDraft } from './tool-draft'
 import { IconButton } from './workbench-controls'
 

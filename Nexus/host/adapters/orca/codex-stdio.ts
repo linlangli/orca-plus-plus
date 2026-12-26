@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, delimiter } from 'node:path'
-import { spawnProcess } from '@orca/process-host'
-import { forceTerminateProcessTree } from '@orca/process-host/process-tree-termination'
-import { createCodexRecordReader } from '../../../../src/main/codex/app-server/codex-agent-message-delta-merging'
-import { readRecord } from '../../../../src/main/codex/app-server/codex-item-field-readers'
+import { spawnProcess } from '../../../core/packages/process-host/src/run-process'
+import { forceTerminateProcessTree } from '../../../core/packages/process-host/src/process-tree-termination'
+import { createCodexRecordReader } from '../../../core/main/codex/app-server/codex-agent-message-delta-merging'
+import { readRecord } from '../../../core/main/codex/app-server/codex-item-field-readers'
 
 type Frame = Record<string, unknown>
 export class ExpiredLogin extends Error {

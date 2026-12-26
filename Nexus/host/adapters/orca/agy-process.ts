@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
-import { runProcess } from '@orca/process-host'
+import { runProcess } from '../../../core/packages/process-host/src/run-process'
 import { codexEnvironment } from './codex-stdio'
 export function agySpec(home: string, key?: string) {
   const binary = process.platform === 'win32' ? 'agy.exe' : 'agy'

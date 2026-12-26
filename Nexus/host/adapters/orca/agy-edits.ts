@@ -1,6 +1,6 @@
 import { isAbsolute, normalize, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readRecord } from '../../../../src/main/codex/app-server/codex-item-field-readers'
+import { readRecord } from '../../../core/main/codex/app-server/codex-item-field-readers'
 import { allowed } from '../../domains/guarded-file'
 import { editableMode, readState, validateText } from '../../domains/guarded-text'
 import { sameFile, type FileImage, type TextChange } from '../../storage/change-log'

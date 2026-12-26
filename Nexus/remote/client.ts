@@ -1,14 +1,14 @@
 import { WebSocket } from 'ws'
-import { mintDeviceCredential } from '../../src/main/runtime/rpc/server/pairing/device-credential'
-import { hashPairingToken } from '../../src/main/runtime/rpc/server/pairing/device-token-hash'
-import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../src/shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
-import { createPairedE2EEClientHandshake } from '../../src/shared/remote-runtime/e2ee/paired-e2ee-client-handshake'
-import { parseRemoteRuntimeJsonText } from '../../src/shared/remote-runtime/requests/remote-runtime-request-frames'
+import { mintDeviceCredential } from '../core/main/runtime/rpc/server/pairing/device-credential'
+import { hashPairingToken } from '../core/main/runtime/rpc/server/pairing/device-token-hash'
+import { NODE_PAIRED_E2EE_PRIMITIVES } from '../core/shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
+import { createPairedE2EEClientHandshake } from '../core/shared/remote-runtime/e2ee/paired-e2ee-client-handshake'
+import { parseRemoteRuntimeJsonText } from '../core/shared/remote-runtime/requests/remote-runtime-request-frames'
 import {
   REMOTE_RUNTIME_MAX_WEBSOCKET_FRAME_BYTES,
   REMOTE_RUNTIME_MAX_INBOUND_REQUEST_JSON_BYTES,
   serializeRemoteRuntimePayload
-} from '../../src/shared/remote-runtime/remote-runtime-memory-limits'
+} from '../core/shared/remote-runtime/remote-runtime-memory-limits'
 import { type Credential, isTailnet, decodeCredential, encodeCredential } from './credential'
 
 type Pool = { send?: (payload: string) => Promise<unknown>; close?: () => void; closed?: boolean }

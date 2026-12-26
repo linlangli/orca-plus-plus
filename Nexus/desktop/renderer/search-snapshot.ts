@@ -1,6 +1,6 @@
 import { codexBotId } from '../../protocol/bots'
-import { normalizeRuntimePathSeparators } from '../../../src/shared/file-access/cross-platform-path'
-import { parseQuickOpenQueryTarget } from '../../../src/shared/quick-open/quick-open-query-target'
+import { normalizeRuntimePathSeparators } from '../../core/shared/file-access/cross-platform-path'
+import { parseQuickOpenQueryTarget } from '../../core/shared/quick-open/quick-open-query-target'
 import type { Session, Snapshot } from '../../protocol'
 
 type Message = Snapshot['events'][number]

@@ -1,5 +1,5 @@
 import type { Database } from '../adapters/orca/runtime'
-import { readRasterImageDimensions } from '../../../src/shared/file-preview/raster-image-dimensions'
+import { readRasterImageDimensions } from '../../core/shared/file-preview/raster-image-dimensions'
 import { citations, type Citation } from '../../protocol/citations'
 import { imageInputs } from '../../protocol/images'
 import { transaction } from './transaction'

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { redactString } from '../../../src/shared/observability/redactor'
+import { redactString } from '../../core/shared/observability/redactor'
 import { maxPathLength, maxFileBytes } from '../../protocol/files'
 import type { TextChange } from '../storage/change-log'
 import { newFileMode, readState, validateText } from './guarded-text'

@@ -7,7 +7,7 @@ import {
   type ProfileInfo,
   type ProfileAction
 } from '../../protocol/profiles'
-import { readCodexTopLevelModelProvider } from '../../../src/main/codex/structured/launch/codex-model-provider-config'
+import { readCodexTopLevelModelProvider } from '../../core/main/codex/structured/launch/codex-model-provider-config'
 
 import type { Command } from '../../protocol'
 import { importOrca, renew } from './orca-import'

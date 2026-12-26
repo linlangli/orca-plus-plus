@@ -11,8 +11,8 @@ import {
   unlink
 } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import { getDiskBaselineSignature } from '../../../src/shared/file-write/disk-baseline-signature'
-import { compareDiskWritePrecondition } from '../../../src/shared/file-write/file-write-disk-precondition'
+import { getDiskBaselineSignature } from '../../core/shared/file-write/disk-baseline-signature'
+import { compareDiskWritePrecondition } from '../../core/shared/file-write/file-write-disk-precondition'
 import { maxFileBytes } from '../../protocol/files'
 import type { FileImage } from '../storage/change-log'
 import {

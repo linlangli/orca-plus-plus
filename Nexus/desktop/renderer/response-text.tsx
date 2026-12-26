@@ -1,3 +1,4 @@
+import { codeFenceLabel } from './code-fence-label'
 import { Fragment, memo, useEffect, useState, type ReactNode } from 'react'
 import { Lexer, type Token, type Tokens } from 'marked'
 import { Check, CircleAlert, Copy } from 'lucide-react'
@@ -123,7 +124,7 @@ function render(token: Token, depth: number): ReactNode {
       return (
         <section className="overflow-hidden rounded-xl bg-muted">
           <header className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs text-muted-foreground select-none">
-            <span className="truncate pl-1.5 font-mono">{token.lang || '代码'}</span>
+            <span className="truncate pl-1.5 font-mono">{codeFenceLabel(token.lang)}</span>
             <CopyText text={token.text} label="复制代码" />
           </header>
           <pre className="overflow-x-auto px-3.5 pb-3 font-mono text-xs leading-5">

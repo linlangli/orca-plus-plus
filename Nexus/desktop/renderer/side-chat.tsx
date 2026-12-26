@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { BranchDialog } from './branch-dialog'
+import { sideChatForkPoint } from './side-chat-fork'
+import { useMemo, useState } from 'react'
 import { ArrowUpLeft, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CitationProvider } from './citations'
@@ -32,6 +34,16 @@ export function SideChat({
   const [id, select] = useState(() => localStorage.getItem(storageKey))
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const source = !workspace && local ? snapshot.sessions.find((s) => s.id === current) : undefined
+  const point = useMemo(
+    () => source && sideChatForkPoint(snapshot.events, source.id),
+    [snapshot.events, source]
+  )
+  const [fork, setFork] = useState<typeof point>()
+  function show(id: string) {
+    localStorage.setItem(storageKey, id)
+    select(id)
+  }
   const session = snapshot.sessions.find(
     (s) =>
       s.id === id &&
@@ -50,8 +62,7 @@ export function SideChat({
       const next = workspace
         ? await window.nexus.newSession(workspace)
         : await window.nexus.newChat()
-      localStorage.setItem(storageKey, next)
-      select(next)
+      show(next)
       refresh()
     } catch (reason) {
       setError(explain(reason))
@@ -82,6 +93,26 @@ export function SideChat({
               </option>
             ))}
         </select>
+      )}
+      {source && point && (
+        <Button
+          size="sm"
+          variant="ghost-muted"
+          disabled={!online || pending}
+          onClick={() => setFork(point)}
+        >
+          从主对话最近回复继续
+        </Button>
+      )}
+      {fork && source && fork.sessionId === source.id && (
+        <BranchDialog
+          branch={{ action: 'side', event: fork }}
+          snapshot={snapshot}
+          session={source}
+          choose={show}
+          refresh={refresh}
+          close={() => setFork(undefined)}
+        />
       )}
       {error && (
         <p role="alert" className="p-3 text-xs text-destructive">

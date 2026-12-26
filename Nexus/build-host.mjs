@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { build } from 'esbuild'
 import { join } from 'node:path'
-import { cpSync, mkdirSync, rmSync } from 'node:fs'
+import { cpSync, rmSync } from 'node:fs'
 import { binPathFor } from '@vscode/ripgrep-universal'
 
 const out = join(import.meta.dirname, 'out')
@@ -10,7 +10,11 @@ cpSync(rg, join(out, 'ripgrep', process.platform === 'win32' ? 'rg.exe' : 'rg'))
 rmSync(join(out, 'modules'), { recursive: true, force: true })
 await build({
   absWorkingDir: import.meta.dirname,
-  entryPoints: { host: 'host/bootstrap/main.ts', cli: 'client/cli.ts' },
+  entryPoints: {
+    host: 'host/bootstrap/main.ts',
+    cli: 'client/cli.ts',
+    process: 'core/packages/process-host/src/run-process.ts'
+  },
   outdir: 'out',
   outExtension: { '.js': '.mjs' },
   bundle: true,
@@ -38,20 +42,9 @@ await build({
   external: ['bufferutil', 'utf-8-validate']
 })
 
+if (process.platform === 'win32') {
+  await import('./scripts/windows-addons.mjs')
+}
 if (process.argv.includes('--package')) {
-  const { currentTarget } =
-    await import('../config/scripts/orcad-distribution/prebuilds/server-build-target.mjs')
-  const { ensurePinnedNodeExecutable, copyPinnedNodeExecutable } =
-    await import('../config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs')
-  const { nodeRuntimeAsset } = await import('../src/shared/node-runtime/node-runtime-pin.ts')
-  const target = currentTarget()
-  const destination = join(import.meta.dirname, 'out', 'runtime')
-  mkdirSync(destination, { recursive: true })
-  const source = await ensurePinnedNodeExecutable({ target })
-  const binary = join(destination, process.platform === 'win32' ? 'node.exe' : 'node')
-  if (
-    !(await copyPinnedNodeExecutable(source, binary, nodeRuntimeAsset(target).executableSha256))
-  ) {
-    throw new Error('Node runtime verification failed')
-  }
+  await import('./scripts/package-runtime.mjs')
 }

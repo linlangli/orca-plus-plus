@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { home, local, localEndpoint } from '../../client/local'
 import type { Command } from '../../protocol'
 import { setTimeout as delay } from 'node:timers/promises'
-import { spawnProcess } from '@orca/process-host'
+import { spawnProcess } from '../../core/packages/process-host/src/run-process'
 import { upgradeIdle } from './idle-upgrade'
 export async function connectHost() {
   let retryAt = 0

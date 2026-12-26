@@ -2,8 +2,8 @@ import {
   readRecord,
   readString,
   readTextContent
-} from '../../../../src/main/codex/app-server/codex-item-field-readers'
-import { redactString, redactValue } from '../../../../src/shared/observability/redactor'
+} from '../../../core/main/codex/app-server/codex-item-field-readers'
+import { redactString, redactValue } from '../../../core/shared/observability/redactor'
 
 type Item = Record<string, unknown>
 

@@ -1,16 +1,17 @@
 @import 'tailwindcss' source(none);
+@import './theme.css';
 @source "./";
-@source "../../../src/renderer/src/components/ui/popover.tsx";
-@source "../../../src/renderer/src/components/ui/button.tsx";
-@source "../../../src/renderer/src/components/ui/input.tsx";
-@source "../../../src/renderer/src/components/ui/switch.tsx";
-@source "../../../src/renderer/src/components/ui/textarea.tsx";
-@source "../../../src/renderer/src/components/ui/menu-surface.ts";
-@source "../../../src/renderer/src/components/ui/command-list-variants.ts";
+@source "../../core/renderer/src/components/ui/popover.tsx";
+@source "../../core/renderer/src/components/ui/button.tsx";
+@source "../../core/renderer/src/components/ui/input.tsx";
+@source "../../core/renderer/src/components/ui/switch.tsx";
+@source "../../core/renderer/src/components/ui/textarea.tsx";
+@source "../../core/renderer/src/components/ui/menu-surface.ts";
+@source "../../core/renderer/src/components/ui/command-list-variants.ts";
 @custom-variant dark (&:where(.dark, .dark *));
 @font-face {
   font-family: Geist;
-  src: url('../../../src/renderer/src/assets/fonts/Geist-Variable.woff2') format('woff2');
+  src: url('../../core/renderer/src/assets/fonts/Geist-Variable.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }

@@ -1,4 +1,4 @@
-import { agyLoginLink } from '../../src/main/antigravity/antigravity-sign-in-url'
+import { agyLoginLink } from '../core/main/antigravity/antigravity-sign-in-url'
 import { z } from 'zod'
 
 export const deviceLoginUrl = 'https://auth.openai.com/codex/device'

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { runProcess } from '@orca/process-host'
+import { runProcess } from '../core/packages/process-host/src/run-process'
 import { z } from 'zod'
 import { isTailnet } from './credential'
 import type { Computer } from '../protocol/tailnet'

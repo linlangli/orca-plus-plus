@@ -1,4 +1,4 @@
-import { codexStructuredPermissionPolicy } from '../../../../src/shared/agent-launch/permissions/codex-permission-policy'
+import { codexStructuredPermissionPolicy } from '../../../core/shared/agent-launch/permissions/codex-permission-policy'
 
 export function codexPermissions(input: {
   chat: boolean

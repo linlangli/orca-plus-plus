@@ -1,5 +1,5 @@
 import { shell } from 'electron'
-import { writeClipboardTextAndVerify } from '../../../src/main/window/clipboard/clipboard-text-write-verify'
+import { writeClipboardTextAndVerify } from '../../core/main/window/clipboard/clipboard-text-write-verify'
 import { setTimeout as delay } from 'node:timers/promises'
 import {
   accessState,

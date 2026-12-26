@@ -3,8 +3,8 @@ import { z } from 'zod'
 import {
   HOST_ACCOUNT_SIGN_IN_OWNER_SILENCE_MS,
   isHostAccountSignInPage
-} from '../../../src/shared/agent-accounts/host-account-sign-in-types'
-import { readRecord, readString } from '../../../src/main/codex/app-server/codex-item-field-readers'
+} from '../../core/shared/agent-accounts/host-account-sign-in-types'
+import { readRecord, readString } from '../../core/main/codex/app-server/codex-item-field-readers'
 import { accountState, type AccountAction, type AccountState } from '../../protocol/account'
 import { ExpiredLogin, startCodexServer } from '../adapters/orca/codex-stdio'
 

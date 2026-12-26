@@ -1,7 +1,7 @@
 import { isIPv4 } from 'node:net'
 import { z } from 'zod'
-import { classifyNetworkSource } from '../../src/main/runtime/rpc/transports/websocket/source-admission/network-source-class'
-import { isExchangeDeviceToken } from '../../src/shared/remote-runtime/pairing/ticket-exchange-contract'
+import { classifyNetworkSource } from '../core/main/runtime/rpc/transports/websocket/source-admission/network-source-class'
+import { isExchangeDeviceToken } from '../core/shared/remote-runtime/pairing/ticket-exchange-contract'
 
 export function isTailnet(ip: string | undefined) {
   return !!ip && isIPv4(ip) && classifyNetworkSource(ip) === 'tailnet'
