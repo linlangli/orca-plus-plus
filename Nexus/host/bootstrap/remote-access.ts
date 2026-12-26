@@ -1,3 +1,6 @@
+import { phoneOrigin } from '../../remote/phone-serve'
+import { startPhone } from '../../remote/phone-server'
+import { privateDirectory } from './private-directory'
 import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -12,10 +15,50 @@ import { DeviceAccess } from '../../remote/device-access'
 
 export function remoteAccess(
   root: string,
+  phoneDispatch: Parameters<typeof startPhone>[2],
   dispatch: Parameters<typeof startRemote>[0]['dispatch']
 ) {
   const marker = join(root, 'tailscale-enabled')
   const bind = process.env.NEXUS_BIND
+  const phoneDir = join(root, 'phone-pairing')
+  privateDirectory(phoneDir)
+  const phones = new DeviceAccess(phoneDir)
+  let phone: Awaited<ReturnType<typeof startPhone>> | undefined
+  let dns = ''
+  let phoneError: string | undefined
+  function phoneDevices() {
+    return phones
+      .describe()
+      .filter((d) => d.status === 'paired' || (phone && d.status === 'pending'))
+      .map((d) => ({ ...d, phone: true, online: phone?.online(d.deviceId) ?? false }))
+  }
+  function stopPhone() {
+    phone?.close()
+    phone = undefined
+    phoneError = undefined
+    for (const row of phones.describe()) {
+      if (row.status !== 'paired') {
+        phones.revoke(row.deviceId)
+      }
+    }
+  }
+  async function ensurePhone() {
+    if (phone) {
+      return
+    }
+    try {
+      phone = await startPhone(phoneOrigin(dns), phones, phoneDispatch, () => {
+        phone = undefined
+        phoneError = 'Tailscale Serve 已断开，请检查连接。'
+      })
+      phoneError = undefined
+    } catch (reason) {
+      phoneError =
+        reason instanceof Error && reason.message.includes('Tailscale')
+          ? reason.message
+          : '无法启动手机连接，请检查 Tailscale Serve 配置。'
+    }
+  }
   let enabled = !bind && existsSync(marker)
   let current: Awaited<ReturnType<typeof startRemote>> | undefined
   let address: string | undefined
@@ -32,6 +75,7 @@ export function remoteAccess(
     return next
   }
   async function stop() {
+    stopPhone()
     const previous = current
     current = undefined
     address = undefined
@@ -44,9 +88,10 @@ export function remoteAccess(
     }
     try {
       const network = await tailnet()
-      if (address !== network.self.address) {
+      if (address !== network.self.address || dns !== network.self.dns) {
         await stop()
       }
+      dns = network.self.dns
       peers = new Map(network.peers.map((p) => [p.address, p.name]))
       if (!current) {
         current = await startRemote({
@@ -59,6 +104,12 @@ export function remoteAccess(
         address = network.self.address
       }
       error = undefined
+      if (!phone && phoneDevices().length) {
+        await ensurePhone()
+      }
+      if (phone && !phone.invitation && !phoneDevices().length) {
+        stopPhone()
+      }
     } catch (reason) {
       await stop()
       error =
@@ -79,10 +130,20 @@ export function remoteAccess(
       enabled,
       address,
       error,
-      devices: devices.filter((d) => d.status === 'paired' || (current && d.status === 'pending'))
+      phoneError,
+      invitation: phone?.invitation,
+      devices: [
+        ...devices
+          .filter((d) => d.status === 'paired' || (current && d.status === 'pending'))
+          .map((d) => ({ ...d, online: current?.online(d.deviceId) ?? false })),
+        ...phoneDevices()
+      ]
     }
   }
   return {
+    phoneAllowed(id: string) {
+      return !!phone && phoneDevices().some((row) => row.deviceId === id && row.status === 'paired')
+    },
     get enabled() {
       return enabled
     },
@@ -128,6 +189,26 @@ export function remoteAccess(
           enabled = action.enabled
           error = undefined
           await (enabled ? sync() : stop())
+        } else if (action.kind === 'invitePhone') {
+          if (!enabled || !current || !address) {
+            throw new Error('请先开启远程访问并连接 Tailscale。')
+          }
+          await ensurePhone()
+          phone?.invite(action.id)
+        } else if (action.kind === 'cancelPhone') {
+          phone?.cancel(action.id)
+        } else if (
+          (action.kind === 'approve' || action.kind === 'revoke') &&
+          phones.getDevice(action.deviceId)
+        ) {
+          if (action.kind === 'approve') {
+            if (!phone) {
+              throw new Error('手机连接已断开')
+            }
+            phones.accept(action.deviceId)
+          } else {
+            phones.revoke(action.deviceId)
+          }
         } else if (action.kind === 'approve') {
           if (!current) {
             throw new Error('请先开启远程访问')

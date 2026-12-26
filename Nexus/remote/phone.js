@@ -6,7 +6,37 @@ const list = $('#sessions'),
 const drafts = new Map()
 const invitation = location.hash.slice(1)
 history.replaceState(null, '', '/')
-let token = invitation || sessionStorage.getItem('token')
+window.addEventListener('hashchange', () => {
+  if (/^#[a-f0-9]{48}$/.test(location.hash)) {
+    location.reload()
+  }
+})
+let identity
+let awaitingApproval = false
+let stopped = false
+let failures = 0
+const pairing = $('#pairing')
+const encode = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)))
+async function digest(bytes) {
+  const hash = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+function storedKey(value) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('nexus-phone', 1)
+    open.onupgradeneeded = () => open.result.createObjectStore('keys')
+    open.onerror = () => reject(open.error)
+    open.onsuccess = () => {
+      const db = open.result
+      const transaction = db.transaction('keys', value ? 'readwrite' : 'readonly')
+      const store = transaction.objectStore('keys')
+      const request = value ? store.put(value, 'device') : store.get('device')
+      transaction.oncomplete = () => resolve(request.result)
+      transaction.onabort = () => reject(transaction.error)
+      db.close()
+    }
+  })
+}
 let data,
   active,
   busy = false,
@@ -17,19 +47,53 @@ let data,
   timer,
   polling = false
 async function post(url, body) {
+  const headers = { 'Content-Type': 'application/json' }
+  const signal = AbortSignal.timeout(12000)
+  const challenge = await fetch('/challenge', { method: 'POST', headers, signal })
+  if (!challenge.ok) {
+    throw new Error('暂时无法连接，正在重试…')
+  }
+  const nonce = await challenge.json()
+  const payload = JSON.stringify(body)
+  const message = new TextEncoder().encode(JSON.stringify([location.origin, url, nonce, payload]))
+  const signature = encode(
+    await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, identity.privateKey, message)
+  )
   const response = await fetch(url, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(24000)
+    headers,
+    signal,
+    body: JSON.stringify({ nonce, payload, key: identity.key, signature })
   })
   if (response.status === 403) {
-    sessionStorage.clear()
-    throw new Error('授权已失效，请在电脑重新开启')
+    stopped = true
+    $('#standalone').hidden = false
+    pairing.hidden = true
+    online = false
+    active = undefined
+    data = undefined
+    events = []
+    log.replaceChildren()
+    list.replaceChildren()
+    field.value = ''
+    drafts.clear()
+    controls()
+    throw new Error('配对已失效，请在电脑上重新生成二维码并扫码。')
+  }
+  if (stopped) {
+    throw new Error('配对已失效，请重新扫码。')
+  }
+  if (response.status === 409) {
+    throw new Error('连接已过期，请重试。')
   }
   const value = await response.json()
   if (!response.ok) {
     throw new Error(value)
+  }
+  if (response.status === 202) {
+    pairing.hidden = false
+    pairing.textContent = `请在电脑上核对校验码并允许配对 · ${identity.code}`
+    return undefined
   }
   return value
 }
@@ -123,12 +187,22 @@ function render(next) {
 }
 async function poll() {
   clearTimeout(timer)
-  if (polling) {
+  if (polling || stopped || !identity) {
     return
   }
   polling = true
   try {
     let next = await post('/call', { method: 'snapshot', known: revision, after: cursor })
+    failures = 0
+    if (next === undefined) {
+      online = false
+      return
+    }
+    if (awaitingApproval) {
+      await storedKey(identity)
+      awaitingApproval = false
+    }
+    pairing.hidden = true
     if (next && data && next.revision.split('.')[0] !== data.revision.split('.')[0]) {
       next = await post('/call', { method: 'snapshot', after: 0 })
       cursor = 0
@@ -143,20 +217,21 @@ async function poll() {
     }
   } catch (e) {
     online = false
-    log.replaceChildren()
-    list.replaceChildren()
-    active = undefined
-    data = undefined
-    revision = undefined
-    cursor = 0
-    events = []
-    field.value = ''
+    if (!stopped) {
+      failures++
+      error.textContent = '连接已中断，正在重连…'
+      return
+    }
     error.textContent = e.message
   } finally {
     polling = false
     controls()
-    if (sessionStorage.getItem('token')) {
-      timer = setTimeout(poll, online && data?.hasMore ? 10 : document.hidden ? 5000 : 1500)
+    if (!stopped) {
+      const backoff = Math.min(30000, 1000 * 2 ** (failures - 1) + Math.random() * 250)
+      timer = setTimeout(
+        poll,
+        failures ? backoff : online && data?.hasMore ? 10 : document.hidden ? 5000 : 1500
+      )
     }
   }
 }
@@ -219,11 +294,52 @@ for (const allow of [true, false]) {
 controls()
 async function start() {
   if (invitation) {
-    token = await post('/pair', {})
-    sessionStorage.setItem('token', token)
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, [
+      'sign',
+      'verify'
+    ])
+    const bytes = await crypto.subtle.exportKey('spki', pair.publicKey)
+    const hash = await digest(new TextEncoder().encode(await digest(bytes)))
+    identity = {
+      key: encode(bytes),
+      privateKey: pair.privateKey,
+      code: hash.slice(0, 12).match(/.{4}/g).join(' ')
+    }
+    const name = navigator.userAgent.match(/iPhone|iPad|Android/)?.[0] || '手机'
+    await post('/pair', { ticket: invitation, name })
+    awaitingApproval = true
+    if (!(await storedKey())) {
+      await storedKey(identity)
+    }
+  } else {
+    identity = await storedKey()
   }
+  if (!identity) {
+    $('#standalone').hidden = false
+    return
+  }
+  window.addEventListener('online', poll)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      void poll()
+    }
+  })
   await poll()
 }
+$('#connect').onclick = () => {
+  const link = $('#link').value.trim()
+  $('#link').value = ''
+  if (
+    !link.startsWith(`${location.origin}/#`) ||
+    !/^#[a-f0-9]{48}$/.test(link.slice(location.origin.length + 1))
+  ) {
+    error.textContent = '请输入这台电脑生成的完整配对链接。'
+    return
+  }
+  history.replaceState(null, '', link)
+  location.reload()
+}
 start().catch((e) => {
+  $('#standalone').hidden = false
   error.textContent = e.message
 })

@@ -54,7 +54,6 @@ const bridge: NexusBridge = {
   branchHistory: (id) => ipcRenderer.invoke('nexus:branchHistory', alias, id),
   merge: (input) => ipcRenderer.invoke('nexus:merge', alias, input),
   rename: (entity, id, title) => ipcRenderer.invoke('nexus:rename', alias, entity, id, title),
-  mobile: (name, action) => ipcRenderer.invoke('nexus:mobile', name, action),
   project: (id, action) => ipcRenderer.invoke('nexus:project', alias, id, action),
   files: (workspaceId, query) => ipcRenderer.invoke('nexus:files', alias, workspaceId, query),
   newSession: (workspaceId) => ipcRenderer.invoke('nexus:new', alias, workspaceId),

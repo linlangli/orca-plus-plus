@@ -76,7 +76,7 @@ function connectionLabel(state?: AccessState) {
     return '需更新后台服务，有任务运行时不会重启。'
   }
   if (!state.enabled) {
-    return '通过 Tailscale 配对，授权后可重复连接。'
+    return '通过 Tailscale 配对电脑和手机，授权后可重复连接。'
   }
   return state.address ? `Tailscale · ${state.address}` : '等待 Tailscale 连接，恢复后自动开启。'
 }
@@ -88,7 +88,7 @@ export function ComputerAccess({ access }: AccessProps) {
       <div className="flex items-center gap-3">
         <Monitor className="size-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-medium">允许其他电脑远程访问</h3>
+          <h3 className="text-sm font-medium">允许远程访问</h3>
           <p className="select-text text-muted-foreground">{connectionLabel(state)}</p>
         </div>
         {state?.outdated && (
@@ -105,7 +105,7 @@ export function ComputerAccess({ access }: AccessProps) {
         )}
         {!state?.managed && (!state?.outdated || state.enabled) && (
           <Switch
-            aria-label="允许其他电脑远程访问"
+            aria-label="允许远程访问"
             checked={!!state?.enabled}
             disabled={busy || !state}
             onCheckedChange={(enabled) => void run({ kind: 'toggle', enabled })}
@@ -152,7 +152,7 @@ export function TrustedDevices({ access }: AccessProps) {
             : '配对请求与已授权设备'}
       </h3>
       {!!access.pending.length && (
-        <p>请核对两端校验码。授权后，该电脑可访问项目、发送消息并处理审批。</p>
+        <p>请核对两端校验码。授权后，该设备可查看会话、发送任务和处理命令审批。</p>
       )}
       {[...devices]
         .sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'))
@@ -172,7 +172,9 @@ export function TrustedDevices({ access }: AccessProps) {
                     ? '请求配对 · 两分钟内有效'
                     : confirm === deviceId
                       ? '撤销后需要重新配对'
-                      : '已授权'}
+                      : [device.phone ? '手机' : '电脑', device.online ? '在线' : '离线'].join(
+                          ' · '
+                        )}
                 </p>
                 <p className="mt-1 select-text font-mono text-sm font-medium tracking-wide">
                   {pairingCode(device.code)}

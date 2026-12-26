@@ -41,7 +41,7 @@ function computer(value: z.infer<typeof node>): Computer {
     online: value.Online
   }
 }
-function executable() {
+export function tailscaleExecutable() {
   const paths =
     process.platform === 'darwin'
       ? [
@@ -56,7 +56,7 @@ function executable() {
 }
 export async function tailnet() {
   const result = await runProcess({
-    program: executable(),
+    program: tailscaleExecutable(),
     args: ['status', '--json'],
     // The macOS app binary defaults to GUI mode when launched outside a shell.
     env: process.platform === 'darwin' ? { ...process.env, TAILSCALE_BE_CLI: '1' } : undefined,

@@ -47,6 +47,7 @@ export async function startRemote({ root, bind, port, peerName, dispatch }: Remo
     }
   })
 
+  const lastSeen = new Map<string, number>()
   const requests = new Map<string, { ip: string; expires: number }>()
   function offer(name = 'Nexus', ip?: string) {
     const { token, deviceId } = registry.issue(name)
@@ -84,6 +85,7 @@ export async function startRemote({ root, bind, port, peerName, dispatch }: Remo
       : await dispatch(row.deviceId, request)
     if (!row.ticket) {
       registry.current(device)
+      lastSeen.set(device.deviceId, Date.now())
     }
     return serializeRemoteRuntimePayload({
       ok: true,
@@ -210,12 +212,14 @@ export async function startRemote({ root, bind, port, peerName, dispatch }: Remo
     port: transport.resolvedPort,
     offer: async () => offer(),
     devices: () => registry.describe(),
+    online: (id: string) => Date.now() - (lastSeen.get(id) ?? 0) < 15000,
     async approve(deviceId: string) {
       registry.accept(deviceId)
       transport.terminateClientConnections(deviceId)
     },
     async revoke(deviceId: string) {
       registry.revoke(deviceId)
+      lastSeen.delete(deviceId)
       transport.terminateClientConnections(deviceId)
     },
     close: () => transport.stop()

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { build } from 'esbuild'
 import { join } from 'node:path'
 import { cpSync, mkdirSync, rmSync } from 'node:fs'
@@ -13,6 +14,18 @@ await build({
   outdir: 'out',
   outExtension: { '.js': '.mjs' },
   bundle: true,
+  loader: { '.html': 'text' },
+  plugins: [
+    {
+      name: 'phone-script',
+      setup(context) {
+        context.onLoad({ filter: /[/\\]remote[/\\]phone\.js$/ }, async ({ path }) => ({
+          contents: await readFile(path, 'utf8'),
+          loader: 'text'
+        }))
+      }
+    }
+  ],
   platform: 'node',
   format: 'esm',
   target: 'node24',

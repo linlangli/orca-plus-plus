@@ -135,9 +135,6 @@ export function PeerDialog({
         await window.nexus.managePeer(
           kind === 'rename' ? { kind, name: alias, next } : { kind, name: alias }
         )
-        if (menu.mobile?.name === alias && kind !== 'reconnect' && next !== alias) {
-          await menu.stopMobile(alias)
-        }
         changed(kind === 'reconnect' ? alias : active ? (kind === 'rename' ? next : '') : undefined)
       }
     } catch (reason) {
@@ -186,12 +183,12 @@ export function PeerDialog({
           <>
             {alias ? (
               <p className="break-words text-muted-foreground">
-                要管理「{alias}」的电脑访问权限和已授权设备，请在该电脑上打开「远程访问」。
+                要管理「{alias}」的远程访问权限和已授权设备，请在该电脑上打开「远程访问」。
               </p>
             ) : (
               <ComputerAccess access={menu.access} />
             )}
-            <MobileAccess alias={alias} menu={menu} />
+            {!alias && <MobileAccess access={menu.access} />}
             {!alias && <TrustedDevices access={menu.access} />}
           </>
         ) : picker ? (

@@ -1,91 +1,76 @@
-import { useState } from 'react'
-import { Copy, Smartphone } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Smartphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
-import type { useDeviceMenu } from './device-menu'
-import { explain } from './session-state'
+import type { useAccess } from './trusted-devices'
 
-type Mobile = NonNullable<ReturnType<typeof useDeviceMenu>['mobile']>
-
-function PhoneLink({ entry }: { entry: Mobile }) {
-  const [copyError, fail] = useState('')
-  const port = new URL(entry.url).port
-  return (
-    <div className="space-y-2 rounded-xl bg-foreground/5 p-3">
-      <p>可查看全部会话、发送和停止任务、审批命令。文件审批留在电脑。</p>
-      {!entry.connected && (
-        <>
-          <p className="select-text text-muted-foreground">
-            手机通过 SSH 连接此电脑，设置本地端口转发 {port} → 127.0.0.1:{port}
-            ，再用手机浏览器打开一次性链接。请勿分享。
-          </p>
-          <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 select-text break-all">{entry.url}</code>
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              aria-label="复制链接"
-              title="复制链接"
-              onClick={() =>
-                void navigator.clipboard.writeText(entry.url).then(
-                  () => fail(''),
-                  (e) => fail(explain(e))
-                )
-              }
-            >
-              <Copy />
-            </Button>
-          </div>
-          {copyError && (
-            <p role="alert" className="text-destructive">
-              {copyError}
-            </p>
-          )}
-        </>
-      )}
-    </div>
+function PhoneCode({ url }: { url: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    const target = canvas.current
+    if (target) {
+      void import('qrcode')
+        .then(({ toCanvas }) => toCanvas(target, url, { width: 200, margin: 4 }))
+        .catch(() => setFailed(true))
+    }
+  }, [url])
+  return failed ? (
+    <p role="alert">二维码生成失败，请刷新。</p>
+  ) : (
+    <canvas ref={canvas} className="mx-auto rounded-lg" aria-label="手机配对二维码" />
   )
 }
 
-export function MobileAccess({
-  alias,
-  menu
-}: {
-  alias: string
-  menu: ReturnType<typeof useDeviceMenu>
-}) {
-  const { mobile, mobileBusy, mobileError, toggleMobile } = menu
-  const entry = mobile?.name === alias ? mobile : null
-  const elsewhere = mobile && !entry
-  const target = alias ? `「${alias}」` : '本机'
+export function MobileAccess({ access }: { access: ReturnType<typeof useAccess> }) {
+  const { state, busy, run } = access
+  const [id, setId] = useState('')
+  useEffect(
+    () => () => {
+      if (id) {
+        void window.nexus.network({ kind: 'cancelPhone', id }).catch(() => {})
+      }
+    },
+    [id]
+  )
+  if (!state?.enabled || state.managed || state.outdated) {
+    return null
+  }
+  const invitation = state.invitation?.id === id ? state.invitation : undefined
   return (
     <section className="space-y-2">
       <div className="flex items-center gap-3">
         <Smartphone className="size-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-medium">手机控制</h3>
-          <p className="break-words text-muted-foreground">
-            {elsewhere
-              ? `「${mobile.name || '本机'}」正在使用手机控制，请先关闭。`
-              : entry
-                ? `${target} · ${entry.connected ? '已连接' : '等待手机连接'} · ${new Date(entry.expires).toLocaleTimeString()} 到期`
-                : `通过 SSH 临时控制${target}，有效期 30 分钟。`}
-          </p>
+          <h3 className="text-sm font-medium">连接手机</h3>
+          <p className="text-muted-foreground">手机连接同一 Tailscale 网络后，用相机扫码。</p>
         </div>
-        <Switch
-          aria-label="手机控制"
-          checked={!!entry}
-          disabled={mobileBusy || !!elsewhere}
-          onCheckedChange={() => void toggleMobile(alias)}
-        />
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={busy || !state.address}
+          onClick={() => {
+            const next = crypto.randomUUID()
+            setId(next)
+            void run({ kind: 'invitePhone', id: next })
+          }}
+        >
+          {invitation ? '刷新二维码' : '显示二维码'}
+        </Button>
       </div>
-      {mobileError && (
+      {state.phoneError && (
         <p role="alert" className="text-destructive">
-          {mobileError}
+          {state.phoneError}
         </p>
       )}
-      {entry && <PhoneLink entry={entry} />}
+      {invitation && (
+        <>
+          <PhoneCode key={id} url={invitation.url} />
+          <p className="text-center text-muted-foreground">
+            单次有效 · {new Date(invitation.expires).toLocaleTimeString()} 到期
+          </p>
+        </>
+      )}
     </section>
   )
 }

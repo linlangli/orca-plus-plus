@@ -2,6 +2,7 @@
 <html lang="zh-CN">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <link rel="manifest" href="/manifest.webmanifest" />
   <title>Nexus · 手机控制</title>
   <style>
     :root {
@@ -99,6 +100,18 @@
     </aside>
   </header>
   <main></main>
+  <article id="pairing" hidden></article>
+  <article id="standalone" hidden>
+    <p>在电脑上显示新的配对二维码，用手机相机扫码并复制链接，粘贴到这里。</p>
+    <input
+      type="password"
+      autocomplete="off"
+      id="link"
+      placeholder="粘贴配对链接"
+      aria-label="配对链接"
+    />
+    <button id="connect">申请配对</button>
+  </article>
   <footer>
     <small role="alert"></small>
     <section hidden>

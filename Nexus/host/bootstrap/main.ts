@@ -57,15 +57,19 @@ async function serve() {
     endpoint: socket,
     kind: windows ? 'named-pipe' : 'unix'
   })
-  const access = remoteAccess(root, async (deviceId, value) => {
-    if (
-      z.strictObject({ version: z.literal(version), method: z.literal('hello') }).safeParse(value)
-        .success
-    ) {
-      return { ok: true, result: journal.hostId }
+  const access = remoteAccess(
+    root,
+    (id, command) => dispatch({ version, hostId: journal.hostId, command }, id),
+    async (deviceId, value) => {
+      if (
+        z.strictObject({ version: z.literal(version), method: z.literal('hello') }).safeParse(value)
+          .success
+      ) {
+        return { ok: true, result: journal.hostId }
+      }
+      return respond(value, deviceId)
     }
-    return respond(value, deviceId)
-  })
+  )
   let closing = false
   let requested = false
   const allowed = (device?: string) =>
@@ -73,6 +77,7 @@ async function serve() {
     !requested &&
     !authorizing() &&
     (device === undefined ||
+      access.phoneAllowed(device) ||
       !!access.current?.devices().some((d) => d.deviceId === device && d.status === 'paired'))
   const delivery = new DeliveryService(journal, runs, routing, allowed)
   function openChat(id: string, settings?: BotSettings) {

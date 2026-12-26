@@ -15,12 +15,7 @@ import type { Command } from '../../protocol'
 async function networkStatus(response: Promise<unknown>): Promise<AccessState> {
   try {
     const state = accessState.parse(await response)
-    if (
-      process.platform === 'darwin' &&
-      (state.networkVersion ?? 1) < networkVersion &&
-      !state.managed &&
-      !state.address
-    ) {
+    if ((state.networkVersion ?? 1) < networkVersion && !state.managed) {
       return { ...state, outdated: true, error: undefined }
     }
     return state
