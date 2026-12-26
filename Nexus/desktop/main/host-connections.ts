@@ -1,3 +1,5 @@
+import { shell } from 'electron'
+import { writeClipboardTextAndVerify } from '../../../src/main/window/clipboard/clipboard-text-write-verify'
 import { setTimeout as delay } from 'node:timers/promises'
 import {
   accessState,
@@ -83,7 +85,40 @@ export function hostConnections() {
       throw error
     }
   }
+  async function copyPairingLink() {
+    const { enabled, invitation } = await network({ kind: 'status' })
+    if (!enabled || !invitation || invitation.expires <= Date.now()) {
+      throw new Error('配对链接已失效')
+    }
+    await writeClipboardTextAndVerify(invitation.url)
+    return invitation.url
+  }
+  let setupOpened = false
+  async function setupServe() {
+    const { enabled, serveSetup } = await network({ kind: 'status' })
+    if (
+      !setupOpened &&
+      enabled &&
+      serveSetup &&
+      /^https:\/\/login\.tailscale\.com\/f\/serve\?node=[a-zA-Z0-9_-]+$/.test(serveSetup)
+    ) {
+      setupOpened = true
+      try {
+        await shell.openExternal(serveSetup, { activate: false })
+      } catch {
+        setupOpened = false
+        throw new Error('无法打开 Tailscale 授权页')
+      }
+    }
+  }
   async function network(input: unknown) {
+    const state = accessState.parse(await runNetwork(input))
+    if (!state.enabled || (state.address && !state.phoneError)) {
+      setupOpened = false
+    }
+    return state
+  }
+  async function runNetwork(input: unknown) {
     const action = networkControl.parse(input)
     if (action.kind === 'status') {
       return networkStatus(request('', { method: 'network', action }))
@@ -124,5 +159,5 @@ export function hostConnections() {
     }
     return result
   }
-  return { manager, connection, request, attention, network }
+  return { manager, connection, request, attention, network, copyPairingLink, setupServe }
 }

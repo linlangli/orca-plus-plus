@@ -32,6 +32,7 @@ const bridge: NexusBridge = {
   review: (target) => ipcRenderer.invoke('nexus:review', alias, target),
   confirm: (target, stamp) => ipcRenderer.invoke('nexus:confirm', alias, target, stamp),
   managePeer: (action) => ipcRenderer.invoke('nexus:managePeer', action),
+  copyPairingLink: () => ipcRenderer.invoke('nexus:copyPairingLink'),
   setupServe: () => ipcRenderer.invoke('nexus:setupServe'),
   computer: (alias) => ipcRenderer.invoke('nexus:computer', alias),
   network: (action) => ipcRenderer.invoke('nexus:network', action),

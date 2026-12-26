@@ -250,6 +250,7 @@ export type NexusBridge = {
   confirm(target: ReviewTarget, stamp: string): Promise<ReviewResult>
   hosts(): Promise<PeerEntry[]>
   network(action: NetworkControl): Promise<AccessState>
+  copyPairingLink(): Promise<string>
   setupServe(): Promise<void>
   computer(alias: string): Promise<Computer | null>
   managePeer(action: PeerAction): Promise<Pairing | null>

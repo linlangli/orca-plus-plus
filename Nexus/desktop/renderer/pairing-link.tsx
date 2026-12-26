@@ -28,6 +28,12 @@ export function PairingLink({ access }: { access: ReturnType<typeof useAccess> }
   const [qr, setQr] = useState(false)
   const [copied, setCopied] = useState('')
   const [failure, setFailure] = useState('')
+  const needsSetup = !!state?.serveSetup
+  useEffect(() => {
+    if (needsSetup) {
+      void window.nexus.setupServe().catch(() => setFailure('无法打开 Tailscale 授权页。'))
+    }
+  }, [needsSetup])
   const invitation = state?.invitation
   if (!invitation || state.outdated) {
     return null
@@ -35,11 +41,10 @@ export function PairingLink({ access }: { access: ReturnType<typeof useAccess> }
   const { url, expires } = invitation
   async function copy() {
     try {
-      await navigator.clipboard.writeText(url)
-      setCopied(url)
+      setCopied(await window.nexus.copyPairingLink())
       setFailure('')
     } catch {
-      setFailure('复制失败，请选中链接手动复制。')
+      setFailure('无法复制当前配对链接，请刷新后重试。')
     }
   }
   return (
@@ -92,25 +97,12 @@ export function PairingLink({ access }: { access: ReturnType<typeof useAccess> }
       </div>
       <p className="text-muted-foreground">在另一台设备的 Nexus 中选择「添加设备」，粘贴链接。</p>
       {failure && <p role="alert">{failure}</p>}
-      {state.phoneError ? (
-        <div className="flex items-center gap-2">
-          <p className="flex-1 text-muted-foreground">{state.phoneError} 电脑可直接配对。</p>
-          {state.serveSetup && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                void window.nexus.setupServe().catch(() => setFailure('无法打开 Tailscale 设置。'))
-              }
-            >
-              启用 Serve
-            </Button>
-          )}
-        </div>
-      ) : (
-        qr && <PhoneCode key={url} url={url} />
+      {state.phoneError && !needsSetup && (
+        <p role="alert" className="text-muted-foreground">
+          {state.phoneError}
+        </p>
       )}
+      {!state.phoneError && qr && <PhoneCode key={url} url={url} />}
     </section>
   )
 }

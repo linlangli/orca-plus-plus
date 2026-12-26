@@ -3,7 +3,7 @@ import { tailscaleExecutable } from './tailscale'
 
 export class ServeSetup extends Error {
   constructor(readonly url: string) {
-    super('手机首次连接需要启用 Tailscale Serve。')
+    super('等待 Tailscale 授权。')
   }
 }
 const port = 8443

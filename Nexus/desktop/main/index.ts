@@ -1,4 +1,3 @@
-import { accessState } from '../../protocol/tailnet'
 import { computer } from './computers'
 import { hostConnections } from './host-connections'
 import { workspaceTools } from './workspace-tools'
@@ -56,7 +55,8 @@ async function open() {
   })
   configureWindow(win)
   isolatePreview(win)
-  const { manager, connection, request, attention, network } = hostConnections()
+  const { manager, connection, request, attention, network, copyPairingLink, setupServe } =
+    hostConnections()
   function handle(channel: string, run: (...args: unknown[]) => Promise<unknown>) {
     ipcMain.handle(`nexus:${channel}`, (event, ...args: unknown[]) => {
       if (
@@ -69,15 +69,8 @@ async function open() {
       return run(...args)
     })
   }
-  handle('setupServe', async () => {
-    const { serveSetup } = accessState.parse(await network({ kind: 'status' }))
-    if (
-      serveSetup &&
-      /^https:\/\/login\.tailscale\.com\/f\/serve\?node=[a-zA-Z0-9_-]+$/.test(serveSetup)
-    ) {
-      await shell.openExternal(serveSetup)
-    }
-  })
+  handle('copyPairingLink', copyPairingLink)
+  handle('setupServe', setupServe)
   handle('computer', (alias) => computer(String(alias)))
   handle('network', network)
   handle('hosts', async () => manager.list())
