@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Monitor, RotateCw } from 'lucide-react'
+import { AccessRefresh } from './access-refresh'
+import { Monitor } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { Computer } from '../../protocol/tailnet'
@@ -29,30 +30,29 @@ export function ComputerPicker({ busy, legacy }: { busy: boolean; legacy: () => 
     }
   }, [refresh])
   const loading = !list && !error
+  const refreshButton = (
+    <AccessRefresh
+      label="刷新可连接的电脑"
+      busy={loading}
+      disabled={busy}
+      onRefresh={() => {
+        setList(undefined)
+        setError('')
+        setRefresh(refresh + 1)
+      }}
+    />
+  )
   return (
     <>
       <p className="text-muted-foreground">
         两台电脑登录同一 Tailscale 网络。在对方 Nexus
-        中右键本机，选择「远程访问」并开启「允许远程访问」。
+        中右键本机，选择「远程访问」并开启「允许其他电脑远程访问」。
       </p>
       {!manual && (
         <section className="space-y-2">
           <div className="flex items-center justify-between">
             <h3 className="font-medium">{list ? 'Tailscale 已连接' : '可连接的电脑'}</h3>
-            <Button
-              type="button"
-              variant="ghost-muted"
-              size="sm"
-              disabled={busy || loading}
-              onClick={() => {
-                setList(undefined)
-                setError('')
-                setRefresh(refresh + 1)
-              }}
-            >
-              <RotateCw className={loading ? 'motion-safe:animate-spin' : ''} />
-              刷新
-            </Button>
+            {!error && refreshButton}
           </div>
           {list?.length ? (
             list.map((peer) => (
@@ -75,10 +75,11 @@ export function ComputerPicker({ busy, legacy }: { busy: boolean; legacy: () => 
           ) : (
             <p
               role="status"
-              className="rounded-xl bg-foreground/5 p-4 text-center text-muted-foreground"
+              className="flex items-center justify-center gap-2 rounded-xl bg-foreground/5 p-4 text-center text-muted-foreground"
             >
               {error ||
                 (loading ? '正在查找电脑…' : '暂未找到可添加的电脑，请确认对方在线并刷新。')}
+              {error && refreshButton}
             </p>
           )}
         </section>
