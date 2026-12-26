@@ -1,4 +1,5 @@
-import { computer, discover } from './computers'
+import { accessState } from '../../protocol/tailnet'
+import { computer } from './computers'
 import { hostConnections } from './host-connections'
 import { workspaceTools } from './workspace-tools'
 import { isolatePreview } from './preview-policy'
@@ -68,7 +69,15 @@ async function open() {
       return run(...args)
     })
   }
-  handle('discover', discover)
+  handle('setupServe', async () => {
+    const { serveSetup } = accessState.parse(await network({ kind: 'status' }))
+    if (
+      serveSetup &&
+      /^https:\/\/login\.tailscale\.com\/f\/serve\?node=[a-zA-Z0-9_-]+$/.test(serveSetup)
+    ) {
+      await shell.openExternal(serveSetup)
+    }
+  })
   handle('computer', (alias) => computer(String(alias)))
   handle('network', network)
   handle('hosts', async () => manager.list())

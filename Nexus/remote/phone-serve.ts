@@ -1,12 +1,20 @@
 import { runProcess, spawnProcess } from '@orca/process-host'
 import { tailscaleExecutable } from './tailscale'
 
+export class ServeSetup extends Error {
+  constructor(readonly url: string) {
+    super('手机首次连接需要启用 Tailscale Serve。')
+  }
+}
 const port = 8443
+export function pairingOrigin(host: string) {
+  return `https://${host}:${port}`
+}
 export function phoneOrigin(dns: string) {
   if (!/^[a-z0-9-]+\.[a-z0-9.-]+\.ts\.net$/i.test(dns)) {
     throw new Error('请在 Tailscale 启用 MagicDNS 和 HTTPS。')
   }
-  return `https://${dns}:${port}`
+  return pairingOrigin(dns)
 }
 
 export async function servePhone(origin: string, target: string, disconnected: () => void) {
@@ -61,6 +69,14 @@ export async function servePhone(origin: string, target: string, disconnected: (
     child.once('exit', fail)
     function check(chunk: Buffer) {
       output = (output + chunk.toString()).slice(-4096)
+      const setup = output.match(
+        /https:\/\/login\.tailscale\.com\/f\/serve\?node=[a-zA-Z0-9_-]+(?=\s)/
+      )?.[0]
+      if (!ready && !stopped && setup) {
+        stop()
+        reject(new ServeSetup(setup))
+        return
+      }
       if (
         !ready &&
         !stopped &&

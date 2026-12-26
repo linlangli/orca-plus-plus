@@ -14,7 +14,7 @@ export const peerAction = z.discriminatedUnion('kind', [
     name: peerName,
     offer: z.string().trim().min(1).max(1024)
   }),
-  z.strictObject({ kind: z.literal('connect'), address: z.string().trim().min(1).max(254) }),
+  z.strictObject({ kind: z.literal('connect'), link: z.string().trim().min(1).max(512) }),
   z.strictObject({ kind: z.literal('check'), id: z.uuid() }),
   z.strictObject({ kind: z.literal('cancel'), id: z.uuid() }),
   z.strictObject({ kind: z.literal('rename'), name: peerName, next: peerName }),

@@ -25,9 +25,9 @@ export async function startPhone(
   origin: string,
   registry: DeviceAccess,
   dispatch: Dispatch,
+  consume: (ticket: string) => boolean,
   disconnected: () => void
 ) {
-  let invitation: { id: string; ticket: string; expires: number } | undefined
   const challenges = new Map<string, number>()
   const lastSeen = new Map<string, number>()
   let active = false
@@ -126,10 +126,9 @@ export async function startPhone(
       const body = JSON.parse(payload)
       if (req.url === '/pair') {
         const { ticket, name } = pairing.parse(body)
-        if (!invitation || invitation.expires <= Date.now() || invitation.ticket !== ticket) {
+        if (!consume(ticket)) {
           return reject()
         }
-        invitation = undefined
         const issued = registry.issue(name)
         const device = registry.identify(issued.token)
         if (!device) {
@@ -229,24 +228,6 @@ export async function startPhone(
   }
   return {
     close,
-    online: (id: string) => Date.now() - (lastSeen.get(id) ?? 0) < 15000,
-    invite(id: string) {
-      invitation = { id, ticket: secret(), expires: Date.now() + 300000 }
-    },
-    cancel(id: string) {
-      if (invitation?.id === id) {
-        invitation = undefined
-      }
-    },
-    get invitation() {
-      if (!invitation || invitation.expires <= Date.now()) {
-        return undefined
-      }
-      return {
-        id: invitation.id,
-        url: `${origin}/#${invitation.ticket}`,
-        expires: invitation.expires
-      }
-    }
+    online: (id: string) => Date.now() - (lastSeen.get(id) ?? 0) < 15000
   }
 }

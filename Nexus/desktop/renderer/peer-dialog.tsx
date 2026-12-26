@@ -1,9 +1,10 @@
-import { ComputerPicker, ConnectionInfo } from './computer-picker'
-import { ComputerAccess, TrustedDevices, pairingCode } from './trusted-devices'
+import { ConnectionInfo } from './connection-info'
+import { confirmationCode } from '../../protocol/tailnet'
+import { ComputerAccess, TrustedDevices } from './trusted-devices'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Monitor, Network, Pencil, ShieldCheck, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { MobileAccess } from './mobile-access'
+import { PairingLink } from './pairing-link'
 import { Input } from '@/components/ui/input'
 import type { Pairing } from '../../protocol/peers'
 import type { HostEntry } from './attention-feed'
@@ -12,14 +13,14 @@ import type { useDeviceMenu } from './device-menu'
 
 const titles = {
   access: '远程访问',
-  pair: '添加远程设备',
+  pair: '添加设备',
   rename: '编辑设备名称',
   delete: '移除远程设备',
   info: '设备详情',
   reconnect: '重新连接',
   disconnect: '断开连接'
 }
-const submitLabels = { ...titles, pair: '下一步', rename: '保存', delete: '确认移除' }
+const submitLabels = { ...titles, pair: '申请配对', rename: '保存', delete: '确认移除' }
 type Operation = keyof typeof titles
 export type PeerView = { kind: Operation; entry: HostEntry }
 
@@ -44,12 +45,9 @@ export function PeerDialog({
   const [pair, setPair] = useState<Pairing>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [legacy, setLegacy] = useState(false)
-  const picker = kind === 'pair' && !legacy && !pair
-  const named = kind === 'rename' || kind === 'pair'
   const actionable = kind !== 'access' && kind !== 'info'
   const active = current === alias
-  const title = pair ? '核对配对信息' : titles[kind]
+  const title = pair ? '配对码' : titles[kind]
   const Icon = pair
     ? ShieldCheck
     : kind === 'delete'
@@ -99,15 +97,11 @@ export function PeerDialog({
     }
     close()
   }
-  async function submit(form: HTMLFormElement, button: HTMLElement | null) {
+  async function submit(form: HTMLFormElement) {
     if (busy || pair || !actionable) {
       return
     }
-    const fields = new FormData(form, button)
-    if (picker && !fields.get('target') && !String(fields.get('address') ?? '').trim()) {
-      setError('请输入 Tailscale 地址或设备名')
-      return
-    }
+    const fields = new FormData(form)
     const next = String(fields.get('name') ?? '').trim()
     setBusy(true)
     setError('')
@@ -116,18 +110,10 @@ export function PeerDialog({
         menu.renameLocal(next)
         close()
       } else if (kind === 'pair') {
-        const identity = await window.nexus.managePeer(
-          picker
-            ? {
-                kind: 'connect',
-                address: String(fields.get('target') ?? fields.get('address') ?? '')
-              }
-            : {
-                kind,
-                name: next,
-                offer: String(fields.get('offer'))
-              }
-        )
+        const identity = await window.nexus.managePeer({
+          kind: 'connect',
+          link: String(fields.get('link') ?? '')
+        })
         if (identity) {
           setPair(identity)
         }
@@ -157,10 +143,7 @@ export function PeerDialog({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault()
-          void submit(
-            e.currentTarget,
-            e.nativeEvent instanceof SubmitEvent ? e.nativeEvent.submitter : null
-          )
+          void submit(e.currentTarget)
         }}
       >
         <header className="flex items-center gap-2">
@@ -188,30 +171,17 @@ export function PeerDialog({
             ) : (
               <ComputerAccess access={menu.access} />
             )}
-            {!alias && <MobileAccess access={menu.access} />}
+            {!alias && <PairingLink access={menu.access} />}
             {!alias && <TrustedDevices access={menu.access} />}
           </>
-        ) : picker ? (
-          <ComputerPicker
-            busy={busy}
-            legacy={() => {
-              setError('')
-              setLegacy(true)
-            }}
-          />
         ) : pair ? (
           <div className="space-y-3">
-            <p>请在「{pair.name}」上打开配对请求，核对下方校验码后选择「允许配对」。</p>
+            <p>在「{pair.name}」的「远程访问」中输入以下配对码。</p>
             <div className="select-text rounded-xl bg-foreground/5 p-3 text-center">
               <p className="font-mono text-lg font-semibold tracking-wider">
-                {pairingCode(pair.code)}
+                {confirmationCode(pair.code)}
               </p>
             </div>
-            {legacy && (
-              <code className="block select-text break-all text-muted-foreground">
-                node Nexus/out/cli.mjs approve {pair.deviceId}
-              </code>
-            )}
             <p>配对后可访问远端项目、发送消息和处理审批。请求两分钟内有效。</p>
             {!error && (
               <p role="status" className="text-muted-foreground">
@@ -219,38 +189,30 @@ export function PeerDialog({
               </p>
             )}
           </div>
-        ) : named ? (
-          <>
-            <label className="block space-y-1.5">
-              <span className="text-muted-foreground">设备名称</span>
-              <Input
-                name="name"
-                defaultValue={kind === 'rename' ? menu.displayName(view.entry) : ''}
-                required
-                maxLength={48}
-                placeholder="例如：工作室主机"
-                autoComplete="off"
-              />
-            </label>
-            {kind === 'pair' ? (
-              <label className="block space-y-1.5">
-                <span className="text-muted-foreground">一次性邀请</span>
-                <Input
-                  type="password"
-                  name="offer"
-                  required
-                  maxLength={1024}
-                  autoComplete="off"
-                  placeholder="粘贴远端 Nexus 生成的邀请"
-                />
-                <span className="block select-text text-muted-foreground">
-                  在已开启远程连接的主机运行 <code>node Nexus/out/cli.mjs offer</code> 获取邀请。
-                </span>
-              </label>
-            ) : (
-              <p className="text-muted-foreground">仅更改本机保存的设备别名。</p>
-            )}
-          </>
+        ) : kind === 'pair' ? (
+          <label className="block space-y-1.5">
+            配对链接
+            <Input
+              name="link"
+              type="password"
+              required
+              maxLength={512}
+              autoComplete="off"
+              placeholder="粘贴主机生成的配对链接"
+            />
+          </label>
+        ) : kind === 'rename' ? (
+          <label className="block space-y-1.5">
+            设备名称
+            <Input
+              name="name"
+              defaultValue={menu.displayName(view.entry)}
+              required
+              maxLength={48}
+              autoComplete="off"
+            />
+            <span className="text-muted-foreground">仅更改本机保存的设备别名。</span>
+          </label>
         ) : (
           <>
             <div className="flex items-center gap-3 rounded-xl bg-muted p-3">
@@ -305,23 +267,10 @@ export function PeerDialog({
             {error}
           </p>
         )}
-        {actionable && !picker && (
+        {actionable && (
           <footer className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={
-                legacy && !pair
-                  ? () => {
-                      setLegacy(false)
-                      setError('')
-                    }
-                  : cancel
-              }
-            >
-              {legacy && !pair ? '返回' : '取消'}
+            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={cancel}>
+              取消
             </Button>
             {pair ? (
               <Button

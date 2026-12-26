@@ -28,7 +28,7 @@ export class PeerManager {
         '请检查邀请和设备名称，名称限 48 个字，可包含中英文、数字、空格、短横线和下划线'
       )
     }
-    const action = result.data.kind === 'connect' ? await invite(result.data.address) : result.data
+    const action = result.data.kind === 'connect' ? await invite(result.data.link) : result.data
     if (action.kind === 'pair') {
       available(action.name)
       const expires = Date.now() + 120000

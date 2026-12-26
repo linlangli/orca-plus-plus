@@ -305,7 +305,7 @@ export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switc
             onClick={() => show({ kind: 'pair', entry: entries[0] })}
           >
             <Plus />
-            添加远程设备
+            添加设备
           </Button>
           {!!pending.length && (
             <section className="mt-1 border-t border-border pt-1">

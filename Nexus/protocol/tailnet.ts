@@ -4,10 +4,14 @@ export const nexusPort = 47821
 export const networkControl = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('status') }),
   z.strictObject({ kind: z.literal('upgrade') }),
-  z.strictObject({ kind: z.literal('invitePhone'), id: z.uuid() }),
-  z.strictObject({ kind: z.literal('cancelPhone'), id: z.uuid() }),
+  z.strictObject({ kind: z.literal('refreshLink') }),
   z.strictObject({ kind: z.literal('toggle'), enabled: z.boolean() }),
-  z.strictObject({ kind: z.enum(['approve', 'revoke']), deviceId: z.uuid() })
+  z.strictObject({
+    kind: z.literal('approve'),
+    deviceId: z.uuid(),
+    code: z.string().regex(/^\d{6}$/)
+  }),
+  z.strictObject({ kind: z.literal('revoke'), deviceId: z.uuid() })
 ])
 export type NetworkControl = z.infer<typeof networkControl>
 export type Computer = {
@@ -18,7 +22,10 @@ export type Computer = {
   path: string
   online: boolean
 }
-export const networkVersion = 3
+export const networkVersion = 4
+export function confirmationCode(hash: string) {
+  return String(Number.parseInt(hash.slice(0, 12), 16) % 1000000).padStart(6, '0')
+}
 export const accessState = z.object({
   networkVersion: z.number().optional(),
   outdated: z.boolean().optional(),
@@ -26,8 +33,9 @@ export const accessState = z.object({
   address: z.string().optional(),
   error: z.string().optional(),
   managed: z.boolean(),
+  serveSetup: z.string().optional(),
   phoneError: z.string().optional(),
-  invitation: z.object({ url: z.string(), expires: z.number(), id: z.uuid() }).optional(),
+  invitation: z.object({ url: z.string(), expires: z.number() }).optional(),
   devices: z.array(
     z.object({
       deviceId: z.uuid(),

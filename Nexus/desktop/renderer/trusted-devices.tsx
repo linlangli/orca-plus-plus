@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Monitor, ShieldCheck } from 'lucide-react'
 import { AccessRefresh } from './access-refresh'
+import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import type { AccessState, NetworkControl } from '../../protocol/tailnet'
@@ -73,7 +74,7 @@ function connectionLabel(state?: AccessState) {
     return `由命令行管理 · ${state.address ?? '本机'}`
   }
   if (state.outdated) {
-    return '需更新后台服务，有任务运行时不会重启。'
+    return state.enabled ? '更新后台服务后可生成配对链接。' : '开启时将自动更新空闲的后台服务。'
   }
   if (!state.enabled) {
     return '通过 Tailscale 配对电脑和手机，授权后可重复连接。'
@@ -91,7 +92,7 @@ export function ComputerAccess({ access }: AccessProps) {
           <h3 className="text-sm font-medium">允许远程访问</h3>
           <p className="select-text text-muted-foreground">{connectionLabel(state)}</p>
         </div>
-        {state?.outdated && (
+        {state?.outdated && state.enabled && (
           <Button
             type="button"
             variant="secondary"
@@ -100,15 +101,19 @@ export function ComputerAccess({ access }: AccessProps) {
             disabled={busy}
             onClick={() => void run({ kind: 'upgrade' })}
           >
-            {state.enabled ? '更新后台' : '更新后台并开启'}
+            更新后台
           </Button>
         )}
-        {!state?.managed && (!state?.outdated || state.enabled) && (
+        {!state?.managed && (
           <Switch
             aria-label="允许远程访问"
             checked={!!state?.enabled}
             disabled={busy || !state}
-            onCheckedChange={(enabled) => void run({ kind: 'toggle', enabled })}
+            onCheckedChange={(enabled) =>
+              void run(
+                enabled && state?.outdated ? { kind: 'upgrade' } : { kind: 'toggle', enabled }
+              )
+            }
           />
         )}
       </div>
@@ -136,6 +141,7 @@ export function ComputerAccess({ access }: AccessProps) {
 
 export function TrustedDevices({ access }: AccessProps) {
   const { state, busy, run } = access
+  const [codes, setCodes] = useState<Record<string, string>>({})
   const [confirm, setConfirm] = useState('')
   const devices = state?.devices ?? []
   if (!devices.length) {
@@ -152,13 +158,19 @@ export function TrustedDevices({ access }: AccessProps) {
             : '配对请求与已授权设备'}
       </h3>
       {!!access.pending.length && (
-        <p>请核对两端校验码。授权后，该设备可查看会话、发送任务和处理命令审批。</p>
+        <p>输入远程设备显示的 6 位配对码。授权后可查看会话、发送任务和处理命令审批。</p>
       )}
       {[...devices]
         .sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'))
         .map((device) => {
           const pending = device.status === 'pending'
           const deviceId = device.deviceId
+          const code = codes[deviceId] ?? ''
+          function approve() {
+            if (code.length === 6 && !busy) {
+              void run({ kind: 'approve', deviceId, code })
+            }
+          }
           const revoke = () => void run({ kind: 'revoke', deviceId })
           return (
             <div
@@ -176,12 +188,35 @@ export function TrustedDevices({ access }: AccessProps) {
                           ' · '
                         )}
                 </p>
-                <p className="mt-1 select-text font-mono text-sm font-medium tracking-wide">
-                  {pairingCode(device.code)}
-                </p>
+                {!pending && (
+                  <p className="mt-1 select-text font-mono text-sm font-medium tracking-wide">
+                    {pairingCode(device.code)}
+                  </p>
+                )}
               </div>
               {pending ? (
                 <>
+                  <Input
+                    className="w-24 font-mono"
+                    aria-label={`配对码 · ${device.name}`}
+                    placeholder="配对码"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={code}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setCodes({
+                        ...codes,
+                        [deviceId]: event.target.value.replace(/\D/g, '').slice(0, 6)
+                      })
+                    }
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        approve()
+                      }
+                    }}
+                  />
                   <Button
                     type="button"
                     variant="secondary"
@@ -195,10 +230,10 @@ export function TrustedDevices({ access }: AccessProps) {
                   <Button
                     type="button"
                     size="sm"
-                    disabled={busy}
-                    onClick={() => void run({ kind: 'approve', deviceId })}
+                    disabled={busy || code.length !== 6}
+                    onClick={approve}
                   >
-                    允许配对
+                    确认配对
                   </Button>
                 </>
               ) : confirm === deviceId ? (

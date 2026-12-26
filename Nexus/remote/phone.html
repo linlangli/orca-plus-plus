@@ -93,7 +93,10 @@
     }
   </style>
   <header>
-    <aside><strong id="host">Nexus</strong><small id="state">连接中</small></aside>
+    <aside>
+      <strong id="host">Nexus</strong><small id="state">连接中</small
+      ><button id="add-device">添加设备</button>
+    </aside>
     <aside>
       <select aria-label="会话" id="sessions"></select
       ><button id="add">新建</button>
@@ -102,7 +105,7 @@
   <main></main>
   <article id="pairing" hidden></article>
   <article id="standalone" hidden>
-    <p>在电脑上显示新的配对二维码，用手机相机扫码并复制链接，粘贴到这里。</p>
+    <p>粘贴主机生成的配对链接。</p>
     <input
       type="password"
       autocomplete="off"

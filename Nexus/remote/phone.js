@@ -92,7 +92,7 @@ async function post(url, body) {
   }
   if (response.status === 202) {
     pairing.hidden = false
-    pairing.textContent = `请在电脑上核对校验码并允许配对 · ${identity.code}`
+    pairing.textContent = `在主机的「远程访问」中输入配对码 · ${identity.code}`
     return undefined
   }
   return value
@@ -303,7 +303,7 @@ async function start() {
     identity = {
       key: encode(bytes),
       privateKey: pair.privateKey,
-      code: hash.slice(0, 12).match(/.{4}/g).join(' ')
+      code: String(Number.parseInt(hash.slice(0, 12), 16) % 1000000).padStart(6, '0')
     }
     const name = navigator.userAgent.match(/iPhone|iPad|Android/)?.[0] || '手机'
     await post('/pair', { ticket: invitation, name })
@@ -326,14 +326,21 @@ async function start() {
   })
   await poll()
 }
+$('#add-device').onclick = () => {
+  $('#standalone').hidden = !$('#standalone').hidden
+  if (!$('#standalone').hidden) {
+    $('#link').focus()
+  }
+}
 $('#connect').onclick = () => {
   const link = $('#link').value.trim()
   $('#link').value = ''
-  if (
-    !link.startsWith(`${location.origin}/#`) ||
-    !/^#[a-f0-9]{48}$/.test(link.slice(location.origin.length + 1))
-  ) {
-    error.textContent = '请输入这台电脑生成的完整配对链接。'
+  if (!/^https:\/\/[a-z0-9-]+\.[a-z0-9.-]+\.ts\.net:8443\/#[a-f0-9]{48}$/i.test(link)) {
+    error.textContent = '请输入完整的 Nexus 配对链接。'
+    return
+  }
+  if (new URL(link).origin !== location.origin) {
+    location.assign(link)
     return
   }
   history.replaceState(null, '', link)

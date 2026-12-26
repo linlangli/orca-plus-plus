@@ -16,11 +16,19 @@ type RemoteOptions = {
   root: string
   bind: string
   port: number
+  consume?: (ticket: string) => boolean
   peerName?: (ip: string) => string | undefined
   dispatch: (deviceId: string, request: unknown) => Promise<unknown>
 }
 
-export async function startRemote({ root, bind, port, peerName, dispatch }: RemoteOptions) {
+export async function startRemote({
+  root,
+  bind,
+  port,
+  peerName,
+  consume,
+  dispatch
+}: RemoteOptions) {
   if (peerName ? !isTailnet(bind) : !isLocalAddress(bind)) {
     throw new Error('请指定本机的局域网或回环 IPv4 地址')
   }
@@ -119,7 +127,7 @@ export async function startRemote({ root, bind, port, peerName, dispatch }: Remo
         }
         return reply(row?.status ?? 'denied')
       }
-      if (message === 'nexus:invite') {
+      if (message.startsWith('nexus:invite:')) {
         const now = Date.now()
         for (const [ip, expiry] of invitations) {
           if (expiry <= now) {
@@ -131,6 +139,9 @@ export async function startRemote({ root, bind, port, peerName, dispatch }: Remo
           registry.describe().filter((r) => r.status !== 'paired').length >= 32
         ) {
           return ws.terminate()
+        }
+        if (!consume?.(message.slice('nexus:invite:'.length))) {
+          return reply('expired')
         }
         invitations.set(address, now + 5000)
         return reply(offer(name, address))

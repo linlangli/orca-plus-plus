@@ -98,10 +98,12 @@ export function hostConnections() {
     if (!state.outdated) {
       throw new Error('后台服务已更新，请刷新')
     }
-    const unmanaged = await local({ method: 'devices' }, target).then(
-      () => false,
-      (e: Error) => e.message === '未启用远程连接'
-    )
+    const unmanaged =
+      state.enabled ||
+      (await local({ method: 'devices' }, target).then(
+        () => false,
+        (e: Error) => e.message === '未启用远程连接'
+      ))
     if (!unmanaged) {
       throw new Error('请先关闭命令行启动的监听服务')
     }

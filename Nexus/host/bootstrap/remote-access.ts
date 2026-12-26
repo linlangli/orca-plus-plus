@@ -1,10 +1,12 @@
-import { phoneOrigin } from '../../remote/phone-serve'
+import { pairingLink } from '../../remote/pairing-link'
+import { pairingOrigin, phoneOrigin, ServeSetup } from '../../remote/phone-serve'
 import { startPhone } from '../../remote/phone-server'
 import { privateDirectory } from './private-directory'
 import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   networkVersion,
+  confirmationCode,
   nexusPort,
   type AccessState,
   type NetworkControl
@@ -24,6 +26,8 @@ export function remoteAccess(
   privateDirectory(phoneDir)
   const phones = new DeviceAccess(phoneDir)
   let phone: Awaited<ReturnType<typeof startPhone>> | undefined
+  const link = pairingLink()
+  let serveSetup: string | undefined
   let dns = ''
   let phoneError: string | undefined
   function phoneDevices() {
@@ -35,6 +39,7 @@ export function remoteAccess(
   function stopPhone() {
     phone?.close()
     phone = undefined
+    serveSetup = undefined
     phoneError = undefined
     for (const row of phones.describe()) {
       if (row.status !== 'paired') {
@@ -47,12 +52,14 @@ export function remoteAccess(
       return
     }
     try {
-      phone = await startPhone(phoneOrigin(dns), phones, phoneDispatch, () => {
+      phone = await startPhone(phoneOrigin(dns), phones, phoneDispatch, link.consume, () => {
         phone = undefined
         phoneError = 'Tailscale Serve 已断开，请检查连接。'
       })
+      serveSetup = undefined
       phoneError = undefined
     } catch (reason) {
+      serveSetup = reason instanceof ServeSetup ? reason.url : undefined
       phoneError =
         reason instanceof Error && reason.message.includes('Tailscale')
           ? reason.message
@@ -75,6 +82,7 @@ export function remoteAccess(
     return next
   }
   async function stop() {
+    link.reset()
     stopPhone()
     const previous = current
     current = undefined
@@ -99,17 +107,13 @@ export function remoteAccess(
           bind: network.self.address,
           port: nexusPort,
           dispatch,
+          consume: link.consume,
           peerName: (ip) => peers.get(ip)
         })
         address = network.self.address
       }
       error = undefined
-      if (!phone && phoneDevices().length) {
-        await ensurePhone()
-      }
-      if (phone && !phone.invitation && !phoneDevices().length) {
-        stopPhone()
-      }
+      await ensurePhone()
     } catch (reason) {
       await stop()
       error =
@@ -131,13 +135,14 @@ export function remoteAccess(
       address,
       error,
       phoneError,
-      invitation: phone?.invitation,
+      serveSetup,
+      invitation: enabled && address ? link.get(pairingOrigin(dns || address)) : undefined,
       devices: [
         ...devices
           .filter((d) => d.status === 'paired' || (current && d.status === 'pending'))
           .map((d) => ({ ...d, online: current?.online(d.deviceId) ?? false })),
         ...phoneDevices()
-      ]
+      ].map((row) => ({ ...row, code: row.status === 'pending' ? undefined : row.code }))
     }
   }
   return {
@@ -177,6 +182,18 @@ export function remoteAccess(
     },
     control(action: NetworkControl) {
       return serial(async () => {
+        if (action.kind === 'approve') {
+          const device = phones.getDevice(action.deviceId) ? phoneDevices() : current?.devices()
+          const request = device?.find(
+            (row) => row.deviceId === action.deviceId && row.status === 'pending'
+          )
+          if (!request?.code) {
+            throw new Error('配对请求已失效，请重新添加设备。')
+          }
+          if (confirmationCode(request.code) !== action.code) {
+            throw new Error('配对码不正确，请输入远程设备显示的 6 位数字。')
+          }
+        }
         if (action.kind === 'toggle') {
           if (bind) {
             throw new Error('请先关闭命令行启动的监听服务')
@@ -189,14 +206,11 @@ export function remoteAccess(
           enabled = action.enabled
           error = undefined
           await (enabled ? sync() : stop())
-        } else if (action.kind === 'invitePhone') {
-          if (!enabled || !current || !address) {
-            throw new Error('请先开启远程访问并连接 Tailscale。')
+        } else if (action.kind === 'refreshLink') {
+          link.reset()
+          if (enabled && address) {
+            await ensurePhone()
           }
-          await ensurePhone()
-          phone?.invite(action.id)
-        } else if (action.kind === 'cancelPhone') {
-          phone?.cancel(action.id)
         } else if (
           (action.kind === 'approve' || action.kind === 'revoke') &&
           phones.getDevice(action.deviceId)

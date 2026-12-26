@@ -8,7 +8,7 @@ import { tailnet } from '../../remote/tailscale'
 
 function probe(
   address: string,
-  request: 'discover' | 'invite' | `status:${string}` | `cancel:${string}`
+  request: `invite:${string}` | `status:${string}` | `cancel:${string}`
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://${address}:${nexusPort}`, {
@@ -73,31 +73,23 @@ async function candidates() {
     (p) => !connected.has(p.address) && !['android', 'ios', 'tvos'].includes(p.os.toLowerCase())
   )
 }
-export async function discover() {
-  const queue = (await candidates()).filter((p) => p.online)
-  const found: Computer[] = []
-  const deadline = Date.now() + 6000
-  async function work() {
-    while (queue.length && Date.now() < deadline) {
-      const next = queue.shift()
-      if (next && (await probe(next.address, 'discover').catch(() => null)) === 'nexus:1') {
-        found.push(next)
-      }
-    }
+export async function invite(link: string) {
+  const parsedLink = /^https:\/\/([a-z0-9.-]+):8443\/#([0-9a-f]{48})$/i.exec(link)
+  if (!parsedLink) {
+    throw new Error('请输入完整的 Nexus 配对链接。')
   }
-  await Promise.all(Array.from({ length: Math.min(queue.length, 12) }, work))
-  return found.sort((a, b) => a.name.localeCompare(b.name))
-}
-export async function invite(address: string) {
-  const target = address.toLowerCase().replace(/\.$/, '')
+  const target = parsedLink[1].toLowerCase()
   const matches = (await candidates()).filter((p) =>
-    [p.name, p.dns, p.address].some((value) => value && value.toLowerCase() === target)
+    [p.dns, p.address].some((value) => value && value.toLowerCase() === target)
   )
   if (matches.length !== 1) {
-    throw new Error('请确认设备在同一 Tailscale 网络中、尚未添加，并使用完整名称或地址。')
+    throw new Error('请确认设备在同一 Tailscale 网络中、尚未添加，并使用最新的配对链接。')
   }
   const peer = matches[0]
-  const offer = await probe(peer.address, 'invite')
+  const offer = await probe(peer.address, `invite:${parsedLink[2]}`)
+  if (offer === 'expired') {
+    throw new Error('配对链接已使用或过期，请复制新的链接。')
+  }
   const parsed = decodeCredential(offer, 'offer')
   if (parsed.host !== peer.address || parsed.port !== nexusPort) {
     throw new Error('邀请与目标设备不匹配')
