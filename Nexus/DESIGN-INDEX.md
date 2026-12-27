@@ -4,6 +4,8 @@
 
 基线 `395953870f` 共 128 个画板，按 Meldiko 现有分组排列。编号沿用原稿，允许跳号。需求编号链接到规则，AC 编号链接到端到端验收表。覆盖表示这个场景已有设计依据，不能据此判定开发完成。
 
+**工具可用范围**　[Skill 范围](../meldiko/screenshots/skill-detail-menu.png) · [MCP 范围](../meldiko/screenshots/tool-permissions-menu.png) · [会话工具](../meldiko/screenshots/chat-tools.png)。在输入框左下角点击图层图标，可为当前会话临时关闭工具或恢复默认。
+
 **本地交互预览**　用 Meldiko 对仓库下的 `meldiko/` 执行 `preview_open`，参数 `page` 填下表的画板 ID。已有预览时打开 `meldiko/dist/index.html`，可在地址末尾加 `#page-workbench` 或替换成相应 ID。预览产物按仓库约定不提交。表中“模板”用于追溯设计源文件，涉及动态内容时结合 [共享组件](../meldiko/components/) 查看。
 
 ## 工作台

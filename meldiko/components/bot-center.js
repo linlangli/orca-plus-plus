@@ -204,7 +204,11 @@ function createBotCenter(api) {
     data.flags[`${type === 'skill' ? 'skill' : 'srv'}-${i}`] === false ||
     (type === 'skill' && i === 4 && data.flags['skill-4'] !== true) ||
     (type === 'mcp' && i === 3 && !data.connected)
-  const linked = (b, type) => b[type].filter((i) => !blocked(type, i))
+  function inScope(type, i, target) {
+    const id = data.scopes?.[api.host]?.[(type === 'skill' ? 'skill-' : 'srv-') + i]?.id
+    return !id || id === target
+  }
+  const linked = (b, type) => b[type].filter((i) => !blocked(type, i) && inScope(type, i, b.id))
   const status = (b) =>
     b.disabled
       ? 4
@@ -492,7 +496,7 @@ function createBotCenter(api) {
           tools
             .map(
               (t, i) =>
-                `<label class="ba-cap fl"><input type="checkbox" data-tool="${i}" ${b[picker].includes(i) ? 'checked' : ''} ${blocked(picker, i) ? 'disabled' : ''}>${t}${fill}<small>${blocked(picker, i) ? (i === 3 ? '需重新连接' : '已停用') : picker === 'skill' ? ['/ui-review', '/image-optimize', '/reading-notes', '/preflight', '/document-sort'][i] : ['12 个工具', '6 个工具', '4 个工具', '4 个工具'][i]}</small></label>`
+                `<label class="ba-cap fl"><input type="checkbox" data-tool="${i}" ${linked(b, picker).includes(i) ? 'checked' : ''} ${blocked(picker, i) || !inScope(picker, i, b.id) ? 'disabled' : ''}>${t}${fill}<small>${!inScope(picker, i, b.id) ? '超出可用范围' : blocked(picker, i) ? (i === 3 ? '需重新连接' : '已停用') : picker === 'skill' ? ['/ui-review', '/image-optimize', '/reading-notes', '/preflight', '/document-sort'][i] : ['12 个工具', '6 个工具', '4 个工具', '4 个工具'][i]}</small></label>`
             )
             .join(''),
         up + fill + finish
@@ -1773,6 +1777,12 @@ function createBotCenter(api) {
     popup,
     after,
     assigned,
+    list,
+    linked,
+    inScope,
+    blocked,
+    skills,
+    servers,
     stop,
     isRunning,
     rememberModel,

@@ -5334,16 +5334,6 @@
         "element": "skill-list-10",
         "action": "go",
         "target": "skill-detail"
-      },
-      {
-        "element": "open-projects-430",
-        "action": "go",
-        "target": "projects"
-      },
-      {
-        "element": "open-bots-431",
-        "action": "go",
-        "target": "bots"
       }
     ]
   },
@@ -5499,16 +5489,6 @@
         "element": "open-skills-443",
         "action": "go",
         "target": "skills"
-      },
-      {
-        "element": "open-projects-444",
-        "action": "go",
-        "target": "projects"
-      },
-      {
-        "element": "open-bots-445",
-        "action": "go",
-        "target": "bots"
       },
       {
         "element": "open-skills-446",
@@ -5671,11 +5651,6 @@
         "target": "skills"
       },
       {
-        "element": "open-projects-461",
-        "action": "go",
-        "target": "projects"
-      },
-      {
         "element": "open-skills-462",
         "action": "go",
         "target": "skills"
@@ -5824,11 +5799,6 @@
         "element": "mcp-list-8",
         "action": "go",
         "target": "tool-permissions"
-      },
-      {
-        "element": "open-bots-473",
-        "action": "go",
-        "target": "bots"
       },
       {
         "element": "open-mcp-474",
@@ -6139,11 +6109,6 @@
         "element": "open-mcp-500",
         "action": "go",
         "target": "mcp"
-      },
-      {
-        "element": "open-bots-501",
-        "action": "go",
-        "target": "bots"
       },
       {
         "element": "open-mcp-502",

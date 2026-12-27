@@ -17,6 +17,30 @@
 }) => {
   const { skills, servers } = catalog
   let policies = null
+  const resource = () =>
+    i === 47
+      ? 'import'
+      : i === 49
+        ? 'add'
+        : i < 48
+          ? 'skill-' + (state.skill ?? 0)
+          : 'srv-' + (state.server ?? 1)
+  function scopeName(id) {
+    return state.scopes?.[state.desk?.host ?? 0]?.[id]?.name ?? '全局'
+  }
+  function syncScopes() {
+    txt('[data-scope-label]', scopeName(resource()))
+    all('.skill').forEach((row) => {
+      const cell = $('.resource-scope', row)
+      if (cell) cell.textContent = scopeName('skill-' + row.dataset.index)
+    })
+  }
+  function setScope(id, value) {
+    const scopes = (state.scopes ??= {})
+    const host = state.desk?.host ?? 0
+    ;(scopes[host] ??= {})[id] = value
+    syncScopes()
+  }
   function sync(keepDraft = false) {
     if (i >= 45 && i <= 47) {
       let k = state.skill ?? 0,
@@ -35,8 +59,6 @@
         all('.instruction li').forEach((el, j) => txt(el, s[5 + j]))
         $('aside .switch').dataset.key = `skill-${k}`
         $('aside .switch').dataset.initial = String(k !== 4)
-        $('aside [data-go="40"] .trail').firstChild.nodeValue = k < 2 ? 'Field Notes' : '主机通用'
-        $('aside [data-go="31"] .trail').firstChild.nodeValue = s[3]
       } else if (!keepDraft) {
         let git = !!state.sourceGit
         press('[data-cmd=source]', +git)
@@ -104,7 +126,6 @@
         txt('#server', state.serverNames?.[k] || s[0])
         txt('#transport', `${state.transport?.[k] || s[4]} · ${s[1]}`)
         $('aside .switch').dataset.key = `srv-${k}`
-        $('aside [data-go="31"] .trail').firstChild.nodeValue = s[5]
         let tools = s[6].split('|')
         txt('.count', `${tools.length} 个工具`)
         policies ??= tools.map(
@@ -133,6 +154,7 @@
       all('.plugin').forEach((p, j) => p.classList.toggle('active', k === j))
       press('.swatches button', state.swatch ?? 2)
     }
+    if (i >= 45 && i <= 50) syncScopes()
     paintFlags()
   }
   hooks.push(() => {
@@ -140,10 +162,23 @@
     sync()
   })
   events.push(({ a, b, t, l, e, j }) => {
+    if (a === 'scope') {
+      const options = ui.scopeTargets()
+      const current = state.scopes?.[state.desk?.host ?? 0]?.[resource()]
+      choose(
+        b,
+        options.map((v) => v.label),
+        options.findIndex((v) => v.id === current?.id),
+        (j) => setScope(resource(), options[j]),
+        224
+      )
+    }
     if (t === 46) {
       state.skill = j
       if (i === 47 && l === '查看内容') {
         state.skill = 0
+        setScope('skill-0', state.scopes?.[state.desk?.host ?? 0]?.import)
+        setScope('import', undefined)
         state.flags['skill-0'] = getFlag('立即启用', false)
       }
     }
@@ -155,6 +190,8 @@
       state.server = j
       if (i === 49 && l === '查看工具') {
         state.server = 1
+        setScope('srv-1', state.scopes?.[state.desk?.host ?? 0]?.add)
+        setScope('add', undefined)
         state.serverNames ??= {}
         state.transport ??= {}
         state.serverNames[1] = $('#server-name').value.trim() || '设计资源'

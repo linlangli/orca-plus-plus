@@ -149,10 +149,10 @@
   font-weight: 400;
 }
 .dashboard .integration-report .integration-table > .cols {
-  grid-template-columns: minmax(0, 1.92fr) minmax(106px, 0.93fr) minmax(
-      140px,
+  grid-template-columns: minmax(0, 2.4fr) minmax(140px, 1fr) 1fr 0.86fr 0.88fr minmax(
+      120px,
       1fr
-    ) 1fr 0.86fr 0.88fr minmax(120px, 1fr) 32px 18px;
+    ) 32px 18px;
   gap: 18px;
   margin: 0;
   width: 100%;
@@ -200,7 +200,7 @@
 .integration-table > .label span:nth-last-child(2) {
   justify-self: center;
 }
-.integration-table .row > :is(.primary-cell, .stack, .integration-name, .faces) {
+.integration-table .row > :is(.primary-cell, .stack, .integration-name) {
   min-width: 0;
 }
 .integration-table .primary-cell {
@@ -249,10 +249,6 @@
 }
 .integration-table .row .tiny {
   width: 20px;
-}
-.integration-table .faces {
-  white-space: nowrap;
-  gap: 6px;
 }
 .integration-table .resource-scope,
 .integration-table .connection-state,
@@ -373,10 +369,7 @@
     height: 53px;
   }
   .dashboard .integration-report .integration-table > .cols {
-    grid-template-columns: minmax(0, 1.76fr) minmax(
-        93px,
-        1fr
-      ) 0.79fr 0.92fr 0.79fr 0.78fr 97px 30px 14px;
+    grid-template-columns: minmax(0, 2.2fr) 0.79fr 0.92fr 0.79fr 0.78fr 97px 30px 14px;
     gap: 12px;
     padding-inline: 4px;
   }
@@ -402,14 +395,6 @@
   .integration-table .connection-state,
   .integration-table .resource-heading {
     padding-left: 12px;
-  }
-  .integration-table .faces {
-    font-size: 11px;
-    gap: 5px;
-  }
-  .integration-table .face {
-    width: 16px;
-    height: 16px;
   }
   .integration-table .usage-calls {
     min-width: 0;

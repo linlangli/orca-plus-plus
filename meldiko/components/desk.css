@@ -1786,3 +1786,17 @@ body {
 #mock .modelpick {
   min-width: 0;
 }
+
+#mock .pop.session-tools {
+  width: min(250px, 94%);
+  max-height: 52vh;
+  overflow-y: auto;
+}
+#mock .session-tools > .fl {
+  padding: 6px 9px;
+  border-bottom: 1px solid var(--rule);
+}
+#mock .session-tools .quiet {
+  color: var(--mut);
+  font-size: var(--small);
+}

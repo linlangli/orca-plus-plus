@@ -414,6 +414,42 @@
     return `<div class="pop pickmodel"><div class="pickgrid"><div><div class="caption-label">账户</div>${accounts.map((ac, i) => btn('account:' + i, acctIcon(i) + '<span class="el">' + ac[0] + '</span>' + fill + (account == i ? ic('Check', 14) : ''), 'mi ' + (account == i ? 'sel' : ''))).join('')}</div><div><div class="caption-label">模型</div>${accountInfo.modelSet[account].map((n, i) => btn('model:' + i, '<span class="el">' + esc(n) + '</span>' + fill + (model == i ? ic('Check', 14) : ''), 'mi ' + (model == i ? 'sel' : ''))).join('')}</div></div>${line}<div class="fl effort"><small>推理等级</small>${fill}${levels.map((l, i) => btn('level:' + i, l, level == i ? 'sel' : '')).join('')}</div>${line}<div class="fl modelbottom">${chip(account >= 4 ? '额度未提供' : accountInfo.quota[account], a[6])}${chip(ic('Terminal', 12) + cli(account, model))}${fill}${btn('cancelmodel', '取消', 'quiet')}${btn('applymodel', '应用', 'contrast')}</div></div>`
   }
 
+  function sessionTools(recipient) {
+    const disabled = data.sessionTools?.[key()] || []
+    const project = workspace.currentTree()?.parent
+    const groups = ['skill', 'mcp']
+      .map((type) => {
+        const names = type === 'skill' ? centerBots.skills : centerBots.servers
+        const rows = names
+          .map((name, i) => {
+            const allowed = recipient
+              ? centerBots.linked(recipient, type).includes(i)
+              : !centerBots.blocked(type, i) && centerBots.inScope(type, i, project)
+            if (!allowed) return ''
+            const id = type + '-' + i
+            const on = !disabled.includes(id)
+            const label = type === 'mcp' ? data.serverNames?.[i] || name : name
+            return `<button type="button" class="mi" role="switch" aria-checked="${on}" data-act="sessionTool:${id}">${ic(type === 'skill' ? 'Layers' : 'Cable', 15)}<span class="el">${esc(label)}</span>${fill}${on ? ic('Check', 15, 'blue') : '<small>已关闭</small>'}</button>`
+          })
+          .join('')
+        return rows
+          ? '<div class="caption-label">' +
+              (type === 'skill' ? '技能' : 'MCP 服务器') +
+              '</div>' +
+              rows
+          : ''
+      })
+      .join('')
+    return (
+      '<div class="pop attach session-tools"><div class="fl"><b>本次会话</b>' +
+      fill +
+      btn('sessionTool:reset', '恢复默认', 'quiet') +
+      '</div>' +
+      (groups || '<div class="caption-label">当前没有可用工具</div>') +
+      '</div>'
+    )
+  }
+
   function composer() {
     const invited = centerBots.invites.recipient(),
       [acct, modelId, effort] = invited?.model || [account, model, level],
@@ -440,18 +476,20 @@
         ) +
         fill +
         btn('pop:model', modelLabel + down, 'modelpick', '选择账户、模型与等级')
-    return `<div class="composer-wrap"><div class="compose-inner">${work.queue()}<div class="composer">${work.references()}${centerBots.invites.address()}<textarea aria-label="消息草稿" id="draft" rows="2" placeholder="${esc(placeholder)}">${esc(value)}</textarea><div class="composeactions fl">${ib('pop:attach', 'Plus', '添加内容', 18)}${centerBots.composerInfo()}${controls}${ib('voice', details.listening ? 'Pause' : 'Mic', '语音输入', 16, 'mic ' + (details.listening ? 'sel' : ''))}${btn('send', ic(stop ? 'Square' : 'ArrowUp', stop ? 11 : 17), 'send' + (invited ? ' pi-send' : ''), stop ? '暂停任务' : '发送')}</div></div>
+    return `<div class="composer-wrap"><div class="compose-inner">${work.queue()}<div class="composer">${work.references()}${centerBots.invites.address()}<textarea aria-label="消息草稿" id="draft" rows="2" placeholder="${esc(placeholder)}">${esc(value)}</textarea><div class="composeactions fl">${ib('pop:attach', 'Plus', '添加内容', 18)}${ib('pop:sessionTools', 'Layers', '会话工具', 17, data.sessionTools?.[key()]?.length ? 'sel' : '')}${centerBots.composerInfo()}${controls}${ib('voice', details.listening ? 'Pause' : 'Mic', '语音输入', 16, 'mic ' + (details.listening ? 'sel' : ''))}${btn('send', ic(stop ? 'Square' : 'ArrowUp', stop ? 11 : 17), 'send' + (invited ? ' pi-send' : ''), stop ? '暂停任务' : '发送')}</div></div>
 <div class="statusbar fl">${btn('pop:quota', chip('额度 ' + a[5], a[6]), '', '查看账户额度')}${workspace.currentTree() ? btn('treeinfo', ic('PanelsTopLeft', 13) + '<span class="el">' + esc(workspace.currentTree().name) + '</span>' + down, 'treebtn') : ''}${fill}${chip(ic('Terminal', 12) + cli(acct, modelId), 'agent')}</div>
 ${
-  pop == 'model'
-    ? modelPopup()
-    : pop == 'mode'
-      ? `<div class="pop modest">${permissions.map((n, i) => btn('mode:' + i, n + fill + (i == permit ? ic('Check', 14) : ''), 'mi')).join('')}</div>`
-      : pop == 'attach'
-        ? `<div class="pop attach">${centerBots.invites.available(session) ? `<button type="button" class="mi" data-ba="switch">${ic('Bot', 15)}${invited ? '更换 Bot' : '邀请 Bot'}${fill}<small>@</small></button>` : ''}${btn('tab:files', ic('File', 15) + '引用文件', 'mi')}${btn('nx:search', ic('Search', 15) + '快速查找' + fill + '<small>⌘ K</small>', 'mi')}${btn('page:skills', ic('Layers', 15) + 'SKILL 集成', 'mi')}</div>`
-        : pop == 'tree'
-          ? workspace.popup()
-          : ''
+  pop === 'sessionTools'
+    ? sessionTools(recipient)
+    : pop == 'model'
+      ? modelPopup()
+      : pop == 'mode'
+        ? `<div class="pop modest">${permissions.map((n, i) => btn('mode:' + i, n + fill + (i == permit ? ic('Check', 14) : ''), 'mi')).join('')}</div>`
+        : pop == 'attach'
+          ? `<div class="pop attach">${centerBots.invites.available(session) ? `<button type="button" class="mi" data-ba="switch">${ic('Bot', 15)}${invited ? '更换 Bot' : '邀请 Bot'}${fill}<small>@</small></button>` : ''}${btn('tab:files', ic('File', 15) + '引用文件', 'mi')}${btn('nx:search', ic('Search', 15) + '快速查找' + fill + '<small>⌘ K</small>', 'mi')}${btn('page:skills', ic('Layers', 15) + 'SKILL 集成', 'mi')}</div>`
+          : pop == 'tree'
+            ? workspace.popup()
+            : ''
 }</div></div>`
   }
   function middle() {
@@ -901,6 +939,15 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     if (!['account', 'model', 'level', 'applymodel'].includes(a)) dismissModel()
     pop = ''
     switch (a) {
+      case 'sessionTool': {
+        const overrides = (data.sessionTools ??= {})
+        const disabled = new Set(overrides[key()])
+        if (b === 'reset') disabled.clear()
+        else if (!disabled.delete(b)) disabled.add(b)
+        overrides[key()] = [...disabled]
+        pop = 'sessionTools'
+        break
+      }
       case 'nx':
         return work.act(b, c)
       case 'side':
@@ -1507,6 +1554,14 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
   })
   bind()
   if (secondary) {
+    ui.scopeTargets = () => [
+      { label: '全局', name: '全局' },
+      ...workspace
+        .available()
+        .filter((item) => item.id.startsWith('p'))
+        .map(({ id, name }) => ({ id, name, label: '项目 · ' + name })),
+      ...centerBots.list().map(({ id, name }) => ({ id, name, label: '机器人 · ' + name }))
+    ]
     ui.hooks.push(() => {
       restore()
       render()
