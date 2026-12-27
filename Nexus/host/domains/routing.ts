@@ -1,3 +1,4 @@
+import { RouteSnapshot } from './route-snapshot'
 import { defaults } from './codex-defaults'
 import type { ProjectAction } from '../../protocol/project'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs'
@@ -9,10 +10,7 @@ import { routeProfiles } from './route-profiles'
 import { lastTiming } from '../adapters/orca/codex-timing'
 import { Profiles, type AccountClient } from './profiles'
 import { engine } from '../../protocol/profiles'
-import type { Snapshot } from '../../protocol'
 import {
-  chatPermission,
-  effortLabels,
   selection,
   type Selection,
   type RouteRequest,
@@ -31,8 +29,10 @@ export class Routing {
     this.catalogs.set(id, models)
   }
   readonly registry: Profiles
+  readonly snapshot: RouteSnapshot
   constructor(private readonly home: string) {
     this.registry = new Profiles(home)
+    this.snapshot = new RouteSnapshot(this, home)
   }
   directory(profile: Selection['profile']) {
     return this.registry.directory(profile)
@@ -122,54 +122,13 @@ export class Routing {
     }
     return id
   }
-  private lastRoutes = new Map<string, Selection>()
-  private generation = ''
-  remote(snapshot: Snapshot | null) {
-    if (!snapshot) {
-      return null
+  checkInput(journal: Journal, sessionId: string, images?: string[], selected?: Selection) {
+    const choice = this.execution(journal, sessionId, selected)
+    const agent = engine(this.registry.get(choice.profile).provider, choice)
+    if (agent === 'Gemini CLI' && images?.length) {
+      throw new Error('Gemini CLI 仅支持文字，请移除图片或切换模型')
     }
-    const stamp = snapshot.revision.split('.')[2]
-    if (this.generation !== stamp) {
-      this.lastRoutes.clear()
-      this.generation = stamp
-    }
-    const routes = new Map<string, Selection>()
-    const accounts = new Map(this.registry.list().map((p) => [p.id, p]))
-    const fallback = defaults(this.home)
-    const chats = new Set(snapshot.workspaces.filter((w) => w.kind === 'chat').map((w) => w.id))
-    for (const session of snapshot.sessions) {
-      const file = this.file(session.id)
-      const choice =
-        this.lastRoutes.get(session.id) ?? (existsSync(file) ? this.read(session.id) : fallback)
-      if (choice !== fallback) {
-        routes.set(session.id, choice)
-      }
-      const profile = accounts.get(choice.profile)
-      const agent = engine(profile?.provider, choice)
-      const permission =
-        agent === 'Gemini CLI'
-          ? '仅聊天'
-          : chats.has(session.workspaceId)
-            ? chatPermission(choice)
-            : choice.readOnly || session.roleName
-              ? '只读'
-              : choice.fullAccess
-                ? '完全访问'
-                : session.canEdit || agent === 'Claude Code'
-                  ? '编辑需确认'
-                  : '按需审批'
-      const model = choice.model ?? (choice.profile === 'default' ? fallback.model : undefined)
-      session.remote = {
-        account: profile?.name.replace(/[^\s@]+@[^\s@]+/g, '已隐藏邮箱') ?? '账户已删除',
-        model: model ?? '主机默认模型',
-        agent: profile ? agent : '未选择',
-        permission,
-        level: choice.effort ? effortLabels[choice.effort] : undefined,
-        unavailable: !profile || !!profile.disabled
-      }
-    }
-    this.lastRoutes = routes
-    return snapshot
+    return { agent, choice }
   }
   async resolve(journal: Journal, input: RouteRequest, busy: boolean) {
     if (input.choice && busy) {
@@ -189,7 +148,21 @@ export class Routing {
     ) {
       throw new Error('只能将历史带入空白新会话')
     }
-    const state = this.options(journal, id, choice, setDefault)
+    const session = journal.queue.session(id)
+    const state = this.options(journal, id, session.chat, choice, setDefault)
+    const current = state.current
+    const selected = state.profiles.find((p) => p.id === current.profile)
+    if (selected) {
+      state.thread = journal.threads.views(id)(
+        id,
+        {
+          profile: current.profile,
+          model: current.model,
+          agent: engine(selected.provider, current)
+        },
+        session.canEdit
+      )
+    }
     if (carry || input.roleFrom) {
       journal.links.carry(id, carry, input.roleFrom)
     }
@@ -215,10 +188,10 @@ export class Routing {
   private options(
     journal: Journal,
     id: string,
+    chat: boolean,
     choice?: Selection,
     setDefault = false
   ): RouteState {
-    const session = journal.queue.session(id)
     const current = existsSync(this.file(id)) ? this.read(id) : defaults(this.home)
     if (journal.projects.reviewer(id)) {
       current.readOnly = true
@@ -234,7 +207,7 @@ export class Routing {
     if (!choice) {
       return { current, profiles }
     }
-    if (choice.fullAccess && ((session.chat && !choice.chatEdit) || choice.readOnly)) {
+    if (choice.fullAccess && ((chat && !choice.chatEdit) || choice.readOnly)) {
       throw new Error('完全访问仅适用于可编辑会话')
     }
     const selectedId = choice.profile

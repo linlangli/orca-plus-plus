@@ -136,7 +136,7 @@ async function serve() {
       case 'routing':
         return routing.resolve(journal, c.input, delivery.busy || authorizing())
       case 'impact':
-        return journal.links.impact((id) => routing.read(id).profile === c.profile)
+        return journal.links.impact(c.profile, (id) => routing.read(id).profile === c.profile)
       case 'probeProvider':
         return probeProvider(routing.registry, c.input)
       case 'accountOverview':
@@ -193,8 +193,7 @@ async function serve() {
           }
         })
       case 'snapshot': {
-        const snapshot = journal.snapshot(c.after, c.known, (id) => runs.capabilities(id))
-        return device ? routing.remote(snapshot) : snapshot
+        return delivery.snapshot(c.after, c.known, device !== undefined)
       }
       case 'new':
         return routing.initialize(journal, journal.create(c.workspaceId, c.operationId))

@@ -8,7 +8,7 @@ import { runClaude } from '../adapters/orca/claude'
 import { runCodex, type AgentInput } from '../adapters/orca/codex'
 import { runRelay } from '../adapters/relay/execute'
 import { engine, type ProfileInfo } from '../../protocol/profiles'
-import type { Selection } from '../../protocol/routing'
+import type { ContextReport, Selection } from '../../protocol/routing'
 const codex = (input: AgentInput) => runCodex(input)
 const runners = {
   chatgpt: codex,
@@ -58,9 +58,7 @@ export async function dispatchTurn(
   )
   const inline = agent === 'Codex' || agent === 'Antigravity' ? '' : historyPrompt(target.history)
   let threadId: string | undefined
-  if (agent !== 'Codex') {
-    target.markPending()
-  }
+  let usage: ContextReport | undefined
   await runAgent(
     {
       key: routing.registry.key(profile),
@@ -82,8 +80,12 @@ export async function dispatchTurn(
       tool: editable
         ? projectTool(target.cwd, (text) => onEvent('tool', text), turn.edit)
         : undefined,
+      markPending: target.markPending,
+      onContext: (report) => {
+        usage = report
+      },
       onThread: (id) => {
-        if (agent === 'Codex') {
+        if (agent === 'Codex' || agent === 'Antigravity') {
           target.markPending()
         }
         threadId = id
@@ -96,5 +98,12 @@ export async function dispatchTurn(
   if (!threadId) {
     throw new Error('执行器未返回会话标识，请核对本轮结果')
   }
-  return { profile: choice.profile, agent, id: threadId, editTools: editable }
+  return {
+    profile: choice.profile,
+    agent,
+    id: threadId,
+    editTools: editable,
+    model: choice.model,
+    usage
+  }
 }

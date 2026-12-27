@@ -55,6 +55,14 @@ export class MessageQueue {
       WHERE paused IS NOT ? AND sessionId IN (SELECT sessionId FROM message_queue)`)
       .run(revokedHold)
   }
+  routes() {
+    return new Map(
+      this.db
+        .prepare('SELECT id,account FROM message_queue')
+        .all()
+        .map((r) => [String(r.id), String(r.account)])
+    )
+  }
   views() {
     const map = new Map<string, QueueView>()
     for (const row of this.db
@@ -74,7 +82,7 @@ export class MessageQueue {
 
   session(sessionId: string) {
     const row = this.db
-      .prepare(`SELECT s.runId,s.status,s.threadId,w.path,w.kind,w.id,coalesce(q.version,0) AS version,q.paused
+      .prepare(`SELECT s.runId,s.status,s.threadId,s.editTools,w.path,w.kind,w.id,coalesce(q.version,0) AS version,q.paused
       FROM sessions s JOIN workspaces w ON w.id=s.workspaceId LEFT JOIN queue_state q ON s.id=q.sessionId
       WHERE s.id=? AND w.archived=0 AND s.id NOT IN (SELECT id FROM archived_sessions)`)
       .get(sessionId)
@@ -97,6 +105,7 @@ export class MessageQueue {
       runId: String(row.runId),
       status: String(row.status),
       hasThread: !!row.threadId,
+      canEdit: !row.threadId || !!row.editTools,
       workspaceId: String(row.id),
       root: String(row.path),
       chat: row.kind === 'chat'

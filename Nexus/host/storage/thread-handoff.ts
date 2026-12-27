@@ -93,7 +93,7 @@ export function handoff(db: Database, session: string, after: number, through: n
       [`type='user' AND ${completed}`, 'ASC'],
       [`type='user' AND ${completed}`, 'DESC'],
       [`type='steer' AND ${completed}`, 'DESC'],
-      ["type='tool' AND text LIKE '执行计划'||char(10)||'%'", 'DESC']
+      ["type='tool' AND substr(text,1,5)='执行计划'||char(10)", 'DESC']
     ]
     for (const [where, order] of anchors) {
       const item = db

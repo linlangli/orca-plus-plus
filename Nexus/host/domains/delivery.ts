@@ -1,3 +1,5 @@
+import { engine } from '../../protocol/profiles'
+import type { Snapshot } from '../../protocol'
 import { selection, type Selection } from '../../protocol/routing'
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -57,6 +59,39 @@ export class DeliveryService {
       ? selection.parse(JSON.parse(saved).route)
       : this.routing.read(sessionId)
     return JSON.stringify({ route, stamp: this.stamp(route) })
+  }
+  snapshot(after: number, known: string | undefined, remote: boolean) {
+    const snapshot = this.journal.snapshot(after, known, (id) => this.runs.capabilities(id))
+    this.labelQueue(snapshot)
+    return this.routing.snapshot.present(snapshot, this.journal, remote)
+  }
+  private labelQueue(snapshot: Snapshot | null) {
+    const sessions = snapshot?.sessions.filter((s) => s.queue.items.length)
+    if (!sessions?.length) {
+      return
+    }
+    const routes = this.queue.routes()
+    const profiles = new Map(this.routing.registry.list().map((p) => [p.id, p]))
+    for (const session of sessions) {
+      const current = this.identity(session.id)
+      const mixed = session.queue.items.some((item) => routes.get(item.id) !== current)
+      if (!mixed) {
+        continue
+      }
+      for (const item of session.queue.items) {
+        const saved = routes.get(item.id)
+        const route = saved?.startsWith('{') ? selection.parse(JSON.parse(saved).route) : undefined
+        const profile = route && profiles.get(route.profile)
+        item.target = {
+          account:
+            profile?.name.replace(/[^\s@]+@[^\s@]+/g, '已隐藏邮箱') ??
+            (route ? '账户已删除' : '原账户待核对'),
+          model: route?.model,
+          agent: profile ? engine(profile.provider, route) : '不可用',
+          different: saved !== current
+        }
+      }
+    }
   }
   private queuedRoute(account: string) {
     if (!account.startsWith('{')) {
@@ -142,6 +177,9 @@ export class DeliveryService {
     if (action.kind === 'steer' || action.kind === 'promote') {
       return this.track(this.steer(sessionId, action, device))
     }
+    if (action.kind === 'enqueue' && action.images?.length) {
+      this.routing.checkInput(this.journal, sessionId, action.images)
+    }
     if (action.kind === 'enqueue' && action.citations.length) {
       return this.track(
         this.resolve(this.queue.session(sessionId), action.citations, device).then(() => {
@@ -198,6 +236,9 @@ export class DeliveryService {
     }
     if (!this.runs.canSteer(runId)) {
       throw new Error('当前执行器暂不可即时补充，排队消息保持不变')
+    }
+    if ('account' in source && this.identity(sessionId) !== source.account) {
+      throw new Error('这条消息的账户或设置不同，将按原设置排队发送')
     }
     this.steering.add(sessionId)
     let accepted = false

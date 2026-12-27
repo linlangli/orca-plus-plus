@@ -30,7 +30,7 @@ export const workspaceSchema = `
 
 export function databaseVersion(db: Database) {
   const version = db.pragma('user_version', { simple: true })
-  if (typeof version !== 'number' || version < 0 || version > 6) {
+  if (typeof version !== 'number' || version < 0 || version > 7) {
     throw new Error('数据库版本不兼容，请升级 Nexus')
   }
   return version
@@ -59,6 +59,14 @@ export function migrate(db: Database, version: number) {
   if (version < 6) {
     // Older hosts would resume the last successful thread on the newly selected account.
     db.exec(conversationThreadSchema)
+  }
+  if (version < 7) {
+    db.exec(`ALTER TABLE conversation_threads ADD COLUMN model TEXT;
+      ALTER TABLE conversation_threads ADD COLUMN usedTokens INTEGER;
+      ALTER TABLE conversation_threads ADD COLUMN windowTokens INTEGER;
+      CREATE INDEX IF NOT EXISTS conversation_steer ON events(sessionId,sequence) WHERE type='steer';
+      CREATE INDEX IF NOT EXISTS conversation_plans ON events(sessionId,sequence) WHERE type='tool' AND substr(text,1,5)='执行计划'||char(10);
+      PRAGMA user_version=7;`)
   }
 }
 

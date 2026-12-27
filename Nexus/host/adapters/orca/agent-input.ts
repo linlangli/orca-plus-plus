@@ -1,3 +1,4 @@
+import type { ContextReport } from '../../../protocol/routing'
 import type { HistoryMessage } from '../../storage/thread-handoff'
 import type { ProjectTool } from '../../domains/project-tools'
 import type { Steer } from './codex-steer'
@@ -20,6 +21,8 @@ export type AgentInput = {
   history: HistoryMessage[]
   rebuild: () => HistoryMessage[]
   signal: AbortSignal
+  markPending: () => void
+  onContext: (report: ContextReport) => void
   onThread: (id: string) => void
   onReady: (steer: Steer) => void
   onEvent: (type: 'delta' | 'tool' | 'notice', text: string) => void

@@ -30,8 +30,18 @@ export function chatPermission(choice: Selection) {
       ? '完全访问'
       : '编辑需确认'
 }
+export const contextReport = z.strictObject({
+  usedTokens: z.number().positive(),
+  windowTokens: z.number().positive().optional()
+})
+export type ContextReport = z.infer<typeof contextReport>
+const threadState = z.strictObject({
+  canEdit: z.boolean(),
+  usage: contextReport.optional()
+})
 export const remoteRoute = z.strictObject({
   account: z.string(),
+  thread: threadState.optional(),
   model: z.string(),
   agent: z.string(),
   permission: z.string(),
@@ -51,6 +61,7 @@ export const routeRequest = z.strictObject({
 export type RouteRequest = z.infer<typeof routeRequest>
 export const routeState = z.strictObject({
   current: selection,
+  thread: threadState.optional(),
   images: imageInputs.optional(),
   references: citations.optional(),
   preferred: selection.optional(),

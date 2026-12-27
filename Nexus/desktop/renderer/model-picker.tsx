@@ -4,7 +4,7 @@ import { PickerAccounts } from './picker-accounts'
 import { engine, sourceOf, relayAgent } from '../../protocol/profiles'
 import { Input } from '@/components/ui/input'
 import { AccountData } from './account-data'
-import { useEffectEvent, useEffect, useState, useContext } from 'react'
+import { useEffectEvent, useEffect, useState, useContext, useRef } from 'react'
 import { ChevronDown, Check, LoaderCircle, RefreshCw, Star, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -18,6 +18,7 @@ export function useRouting(session: Session, local: boolean) {
   const [route, setRoute] = useState<RouteState>()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const request = useRef(0)
   const profile = route?.current.profile
   const data = useContext(AccountData)
   const revision = data?.revision
@@ -33,16 +34,17 @@ export function useRouting(session: Session, local: boolean) {
       return
     }
     let live = true
+    const serial = ++request.current
     window.nexus.routing(session.id).then(
       (value) => {
-        if (live) {
+        if (live && request.current === serial) {
           syncSelection(value)
           setError('')
           setRoute(value)
         }
       },
       (reason) => {
-        if (live) {
+        if (live && request.current === serial) {
           setError(explain(reason))
         }
       }
@@ -50,11 +52,12 @@ export function useRouting(session: Session, local: boolean) {
     return () => {
       live = false
     }
-  }, [session.id, local, revision, reload])
+  }, [session.id, session.runId, session.status, local, revision, reload])
   const quotas = data?.accounts ?? {}
   const usage = profile ? quotas[sourceOf(profile)] : undefined
   const provider = route?.profiles.find((p) => p.id === profile)?.provider
   async function discover(profile: string) {
+    request.current++
     setSaving(true)
     setError('')
     try {
@@ -62,10 +65,12 @@ export function useRouting(session: Session, local: boolean) {
     } catch (reason) {
       setError(explain(reason))
     } finally {
+      request.current++
       setSaving(false)
     }
   }
   async function save(choice: Selection, setDefault = false) {
+    request.current++
     setSaving(true)
     setError('')
     try {
@@ -79,6 +84,7 @@ export function useRouting(session: Session, local: boolean) {
       setError(explain(reason))
       return false
     } finally {
+      request.current++
       setSaving(false)
     }
   }

@@ -101,18 +101,40 @@ function controls() {
   const disabled = busy || !online || !active
   const running = ['running', 'approval', 'stopping'].includes(active?.status)
   const route = active?.remote
+  const pending = active?.queued ?? []
+  const queue = $('#queue')
+  queue.hidden = !pending.length
+  const labels = pending
+    .map((target, i) =>
+      target ? `${i + 1} ${target.account} · ${target.model ?? target.agent}` : ''
+    )
+    .filter(Boolean)
+  queue.textContent = pending.length
+    ? [active.paused ? '队列已暂停，请在电脑核对' : `排队中 · ${pending.length}`, ...labels].join(
+        '　'
+      )
+    : ''
+  const usage = route?.thread?.usage
+  const context = usage?.windowTokens
+    ? `上下文 ${Math.min(100, Math.round((100 * usage.usedTokens) / usage.windowTokens))}%`
+    : usage
+      ? `输入 ${usage.usedTokens} Tokens`
+      : ''
   $('#route').hidden = !route
   $('#route').textContent = route
     ? [
         active.nextRoute ? '下条' : '',
         route.unavailable ? '账户不可用' : route.account,
         route.model,
-        route.agent
+        route.agent,
+        route.permission,
+        context
       ]
         .filter(Boolean)
         .join(' · ')
     : ''
-  $('#send').disabled = disabled || running || route?.unavailable || !field.value.trim()
+  $('#send').disabled =
+    disabled || running || pending.length > 0 || route?.unavailable || !field.value.trim()
   $('#add').disabled = busy || !online
   list.disabled = busy
   field.disabled = disabled

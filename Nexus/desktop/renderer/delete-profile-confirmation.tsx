@@ -37,7 +37,7 @@ export function DeleteProfileConfirmation({
     <section className="mt-4 space-y-3" aria-label="确认删除账户">
       <h3 className="text-sm font-medium">确认删除「{name}」？</h3>
       <p className="text-muted-foreground">
-        此操作会移除账户及其本地登录凭据。聊天记录会保留，已绑定此账户的会话无法继续发送消息。
+        删除后保留聊天记录。使用此账户的会话需切换账户，发往此账户的排队消息将暂停。
       </p>
       {items === null ? (
         <p role="alert">无法核对关联会话，请重试。</p>

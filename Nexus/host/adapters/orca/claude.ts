@@ -30,6 +30,7 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
   }
   const spec = claudeSpec(input.home)
   const session = input.threadId ?? randomUUID()
+  input.markPending()
   const child = spawnProcess({
     ...spec,
     args: [
@@ -180,6 +181,7 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
             input.onEvent('delta', frame.result)
           }
           if (lastContext) {
+            input.onContext({ usedTokens: lastContext })
             input.onEvent('notice', `上下文 · 最近请求输入 ${lastContext} Tokens`)
           }
           input.onThread(session)

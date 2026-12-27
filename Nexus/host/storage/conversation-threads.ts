@@ -1,8 +1,9 @@
+import type { ContextReport } from '../../protocol/routing'
 import type { Database } from '../adapters/orca/runtime'
 import { handoff } from './thread-handoff'
 
-export type Destination = { profile: string; agent: string }
-export type Thread = Destination & { id: string; editTools: boolean }
+export type Destination = { profile: string; agent: string; model?: string }
+export type Thread = Destination & { id: string; editTools: boolean; usage?: ContextReport }
 
 export const conversationThreadSchema = `CREATE TABLE IF NOT EXISTS conversation_threads(
       sessionId TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -34,6 +35,31 @@ export class ConversationThreads {
       FROM sessions s WHERE id=? AND threadId IS NOT NULL
       AND NOT EXISTS(SELECT 1 FROM conversation_threads WHERE sessionId=s.id)`)
       .run(profile, agent, session)
+  }
+
+  views(onlySession?: string) {
+    const rows = this.db
+      .prepare(
+        `SELECT sessionId,profile,agent,editTools,model,usedTokens,windowTokens FROM conversation_threads ${onlySession ? 'WHERE sessionId=?' : ''}`
+      )
+      .all(...(onlySession ? [onlySession] : []))
+    const threads = new Map(rows.map((r) => [`${r.sessionId}/${r.profile}/${r.agent}`, r]))
+    const bound = new Set(rows.map((r) => r.sessionId))
+    return (session: string, { profile, agent, model }: Destination, legacyCanEdit: boolean) => {
+      const row = threads.get(`${session}/${profile}/${agent}`)
+      const editable = row ? !!row.editTools : bound.has(session) || legacyCanEdit
+      const usage =
+        row && row.model === (model ?? null) && typeof row.usedTokens === 'number'
+          ? {
+              usedTokens: row.usedTokens,
+              windowTokens: typeof row.windowTokens === 'number' ? row.windowTokens : undefined
+            }
+          : undefined
+      return {
+        canEdit: agent !== 'Gemini CLI' && (agent === 'Claude Code' || editable),
+        usage
+      }
+    }
   }
 
   open(session: string, run: string, destination: Destination) {
@@ -71,13 +97,24 @@ export class ConversationThreads {
       this.db.prepare('DELETE FROM conversation_threads WHERE pending=?').run(run)
       return
     }
-    const { profile, agent, id, editTools } = thread
+    const { profile, agent, id, editTools, model, usage } = thread
     this.db
-      .prepare(`INSERT INTO conversation_threads(sessionId,profile,agent,threadId,editTools,through)
-      VALUES(?,?,?,?,?,(SELECT MAX(sequence) FROM events WHERE sessionId=?))
+      .prepare(`INSERT INTO conversation_threads(sessionId,profile,agent,threadId,editTools,through,model,usedTokens,windowTokens)
+      VALUES(?,?,?,?,?,(SELECT MAX(sequence) FROM events WHERE sessionId=?),?,?,?)
       ON CONFLICT(sessionId,profile,agent) DO UPDATE SET threadId=excluded.threadId,
-      editTools=excluded.editTools,through=excluded.through,pending=NULL`)
-      .run(session, profile, agent, id, Number(editTools), session)
+      editTools=excluded.editTools,through=excluded.through,pending=NULL,
+      model=excluded.model, usedTokens=excluded.usedTokens,windowTokens=excluded.windowTokens`)
+      .run(
+        session,
+        profile,
+        agent,
+        id,
+        Number(editTools),
+        session,
+        model ?? null,
+        usage?.usedTokens ?? null,
+        usage?.windowTokens ?? null
+      )
     this.db
       .prepare('UPDATE sessions SET threadId=?,editTools=? WHERE id=? AND runId=?')
       .run(id, Number(editTools), session, run)

@@ -63,13 +63,15 @@ export class SessionLinks {
     }
     return context
   }
-  impact(matches: (id: string) => boolean) {
+  impact(profile: string, matches: (id: string) => boolean) {
     return this.db
       .prepare(
-        'SELECT s.id,s.title,COUNT(q.id) AS queued FROM sessions s LEFT JOIN message_queue q ON s.id=q.sessionId GROUP BY s.id'
+        `SELECT s.id,s.title,COUNT(q.id) AS queued FROM sessions s LEFT JOIN message_queue q
+        ON s.id=q.sessionId AND CASE WHEN json_valid(q.account) THEN json_extract(q.account,'$.route.profile') END=?
+        GROUP BY s.id`
       )
-      .all()
-      .filter((s) => matches(String(s.id)))
+      .all(profile)
+      .filter((s) => !!s.queued || matches(String(s.id)))
       .map((s) => ({ title: String(s.title), queued: Number(s.queued) }))
   }
   mergedHistory(id: string) {

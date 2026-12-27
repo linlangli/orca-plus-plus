@@ -1,5 +1,4 @@
 import type { Selection } from '../../protocol/routing'
-import { engine } from '../../protocol/profiles'
 import { dispatchTurn } from './execution-plan'
 import { randomUUID } from 'node:crypto'
 import { folder } from './workspace-folder'
@@ -84,8 +83,12 @@ export class Runs {
     files: MessageAttachments = {},
     selected?: Selection
   ) {
-    const choice = this.routing.execution(this.journal, sessionId, selected)
-    const agent = engine(this.routing.registry.get(choice.profile).provider, choice)
+    const { choice, agent } = this.routing.checkInput(
+      this.journal,
+      sessionId,
+      files.images,
+      selected
+    )
     const target = this.journal.begin(
       sessionId,
       runId,

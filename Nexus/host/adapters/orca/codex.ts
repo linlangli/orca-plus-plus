@@ -185,6 +185,9 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
     }
     if (method === 'thread/tokenUsage/updated' && (!params.turnId || params.turnId === turnId)) {
       const used = readCodexContextUsage(params, Date.now())?.used
+      if (used?.kind === 'report') {
+        input.onContext({ usedTokens: used.usedTokens, windowTokens: used.windowTokens })
+      }
       context =
         used?.kind === 'report'
           ? `上下文 · ${used.usedTokens} / ${used.windowTokens} Tokens · 剩余 ${Math.max(0, 100 - used.percentage)}%`

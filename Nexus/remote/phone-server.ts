@@ -182,6 +182,7 @@ export async function startPhone(
               editApproval,
               remote,
               nextRoute,
+              queue,
               runId
             }) => ({
               id,
@@ -193,6 +194,8 @@ export async function startPhone(
               editApproval,
               remote,
               nextRoute,
+              queued: queue.items.map((item) => item.target ?? null),
+              paused: !!queue.paused,
               runId
             })
           )

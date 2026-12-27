@@ -29,7 +29,8 @@ export function AccessPicker({
 }) {
   const [open, setOpen] = useState(false)
   const current = routing.route?.current
-  const canEdit = chat || session.canEdit || routing.agent === 'Claude Code'
+  const canEdit =
+    chat || (routing.route?.thread?.canEdit ?? (session.canEdit || routing.agent === 'Claude Code'))
   if (local && routing.agent === 'Gemini CLI') {
     return (
       <span className="px-2 text-xs text-muted-foreground" title="仅处理对话文字，不访问项目文件">

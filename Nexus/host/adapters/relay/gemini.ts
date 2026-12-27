@@ -43,6 +43,7 @@ export async function runGemini(input: AgentInput) {
     'gemini.js'
   )
   const managed = existsSync(cli)
+  input.markPending()
   const child = spawnProcess({
     program: managed ? process.execPath : 'gemini',
     args: [
@@ -117,6 +118,10 @@ export async function runGemini(input: AgentInput) {
         input.onEvent('delta', frame.content)
       } else if (frame.type === 'result') {
         ok = frame.status === 'success'
+        const usedTokens = readRecord(frame.stats).input_tokens
+        if (ok && typeof usedTokens === 'number' && usedTokens > 0) {
+          input.onContext({ usedTokens })
+        }
       } else if (frame.type === 'tool_use') {
         fail()
       }

@@ -69,7 +69,9 @@ export function Composer({
   )
   const steerable = !images.urls.length && canSteer && status === 'running' && !!runId
   const typed = !!draft.trim() || !!images.urls.length
+  const incompatible = !!images.urls.length && routing.agent === 'Gemini CLI'
   const blocked =
+    incompatible ||
     disabled ||
     images.loading ||
     (local && !routing.provider) ||
@@ -150,6 +152,11 @@ export function Composer({
         className="composer rounded-2xl border border-border bg-background p-3 shadow-xs"
       >
         {images.previews}
+        {incompatible && (
+          <p role="alert" className="px-2 pb-1 text-xs text-muted-foreground">
+            Gemini CLI 仅支持文字。请移除图片或切换模型，草稿已保留。
+          </p>
+        )}
         {draft.trim().length > 24000 && (
           <p role="alert" className="text-xs text-destructive">
             消息超过 24,000 字符，请拆分后发送。
@@ -284,7 +291,10 @@ export function Composer({
       </section>
       <div className="flex flex-wrap items-center gap-1 px-2 pt-2 text-xs text-muted-foreground">
         {local && routing.provider && usage?.status !== 'external' && <QuotaBadge usage={usage} />}
-        <ContextUsage {...{ session, snapshot }} />
+        <ContextUsage
+          {...{ session, snapshot }}
+          usage={local ? routing.route?.thread?.usage : session.remote?.thread?.usage}
+        />
         {branch && session.runId && !active && (
           <Button
             variant="ghost-muted"

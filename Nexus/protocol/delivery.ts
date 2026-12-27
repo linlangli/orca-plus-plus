@@ -12,6 +12,14 @@ export const queuedMessage = z.strictObject({
   id,
   prompt: messageText,
   citations,
+  target: z
+    .object({
+      account: z.string(),
+      model: z.string().optional(),
+      agent: z.string(),
+      different: z.boolean()
+    })
+    .optional(),
   imageCount: z.number().int().min(1).max(4).optional()
 })
 export type QueuedMessage = z.infer<typeof queuedMessage>

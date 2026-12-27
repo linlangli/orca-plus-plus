@@ -1,3 +1,5 @@
+import { modelTitle } from './model-label'
+import { shortName } from './account-name'
 import { useState } from 'react'
 import { Clock3, CornerDownRight, Paperclip, Pencil, Play, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -158,6 +160,14 @@ export function MessageQueue({ session, disabled, local, perform }: Props) {
                 >
                   {prompt}
                 </button>
+                {item.target && (
+                  <span
+                    className="max-w-[42%] truncate rounded bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground"
+                    title={`${item.target.account} · ${item.target.model ?? '默认模型'} · ${item.target.agent}`}
+                  >
+                    {shortName(item.target.account)} · {modelTitle(item.target.model)}
+                  </span>
+                )}
                 {item.imageCount && (
                   <span className="shrink-0 text-2xs">图片 × {item.imageCount}</span>
                 )}
@@ -173,6 +183,7 @@ export function MessageQueue({ session, disabled, local, perform }: Props) {
                 {!restricted && (
                   <div className="queue-actions flex shrink-0 items-center gap-1">
                     {!item.imageCount &&
+                      !item.target?.different &&
                       session.canSteer &&
                       session.runId &&
                       session.status === 'running' &&
