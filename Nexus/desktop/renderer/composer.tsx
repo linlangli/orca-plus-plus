@@ -1,3 +1,4 @@
+import { ToolSelection } from './tool-selection'
 import { ModelLabel } from './model-label'
 import { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { ContextUsage } from './context-usage'
@@ -218,6 +219,20 @@ export function Composer({
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           {images.button}
           {refs.button}
+          {local && (
+            <ToolSelection
+              key={session.id}
+              session={session.id}
+              limited={
+                routing.route?.current.readOnly ||
+                !['Codex', 'Claude Code'].includes(routing.agent ?? '')
+              }
+              insert={(name) => {
+                change(`/${name} ${draft.replace(/^\/\S+\s*/, '')}`)
+                input.current?.focus()
+              }}
+            />
+          )}
           <AccessPicker
             {...{ session, chat, local, routing, snapshot, choose, draft, perform }}
             disabled={disabled || routing.saving || enqueue}

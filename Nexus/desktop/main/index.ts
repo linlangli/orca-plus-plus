@@ -4,6 +4,7 @@ import { computer } from './computers'
 import { hostConnections } from './host-connections'
 import { workspaceTools } from './workspace-tools'
 import { isolatePreview } from './preview-policy'
+import { integrationAction } from '../../protocol/integrations'
 import { botAction, codexBotId } from '../../protocol/bots'
 import { configureWindow, windowFrame } from './window-policy'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
@@ -184,16 +185,21 @@ async function open() {
     }
     return terminal(id, input)
   })
-  handle('folder', async (name, projectId) => {
+  async function directory(name: unknown) {
     localOnly(name)
     const { canceled, filePaths } = await dialog.showOpenDialog(win, {
       properties: ['openDirectory']
     })
-    return canceled
+    return canceled ? null : filePaths[0]
+  }
+  handle('directory', directory)
+  handle('folder', async (name, projectId) => {
+    const path = await directory(name)
+    return !path
       ? null
       : request(name, {
           method: 'open',
-          path: filePaths[0],
+          path,
           projectId: typeof projectId === 'string' ? projectId : undefined
         })
   })
@@ -203,6 +209,9 @@ async function open() {
       sessionId: String(id),
       runId: runId === null ? null : String(runId)
     })
+  )
+  handle('integrations', async (name, action) =>
+    request(localOnly(name), { method: 'integrations', action: integrationAction.parse(action) })
   )
   handle('bot', async (name, input) =>
     request(localOnly(name), { method: 'bot', action: botAction.parse(input) })
@@ -240,13 +249,6 @@ async function open() {
       action: libraryAction.parse(action)
     })
   )
-  handle('directory', async (name) => {
-    localOnly(name)
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      properties: ['openDirectory']
-    })
-    return canceled ? null : filePaths[0]
-  })
   handle('project', (name, id, action) =>
     request(localOnly(name), {
       method: 'project',
@@ -283,9 +285,7 @@ async function open() {
       operationId: typeof id === 'string' ? id : randomUUID()
     })
   })
-  handle('stop', async (name, id) => {
-    await request(name, { method: 'stop', runId: String(id) })
-  })
+  handle('stop', (name, id) => request(name, { method: 'stop', runId: String(id) }))
   handle('decide', async (name, id, allow) => {
     await request(name, { method: 'decide', approvalId: String(id), allow: allow === true })
   })

@@ -12,6 +12,7 @@ export type AgentInput = {
   chat: boolean
   fullAccess?: boolean
   readOnly?: boolean
+  extension?: ProjectTool
   tool?: ProjectTool
   threadId?: string
   signal: AbortSignal

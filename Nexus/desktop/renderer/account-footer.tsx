@@ -1,9 +1,10 @@
+import { IntegrationManager } from './integration-manager'
 import { accountName, emptyPersonal } from './account-name'
 import { sourceOf } from '../../protocol/profiles'
 import { windowLabel } from './quota-badge'
 import { AccountData } from './account-data'
 import { useContext, useState } from 'react'
-import { ChevronDown, RefreshCw, UserRound } from 'lucide-react'
+import { Layers, Cable, ChevronDown, RefreshCw, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { iconOf, profileIcons } from './profile-icons'
@@ -102,6 +103,7 @@ export function AccountFooter({
   online: boolean
   account: { label: string; show: () => void }
 }) {
+  const [manager, manage] = useState<'skill' | 'mcp'>()
   const [open, setOpen] = useState(false)
   const data = useContext(AccountData)
   const Icon = profileIcons[iconOf(data?.profiles.find((p) => p.id === data.preferred))].Icon
@@ -148,8 +150,24 @@ export function AccountFooter({
                 <UserRound />
                 账户管理
               </Button>
+              {(['skill', 'mcp'] as const).map((kind) => (
+                <Button
+                  key={kind}
+                  size="sm"
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    setOpen(false)
+                    manage(kind)
+                  }}
+                >
+                  {kind === 'skill' ? <Layers /> : <Cable />}
+                  {kind === 'skill' ? 'Skill 管理' : 'MCP 管理'}
+                </Button>
+              ))}
             </PopoverContent>
           </Popover>
+          {manager && <IntegrationManager initial={manager} close={() => manage(undefined)} />}
           <Popover>
             <PopoverTrigger asChild>
               <Button disabled={!online} aria-label="账户用量" size="icon-sm" variant="ghost">

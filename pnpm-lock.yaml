@@ -763,6 +763,9 @@ importers:
 
   Nexus:
     dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: 1.32.1
+        version: 1.32.1(supports-color@7.2.0)(zod@4.6.7)
       '@vscode/ripgrep-universal':
         specifier: 1.18.0
         version: 1.18.0
@@ -817,6 +820,9 @@ importers:
       ws:
         specifier: ^8.23.1
         version: 8.23.1(patch_hash=9393e04dd9a90b01eb7aa35fcd5b1431b5038ce999fbbd82651136193ba51f14)
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
       zod:
         specifier: ~4.6.7
         version: 4.6.7

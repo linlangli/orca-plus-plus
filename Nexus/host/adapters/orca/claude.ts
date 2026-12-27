@@ -14,17 +14,18 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
   input.signal.throwIfAborted()
   const lifetime = new AbortController()
   const project =
-    !input.chat && input.tool
+    (!input.chat && input.tool) || input.extension
       ? claudeProject({ ...input, signal: AbortSignal.any([input.signal, lifetime.signal]) })
       : undefined
   const init = randomUUID()
-  const mode = !project
-    ? '仅聊天'
-    : input.readOnly
-      ? '只读'
-      : input.fullAccess
-        ? '完全访问'
-        : '编辑需确认'
+  const mode =
+    input.chat || !project
+      ? '仅聊天'
+      : input.readOnly
+        ? '只读'
+        : input.fullAccess
+          ? '完全访问'
+          : '编辑需确认'
   if (!input.endpoint || !input.key || !input.model) {
     throw new Error('请配置 Claude Code 接口与模型')
   }
@@ -50,7 +51,9 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
             '--allowedTools',
             'mcp__nexus',
             '--append-system-prompt',
-            'Use Nexus MCP tools for the selected workspace. Paths are relative to its root. Use browse for discovery. Use only the file tools to change files. Never bypass a denial.'
+            input.chat
+              ? 'Use only nexus_extension for listed skills or tools. Do not access the workspace.'
+              : 'Use Nexus MCP tools for the selected workspace. Paths are relative to its root. Use browse for discovery. Use only the file tools to change files. Never bypass a denial.'
           ]
         : []),
       ...(input.effort ? ['--effort', input.effort] : []),

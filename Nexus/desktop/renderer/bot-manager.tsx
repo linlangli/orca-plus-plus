@@ -1,3 +1,4 @@
+import { ToolSelection } from './tool-selection'
 import { useState } from 'react'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -115,6 +116,7 @@ export function BotManager({
               )
           )}
         </div>
+        {bot && <ToolSelection key={bot.id} bot={bot.id} />}
         {bot && <BotModel key={bot.id} session={bot} />}
       </DialogContent>
     </Dialog>

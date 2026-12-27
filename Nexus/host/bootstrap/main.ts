@@ -131,6 +131,8 @@ async function serve() {
       }
       case 'attention':
         return journal.attention()
+      case 'integrations':
+        return journal.integrations.manage(c.action)
       case 'routing':
         return routing.resolve(journal, c.input, delivery.busy || authorizing())
       case 'impact':

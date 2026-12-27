@@ -16,6 +16,7 @@
     "smoke:live": "node scripts/live-smoke.mjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
     "@vscode/ripgrep-universal": "1.18.0",
     "@xterm/addon-fit": "0.12.0-beta.336",
     "@xterm/xterm": "6.1.0-beta.340",
@@ -34,6 +35,7 @@
     "tailwind-merge": "3.7.0",
     "tweetnacl": "^1.0.3",
     "ws": "^8.23.1",
+    "yaml": "^2.9.1",
     "zod": "~4.6.7"
   },
   "devDependencies": {

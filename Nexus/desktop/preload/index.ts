@@ -53,6 +53,7 @@ const bridge: NexusBridge = {
   selectDirectory: () => ipcRenderer.invoke('nexus:directory', alias),
   chooseFolder: (projectId) => ipcRenderer.invoke('nexus:folder', alias, projectId),
   deleteChat: (id, runId) => ipcRenderer.invoke('nexus:deleteChat', alias, id, runId),
+  integrations: (action) => ipcRenderer.invoke('nexus:integrations', alias, action),
   bot: (action) => ipcRenderer.invoke('nexus:bot', alias, action),
   newChat: (bot) => ipcRenderer.invoke('nexus:chat', alias, bot),
   branchHistory: (id) => ipcRenderer.invoke('nexus:branchHistory', alias, id),

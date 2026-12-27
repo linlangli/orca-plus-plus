@@ -5,6 +5,7 @@ import { redactString } from '../../../core/shared/observability/redactor'
 import { fileQuery } from '../../../protocol/files'
 import { inspectFiles } from '../../domains/files'
 import { checkRoot } from '../../domains/guarded-file'
+import { extensionTool } from '../../domains/integration-catalog'
 import { projectTools } from '../../domains/project-tools'
 import type { AgentInput } from './codex'
 import { codexEnvironment } from './codex-stdio'
@@ -84,17 +85,24 @@ async function execute(input: AgentInput, args: unknown) {
 }
 
 export function claudeProject(input: AgentInput) {
-  const tools = [
-    browse,
-    ...projectTools
-      .filter((t) => !input.readOnly || t.name === 'nexus_read_file')
-      .map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
-    ...(input.readOnly ? [] : [shell])
-  ]
+  const tools = input.chat
+    ? [extensionTool]
+    : [
+        ...(input.extension ? [extensionTool] : []),
+        browse,
+        ...projectTools
+          .filter((t) => !input.readOnly || t.name === 'nexus_read_file')
+          .map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
+        ...(input.readOnly ? [] : [shell])
+      ]
   const seen = new Set<unknown>()
   let queue = Promise.resolve()
   async function call(params: Record<string, unknown>) {
     const name = params.name
+    if (name === extensionTool.name && input.extension && !input.signal.aborted) {
+      const result = await input.extension(name, params.arguments)
+      return reply(result.text, result.success)
+    }
     if (
       input.signal.aborted ||
       input.chat ||

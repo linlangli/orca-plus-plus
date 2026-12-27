@@ -36,6 +36,7 @@ const icons = new Map([
   ['执行计划', ListChecks],
   ['文件变更', FileDiff],
   ['网页搜索', Globe],
+  ['技能', Wrench],
   ['MCP', Wrench]
 ])
 const traces = new Set(['tool', 'approval', 'edit', 'decision', 'change'])

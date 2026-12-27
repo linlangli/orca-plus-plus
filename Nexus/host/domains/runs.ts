@@ -1,7 +1,7 @@
+import { engine } from '../../protocol/profiles'
 import { executionPlan } from './execution-plan'
 import { randomUUID } from 'node:crypto'
-import { realpathSync, statSync } from 'node:fs'
-import { isAbsolute } from 'node:path'
+import { folder } from './workspace-folder'
 import type { Steer } from '../adapters/orca/codex-steer'
 import type { AgentInput } from '../adapters/orca/codex'
 import type { Routing } from './routing'
@@ -29,17 +29,7 @@ type ActiveRun = {
 
 const reviewer = (id?: string) => (id ? `配对设备 ${id.slice(0, 8)}` : '执行主机')
 
-export function folder(path: string) {
-  if (!isAbsolute(path)) {
-    throw new Error('请选择绝对路径')
-  }
-  const root = realpathSync.native(path)
-  if (!statSync(root).isDirectory()) {
-    throw new Error('请选择目录')
-  }
-  return root
-}
-
+export { folder }
 export class Runs {
   settled?: (sessionId: string, completed: boolean) => void
   private readonly active = new Map<string, ActiveRun>()
@@ -115,6 +105,15 @@ export class Runs {
           this.journal.event(sessionId, runId, type, part)
         }
       }
+      const agent = engine(profile.provider, choice)
+      const extensions = this.journal.integrations.prepare(
+        sessionId,
+        prompt,
+        signal,
+        onEvent,
+        (summary) => this.ask(runId, run, summary),
+        !choice.readOnly && ['Claude Code', 'Codex'].includes(agent)
+      )
       await runAgent(
         {
           key: this.routing.registry.key(profile),
@@ -123,7 +122,8 @@ export class Runs {
           ...target,
           home: this.routing.directory(choice.profile),
           ...choice,
-          prompt: (target.context ?? '') + prompt,
+          prompt: (target.context ?? '') + extensions.prefix + prompt,
+          extension: choice.readOnly ? undefined : extensions.invoke,
           tool: editable
             ? projectTool(
                 target.cwd,

@@ -10,6 +10,7 @@ import {
 import { ExpiredLogin, expiredLogin, startCodexServer } from './codex-stdio'
 import { createSteer } from './codex-steer'
 import { planTrace, toolTrace } from './codex-tool-trace'
+import { extensionTool } from '../../domains/integration-catalog'
 import { projectTools } from '../../domains/project-tools'
 
 type Frame = Record<string, unknown>
@@ -42,7 +43,7 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
       }),
       ...(input.chat && {
         developerInstructions:
-          '这是独立聊天。只根据当前对话回答，不要访问项目、调用工具或执行命令。',
+          '这是独立聊天。只根据当前对话回答，不要访问项目或执行命令。只允许通过 nexus_extension 使用本轮明确列出的技能和工具。',
         config: {
           features: {
             shell_tool: false,
@@ -61,11 +62,8 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
         startTurn
       )
     } else {
-      rpc.request(
-        'thread/start',
-        { ...params, ...(input.tool && { dynamicTools: projectTools }) },
-        startTurn
-      )
+      const dynamicTools = [...(input.tool ? projectTools : []), extensionTool]
+      rpc.request('thread/start', { ...params, dynamicTools }, startTurn)
     }
   }
 
@@ -142,9 +140,10 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
       !!threadId && !!turnId && params.threadId === threadId && params.turnId === turnId
     if (method === 'item/tool/call') {
       const tool = readString(params, 'tool')
+      const handler = tool === extensionTool.name ? input.extension : input.tool
       let reply = { success: false, text: 'Tool unavailable for this request.' }
       if (
-        input.tool &&
+        handler &&
         (!input.readOnly || tool === 'nexus_read_file') &&
         tool &&
         scopeMatches &&
@@ -153,7 +152,7 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
         !input.signal.aborted
       ) {
         approvalId = id
-        reply = await input.tool(tool, params.arguments)
+        reply = await handler(tool, params.arguments)
         if (approvalId !== id || input.signal.aborted) {
           return
         }

@@ -20,7 +20,9 @@ export type MessageAttachments = { images?: string[]; refs?: Citation[] }
 import { initLibrary, organize } from './project-library'
 import type { LibraryAction } from '../../protocol/library'
 import { ProjectStore } from './project-settings'
+import { Integrations } from '../domains/integrations'
 export class Journal {
+  readonly integrations: Integrations
   readonly projects: ProjectStore
   readonly hostId: string
   readonly changes: ChangeLog
@@ -63,6 +65,7 @@ export class Journal {
          UPDATE sessions SET status='interrupted', approvalId=NULL WHERE status IN ('running','approval','stopping')`)
         return hostId
       })
+      this.integrations = new Integrations(db)
     } catch (error) {
       db.close()
       throw error

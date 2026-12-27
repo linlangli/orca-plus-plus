@@ -34,7 +34,8 @@ export async function local(command: Command, target = localEndpoint()): Promise
     socket.setTimeout(
       command.method === 'createWorktree'
         ? 90000
-        : command.method === 'probeProvider' ||
+        : command.method === 'integrations' ||
+            command.method === 'probeProvider' ||
             command.method === 'account' ||
             command.method === 'network'
           ? 35000

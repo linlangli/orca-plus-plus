@@ -29,7 +29,9 @@ import {
   type ProjectAction
 } from './project'
 import { workAction, type WorkAction, type WorkResult } from './workbench'
+import { integrationAction, type IntegrationAction, type IntegrationView } from './integrations'
 const local = [
+  z.strictObject({ method: z.literal('integrations'), action: integrationAction }),
   z.strictObject({ method: z.literal('network'), action: networkControl }),
   z.strictObject({ method: z.literal('work'), workspaceId: id, action: workAction }),
   z.strictObject({ method: z.literal('organize'), id, action: libraryAction }),
@@ -220,6 +222,7 @@ export type Snapshot = z.infer<typeof snapshotSchema>
 export type Session = Snapshot['sessions'][number]
 export type EventType = (typeof eventTypes)[number]
 export type NexusBridge = {
+  integrations(action: IntegrationAction): Promise<IntegrationView>
   terminal(id: string, request: TerminalRequest): Promise<void>
   onTerminal(handler: (event: TerminalOutput) => void): () => void
   routing(
