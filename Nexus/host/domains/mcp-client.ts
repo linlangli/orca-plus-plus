@@ -29,7 +29,10 @@ export async function withServer<T>(
         return new StreamableHTTPClientTransport(url, {
           requestInit: {
             redirect: 'error',
-            headers: config.token ? { Authorization: `Bearer ${config.token}` } : {}
+            headers: {
+              ...config.headers,
+              ...(config.token ? { Authorization: `Bearer ${config.token}` } : {})
+            }
           }
         })
       }
@@ -39,7 +42,7 @@ export async function withServer<T>(
         program: config.address,
         args: config.args,
         cwd,
-        env: codexEnvironment(cwd),
+        env: { ...codexEnvironment(cwd), ...config.env },
         stdio: 'pipe',
         detached: process.platform !== 'win32'
       })

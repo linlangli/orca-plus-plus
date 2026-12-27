@@ -20,7 +20,9 @@ export function integrationRuntime(
     emit('tool', `技能 · /${e.name}`)
     record(e, Date.now(), true)
     emit('tool', '完成')
-    return e.body || ''
+    return e.source.startsWith('https://')
+      ? e.body || ''
+      : `技能目录 ${JSON.stringify(e.source)}\n${e.body || ''}`
   }
   const prefix = catalogPrompt(all, entries, prompt, mcp, loadSkill)
   const invoke: ProjectTool = async (_, raw) => {

@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto'
+import { skillEntry, serverEntry } from './integration-entry'
+import { importOrcaIntegrations } from './orca-integrations'
 import { codexBotId } from '../../protocol/bots'
 import type {
   Integration,
@@ -110,34 +111,22 @@ export class Integrations {
     }
   }
   async manage(a: IntegrationAction): Promise<IntegrationView> {
+    if (a.kind === 'importOrca') {
+      const report = await importOrcaIntegrations(
+        this.db,
+        () => this.all(),
+        (e) => this.save(e)
+      )
+      return { ...this.list(), report }
+    }
     if (a.kind === 'list') {
       return this.list(a.session, a.bot)
     }
     if (a.kind === 'preview' || a.kind === 'test') {
-      const base = {
-        id: randomUUID(),
-        scope: 'global',
-        history: {},
-        calls: 0,
-        duration: 0,
-        failed: false,
-        enabled: true,
-        bots: [],
-        off: []
+      const entry = a.kind === 'preview' ? await skillEntry(a.source) : serverEntry(a.server)
+      if (entry.server) {
+        entry.tools = await discover(entry.server)
       }
-      const entry: Entry =
-        a.kind === 'preview'
-          ? { ...base, kind: 'skill', source: a.source, tools: [], ...(await readSkill(a.source)) }
-          : {
-              ...base,
-              kind: 'mcp',
-              name: a.server.name,
-              source: a.server.address,
-              server: a.server,
-              description: a.server.transport === 'http' ? 'HTTP' : 'stdio',
-              tools: await discover(a.server),
-              files: []
-            }
       for (const [key, v] of this.previews) {
         if (v.expires < Date.now() || this.previews.size >= 16) {
           this.previews.delete(key)
@@ -202,6 +191,9 @@ export class Integrations {
     }
     if (a.kind === 'configure') {
       if (a.enabled !== undefined) {
+        if (a.enabled && e.server && !e.tools.length) {
+          throw new Error('请先刷新服务器并确认工具列表')
+        }
         e.enabled = a.enabled
       }
       if (a.scope) {

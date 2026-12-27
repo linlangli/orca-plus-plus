@@ -1,3 +1,4 @@
+import { ImportOrca, ImportReport } from './orca-integration-import'
 import { useState, useEffect, useRef } from 'react'
 import { Cable, Layers, Plus, X, ChevronRight, Search, ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -72,7 +73,7 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
       className="m-auto w-full max-w-4xl overflow-hidden rounded-2xl bg-popover text-xs text-popover-foreground shadow-floating backdrop:bg-black/50"
     >
       <div className="flex h-[min(680px,88vh)] flex-col">
-        <header className="flex items-center gap-2 border-b border-border px-4 py-3">
+        <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
           {categories.map(({ id, name, Icon }) => (
             <Button
               key={id}
@@ -92,8 +93,11 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
               {name} 管理
             </Button>
           ))}
+          <div className="ml-auto">
+            {selected !== 'add' && <ImportOrca pending={pending} run={run} />}
+          </div>
           <Button
-            className="ml-auto"
+            disabled={pending}
             variant="ghost"
             size="icon-sm"
             aria-label="关闭"
@@ -102,6 +106,7 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
             <X />
           </Button>
         </header>
+        <ImportReport report={view.report} />
         {error && (
           <p className="px-5 pt-3 text-destructive" role="alert">
             {error}

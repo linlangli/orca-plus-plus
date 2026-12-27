@@ -2,17 +2,21 @@ import { z } from 'zod'
 const id = z.uuid()
 const label = z.string().trim().min(1).max(100)
 const scope = z.union([z.literal('global'), id])
-const server = z.strictObject({
+export const server = z.strictObject({
   name: label,
   transport: z.enum(['http', 'stdio']),
   address: z.string().trim().min(1).max(2000),
   args: z.array(z.string().max(2048)).max(64),
   token: z.string().max(8192)
 })
-export type ServerConfig = z.infer<typeof server>
+export type ServerConfig = z.infer<typeof server> & {
+  env?: Record<string, string>
+  headers?: Record<string, string>
+}
 const permission = z.enum(['ask', 'allow', 'deny'])
 export type Permission = z.infer<typeof permission>
 export const integrationAction = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('importOrca') }),
   z.strictObject({ kind: z.literal('list'), session: id.optional(), bot: id.optional() }),
   z.strictObject({ kind: z.literal('preview'), source: z.string().trim().min(1).max(2048) }),
   z.strictObject({ kind: z.literal('test'), server }),
@@ -51,4 +55,5 @@ export type IntegrationView = {
   items: Integration[]
   targets: { id: string; name: string; bot: boolean }[]
   preview?: Integration
+  report?: { skills: number; servers: number; existing: number; notes: string[] }
 }
