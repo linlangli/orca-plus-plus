@@ -1,3 +1,4 @@
+import { estimateTokens } from './integration-tokens'
 import { skillEntry, serverEntry } from './integration-entry'
 import { importOrcaIntegrations } from './orca-integrations'
 import { codexBotId } from '../../protocol/bots'
@@ -245,7 +246,7 @@ export class Integrations {
   ) {
     const all = this.all()
     const entries = all.filter((e) => this.ready(e, id) && (!e.server || mcp))
-    const record = (e: Entry, start: number, success: boolean) => {
+    const record = (e: Entry, start: number, success: boolean, content: string[]) => {
       if (!this.db.prepare('SELECT 1 FROM integrations WHERE id=?').get(e.id)) {
         return
       }
@@ -256,6 +257,11 @@ export class Integrations {
       const today = Math.floor(start / 86400000)
       latest.history ??= {}
       const bucket = (latest.history[today] ??= { calls: 0, duration: 0, failures: 0 })
+      const tokens = estimateTokens(content)
+      if (tokens !== undefined) {
+        bucket.estimatedTokens = (bucket.estimatedTokens ?? 0) + tokens
+        bucket.measuredCalls = (bucket.measuredCalls ?? 0) + 1
+      }
       bucket.calls++
       bucket.duration += elapsed
       if (!success) {

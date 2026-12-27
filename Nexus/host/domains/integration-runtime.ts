@@ -9,7 +9,7 @@ export function integrationRuntime(
   all: Entry[],
   entries: Entry[],
   lookup: (id: string) => Entry | undefined,
-  record: (e: Entry, start: number, ok: boolean) => void,
+  record: (e: Entry, start: number, ok: boolean, content: string[]) => void,
   prompt: string,
   signal: AbortSignal,
   emit: AgentInput['onEvent'],
@@ -18,11 +18,12 @@ export function integrationRuntime(
 ) {
   const loadSkill = (e: Entry) => {
     emit('tool', `技能 · /${e.name}`)
-    record(e, Date.now(), true)
-    emit('tool', '完成')
-    return e.source.startsWith('https://')
+    const text = e.source.startsWith('https://')
       ? e.body || ''
       : `技能目录 ${JSON.stringify(e.source)}\n${e.body || ''}`
+    record(e, Date.now(), true, [text])
+    emit('tool', '完成')
+    return text
   }
   const prefix = catalogPrompt(all, entries, prompt, mcp, loadSkill)
   const invoke: ProjectTool = async (_, raw) => {
@@ -68,19 +69,20 @@ export function integrationRuntime(
       }
       const start = Date.now()
       let ok = false
+      let text = 'Tool unavailable or invalid arguments.'
       try {
         const timeout = AbortSignal.any([signal, AbortSignal.timeout(60000)])
         const result = await withServer(e.server, timeout, (client) =>
           client.callTool({ name: tool.name, arguments: params }, undefined, { signal: timeout })
         )
         ok = !result.isError
-        const text = redactString(
+        text = redactString(
           JSON.stringify(result.content ?? result.structuredContent ?? '').slice(0, 32000)
         )
         emit('tool', `${ok ? '完成' : '失败'} · ${Date.now() - start} ms\n${text.slice(0, 6000)}`)
         return { success: ok, text }
       } finally {
-        record(e, start, ok)
+        record(e, start, ok, [a.json, text])
       }
     } catch {
       if (started) {

@@ -7,19 +7,26 @@ import { Input } from '@/components/ui/input'
 import type { Integration } from '../../protocol/integrations'
 import { useIntegrations } from './tool-selection'
 import { AddIntegration, IntegrationDetail } from './integration-form'
-import { IntegrationUsage, usageForPeriod } from './integration-usage'
+import {
+  IntegrationUsage,
+  usageForPeriod,
+  type Metric,
+  MetricHeaders,
+  MetricValues,
+  compareUsage
+} from './integration-usage'
 type Kind = Integration['kind']
 const categories = [
   { id: 'skill', name: 'Skill', Icon: Layers },
   { id: 'mcp', name: 'MCP', Icon: Cable }
 ] as const
-export function IntegrationManager({ initial, close }: { initial: Kind; close: () => void }) {
+export function IntegrationManager({ close }: { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [kind, setKind] = useState(initial)
+  const [kind, setKind] = useState<Kind>('skill')
   const [selected, select] = useState<string>()
   const [query, search] = useState('')
   const [filter, setFilter] = useState(0)
-  const [order, sort] = useState<'calls' | 'duration'>('calls')
+  const [order, sort] = useState<Metric>('calls')
   const [desc, reverse] = useState(true)
   const data = useIntegrations()
   const { view, pending, error, run, fail } = data
@@ -38,8 +45,6 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
     today
   )
   const current = all.find((e) => e.id === selected)
-  const average = (e: Integration) => (e.calls ? e.duration / e.calls : 0)
-  const score = (e: Integration) => (order === 'calls' ? e.calls : average(e))
   const list = all
     .filter(
       (e) =>
@@ -49,17 +54,18 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
           .toLowerCase()
           .includes(query.trim().toLowerCase())
     )
-    .sort((a, b) => (score(a) - score(b)) * (desc ? -1 : 1))
+    .sort((a, b) => compareUsage(a, b, order, desc))
   function choose(id?: string) {
     select(id)
     fail('')
   }
   const add = skill ? '导入 Skill' : '添加服务器'
-  const columns = 'grid grid-cols-[minmax(0,1fr)_4rem_5rem_4rem_1rem] items-center gap-2 px-3'
+  const columns =
+    'grid grid-cols-[minmax(0,1fr)_3.5rem_5.5rem_5.5rem_5rem_3rem_1rem] items-center gap-2 px-3'
   return (
     <dialog
       ref={dialog}
-      aria-label="Skill 和 MCP 管理"
+      aria-label="集成管理"
       onCancel={(e) => {
         e.preventDefault()
         if (!pending) {
@@ -74,6 +80,7 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
     >
       <div className="flex h-[min(680px,88vh)] flex-col">
         <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+          <h1 className="mr-2 text-sm font-semibold">集成管理</h1>
           {categories.map(({ id, name, Icon }) => (
             <Button
               key={id}
@@ -81,6 +88,7 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
               variant={kind === id ? 'secondary' : 'ghost'}
               disabled={pending}
               aria-pressed={kind === id}
+              className="aria-pressed:bg-foreground/10"
               onClick={() => {
                 setKind(id)
                 search('')
@@ -90,7 +98,7 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
               }}
             >
               <Icon />
-              {name} 管理
+              {name}
             </Button>
           ))}
           <div className="ml-auto">
@@ -128,7 +136,7 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
         ) : (
           <div className="flex min-h-0 flex-1">
             <section
-              className={`min-w-0 flex-1 overflow-auto p-5 ${current ? 'hidden md:block' : ''}`}
+              className={`@container min-w-0 flex-1 overflow-auto p-5 ${current ? 'hidden md:block' : ''}`}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-semibold">{skill ? '已安装的技能' : 'MCP 服务器'}</h2>
@@ -143,6 +151,7 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
                 </Button>
               </div>
               <IntegrationUsage
+                skill={skill}
                 items={all}
                 today={today}
                 period={period}
@@ -176,26 +185,20 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
                 ))}
               </div>
               <div className="overflow-x-auto">
-                <div className="min-w-96">
+                <div className="min-w-[38rem]">
                   <div
                     className={`${columns} border-b border-border bg-muted/40 py-1 text-muted-foreground`}
                   >
                     <span>{skill ? '技能与范围' : '服务器与状态'}</span>
-                    {(['calls', 'duration'] as const).map((k) => (
-                      <Button
-                        key={k}
-                        size="xs"
-                        variant="ghost"
-                        className="px-0"
-                        onClick={() => {
-                          reverse(k !== order || !desc)
-                          sort(k)
-                        }}
-                      >
-                        {k === 'calls' ? '调用' : '平均耗时'}
-                        {order === k && (desc ? ' ↓' : ' ↑')}
-                      </Button>
-                    ))}
+                    <MetricHeaders
+                      skill={skill}
+                      order={order}
+                      desc={desc}
+                      onSort={(k) => {
+                        reverse(k !== order || !desc)
+                        sort(k)
+                      }}
+                    />
                     <span className="text-center">启用</span>
                   </div>
                   {list.map((e) => (
@@ -227,10 +230,7 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
                           </span>
                         </span>
                       </Button>
-                      <span className="text-center tabular-nums">{e.calls}</span>
-                      <span className="text-center text-muted-foreground tabular-nums">
-                        {e.calls ? `${Math.round(average(e))} ms` : '—'}
-                      </span>
+                      <MetricValues entry={e} />
                       <Switch
                         className="mx-auto"
                         aria-label={`启用 ${e.name}`}
@@ -265,8 +265,7 @@ export function IntegrationManager({ initial, close }: { initial: Kind; close: (
                 </div>
               </div>
               <p className="mt-4 text-2xs text-muted-foreground">
-                {skill ? '耗时仅统计指令加载。' : '耗时包含连接时间。'}执行器未单独报告工具 Token
-                用量。
+                {skill ? '耗时仅统计指令加载。' : '耗时包含连接时间。'}
               </p>
             </section>
             {current && (

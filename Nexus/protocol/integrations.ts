@@ -44,7 +44,16 @@ export type Integration = {
   scope: string
   enabled: boolean
   tools: { name: string; description: string; permission: Permission }[]
-  history: Record<string, { calls: number; duration: number; failures: number }>
+  history: Record<
+    string,
+    {
+      calls: number
+      duration: number
+      failures: number
+      estimatedTokens?: number
+      measuredCalls?: number
+    }
+  >
   calls: number
   duration: number
   failed: boolean
