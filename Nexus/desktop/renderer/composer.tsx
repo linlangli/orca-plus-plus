@@ -201,7 +201,7 @@ export function Composer({
           maxLength={24000}
           readOnly={disabled}
           onChange={(e) => change(e.target.value)}
-          className="max-h-40 min-h-14 resize-none border-none px-1 py-0.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
+          className="field-sizing-content max-h-40 min-h-14 resize-none border-none px-1 py-0.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
           placeholder={
             enqueue
               ? '写下下一条消息…'

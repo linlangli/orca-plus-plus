@@ -109,11 +109,17 @@ function controls() {
       target ? `${i + 1} ${target.account} · ${target.model ?? target.agent}` : ''
     )
     .filter(Boolean)
-  queue.textContent = pending.length
-    ? [active.paused ? '队列已暂停，请在电脑核对' : `排队中 · ${pending.length}`, ...labels].join(
-        '　'
-      )
-    : ''
+  $('#queue summary').textContent = active?.paused
+    ? `队列已暂停 · ${pending.length} 条，需在电脑核对`
+    : `排队中 · ${pending.length} 条`
+  $('#queue small').textContent = !pending.length
+    ? ''
+    : labels.length
+      ? labels.join('\n')
+      : '全部沿用当前账户和模型'
+  if (!pending.length) {
+    queue.open = false
+  }
   const usage = route?.thread?.usage
   const context = usage?.windowTokens
     ? `上下文 ${Math.min(100, Math.round((100 * usage.usedTokens) / usage.windowTokens))}%`
@@ -126,12 +132,13 @@ function controls() {
         active.nextRoute ? '下条' : '',
         route.unavailable ? '账户不可用' : route.account,
         route.model,
-        route.agent,
-        route.permission,
-        context
+        route.agent
       ]
         .filter(Boolean)
-        .join(' · ')
+        .join(' · ') +
+      (route.permission || context
+        ? `\n${[route.permission, context].filter(Boolean).join(' · ')}`
+        : '')
     : ''
   $('#send').disabled =
     disabled || running || pending.length > 0 || route?.unavailable || !field.value.trim()
@@ -160,6 +167,7 @@ function show(id) {
   const changed = id !== active?.id
   active = data.sessions.find((s) => s.id === id)
   if (changed) {
+    $('#queue').open = false
     field.value = drafts.get(id) || ''
   }
   const bottom = changed || log.scrollTop + log.clientHeight >= log.scrollHeight - 60

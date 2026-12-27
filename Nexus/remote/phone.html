@@ -88,6 +88,19 @@
       background: CanvasText;
       color: Canvas;
     }
+    #queue {
+      font: 13px system-ui;
+    }
+    #queue summary {
+      cursor: pointer;
+    }
+    #queue small {
+      display: block;
+      margin-top: 6px;
+      line-height: 1.6;
+      max-height: min(6em, 15dvh);
+      overflow: auto;
+    }
     button:disabled {
       opacity: 0.45;
     }
@@ -116,7 +129,10 @@
     <button id="connect">申请配对</button>
   </article>
   <footer>
-    <small id="queue" hidden></small>
+    <details id="queue" hidden>
+      <summary></summary>
+      <small></small>
+    </details>
     <small id="route" hidden></small>
     <small role="alert"></small>
     <section hidden>

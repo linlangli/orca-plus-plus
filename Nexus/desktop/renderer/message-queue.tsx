@@ -97,6 +97,12 @@ export function MessageQueue({ session, disabled, local, perform }: Props) {
       </div>
       {edit ? (
         <div className="space-y-1 rounded-lg bg-muted p-2">
+          {edit.item.target && (
+            <p className="truncate px-1 text-2xs">
+              发往 {shortName(edit.item.target.account)} · {modelTitle(edit.item.target.model)} ·{' '}
+              {edit.item.target.agent}
+            </p>
+          )}
           <Textarea
             aria-label="编辑排队消息"
             className="max-h-24 min-h-12 resize-none border-none text-foreground shadow-none md:text-settings-detail"
