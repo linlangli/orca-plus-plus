@@ -2,14 +2,14 @@ import { z } from 'zod'
 
 export const profileId = z.union([z.literal('default'), z.literal('secondary'), z.uuid()])
 export const modelId = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._/:+-]{0,127}$/)
-export const provider = z.enum(['chatgpt', 'responses', 'anthropic', 'antigravity'])
+export const provider = z.enum(['chatgpt', 'responses', 'anthropic', 'relay', 'antigravity'])
 const name = z
   .string()
   .trim()
   .min(1)
   .max(32)
   .refine((value) => Array.from(value).every((c) => c.charCodeAt(0) >= 32))
-const endpoint = z
+export const endpoint = z
   .string()
   .max(512)
   .refine((value) => {
@@ -54,6 +54,8 @@ export const proxyAction = z.discriminatedUnion('kind', [
 ])
 export type ProxyAction = z.infer<typeof proxyAction>
 export const importSummary = z.strictObject({
+  relays: z.int().nonnegative().optional(),
+  pendingRelays: z.array(z.object({ name, endpoint })).optional(),
   selected: z.boolean().optional(),
   updated: z.int().nonnegative().optional(),
   imported: z.int().nonnegative(),
@@ -68,7 +70,7 @@ const secret = z
   .regex(/^[!-~]+$/)
 export const providerProbe = z.strictObject({
   id: z.uuid().optional(),
-  provider: z.enum(['responses', 'anthropic']),
+  provider: z.enum(['responses', 'anthropic', 'relay']),
   endpoint,
   key: secret.optional(),
   model: modelId.optional()
@@ -88,7 +90,7 @@ export const profileAction = z.discriminatedUnion('kind', [
     kind: z.literal('addApi'),
     name,
     icon,
-    provider: z.enum(['responses', 'anthropic']),
+    provider: z.enum(['responses', 'anthropic', 'relay']),
     endpoint,
     models: z.array(modelId).min(1).max(80),
     key: secret
@@ -106,11 +108,38 @@ export const profileAction = z.discriminatedUnion('kind', [
 ])
 export type ProfileAction = z.infer<typeof profileAction>
 export type ProfileInfo = z.infer<typeof profileInfo>
-export function engine(provider?: ProfileInfo['provider']) {
+export const relayAgent = z.enum(['auto', 'codex', 'claude', 'gemini'])
+export type RelayAgent = z.infer<typeof relayAgent>
+type Picked = { model?: string; agent?: RelayAgent }
+export function modelAgent({ model, agent }: Picked) {
+  if (agent && agent !== 'auto') {
+    return agent
+  }
+  const name = model?.split('/').pop() ?? ''
+  if (/^claude(?:$|[-.:_])/i.test(name)) {
+    return 'claude'
+  }
+  if (/^gemini(?:$|[-.:_])/i.test(name)) {
+    return 'gemini'
+  }
+  return 'codex'
+}
+export function engine(provider?: ProfileInfo['provider'], choice: Picked = {}) {
+  if (provider === 'relay') {
+    return { claude: 'Claude Code', gemini: 'Gemini CLI', codex: 'Codex' }[modelAgent(choice)]
+  }
   return provider === 'antigravity'
     ? 'Antigravity'
     : provider === 'anthropic'
       ? 'Claude Code'
       : 'Codex'
+}
+export function mixedRelay(profile: ProfileInfo) {
+  return (
+    profile.provider === 'anthropic' &&
+    profile.name.endsWith(' · Claude') &&
+    profile.models.some((id) => modelAgent({ model: id }) !== 'claude') &&
+    profile.models.some((id) => modelAgent({ model: id }) === 'claude')
+  )
 }
 export const sourceOf = (id: string) => (id === 'default' ? 'usage' : id)

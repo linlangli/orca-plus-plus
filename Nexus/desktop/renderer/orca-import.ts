@@ -7,16 +7,28 @@ export function useOrcaImport(
   closeForm: () => void
 ) {
   const [importing, setImporting] = useState(false)
+  const [pendingRelays, setPendingRelays] = useState<{ name: string; endpoint: string }[]>([])
   const [summary, setSummary] = useState('')
   async function importAccounts(renew?: string) {
     setImporting(true)
+    setPendingRelays([])
     setSummary('')
     setError('')
     try {
-      const { imported, duplicates, skipped, selected, updated } =
-        await window.nexus.importOrca(renew)
+      const {
+        imported,
+        duplicates,
+        skipped,
+        selected,
+        updated,
+        relays,
+        pendingRelays: pending = []
+      } = await window.nexus.importOrca(renew)
+      setPendingRelays(pending)
       setSummary(
         `${[
+          relays ? `已导入 ${relays} 个中转站` : '',
+          pending.length ? '部分中转站需补填密钥或模型' : '',
           selected ? '已将首个导入账户设为新会话默认账户' : '',
           updated ? '已从 Orca 更新登录' : '',
           imported ? `已导入 ${imported} 个 Codex 账户` : '',
@@ -26,7 +38,7 @@ export function useOrcaImport(
           .filter(Boolean)
           .join('，')}。`
       )
-      if (imported || updated) {
+      if (imported || updated || relays) {
         if (updated) {
           closeForm()
         }
@@ -38,5 +50,5 @@ export function useOrcaImport(
       setImporting(false)
     }
   }
-  return { importing, summary, setSummary, importAccounts }
+  return { importing, summary, pendingRelays, setSummary, importAccounts }
 }

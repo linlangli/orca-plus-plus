@@ -3,6 +3,7 @@ import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import {
   profileInfo,
+  mixedRelay,
   profileId,
   type ProfileInfo,
   type ProfileAction
@@ -34,7 +35,12 @@ export class Profiles {
       return {
         status: 'external',
         label: new URL(p.endpoint!).host,
-        detail: p.provider === 'anthropic' ? 'Claude Code' : 'Responses API'
+        detail:
+          p.provider === 'relay'
+            ? '中转站'
+            : p.provider === 'anthropic'
+              ? 'Claude Code'
+              : 'Responses API'
       }
     }
     if (c.action === 'login' && busy) {
@@ -97,6 +103,13 @@ export class Profiles {
       }
     }
     for (const item of items) {
+      if (mixedRelay(item)) {
+        item.provider = 'relay'
+        const label = item.name.replace(/ · Claude$/, '')
+        if (label && !items.some((other) => other.name === label)) {
+          item.name = label
+        }
+      }
       item.archived = false
     }
     return items

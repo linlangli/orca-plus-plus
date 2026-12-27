@@ -1,10 +1,9 @@
+import { executionPlan } from './execution-plan'
 import { randomUUID } from 'node:crypto'
 import { realpathSync, statSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 import type { Steer } from '../adapters/orca/codex-steer'
-import { runAgy } from '../adapters/orca/agy'
-import { runClaude } from '../adapters/orca/claude'
-import { runCodex, type AgentInput } from '../adapters/orca/codex'
+import type { AgentInput } from '../adapters/orca/codex'
 import type { Routing } from './routing'
 import type { Journal, MessageAttachments } from '../storage/journal'
 import { EditReviewService } from './edit-review'
@@ -106,10 +105,7 @@ export class Runs {
       }
       const choice = this.routing.execution(this.journal, sessionId)
       const profile = this.routing.registry.get(choice.profile)
-      const provider = profile.provider
-      const editable = target.canEdit || (provider === 'anthropic' && !target.chat)
-      const runAgent =
-        provider === 'antigravity' ? runAgy : provider === 'anthropic' ? runClaude : runCodex
+      const { editable, runAgent } = executionPlan(profile, choice, target)
       const cancelPending = () => !run.approval?.writing && this.dismiss(run, false)
       const onEvent: AgentInput['onEvent'] = (type, text) => {
         if (signal.aborted || !text || this.active.get(runId) !== run) {

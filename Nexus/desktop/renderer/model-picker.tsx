@@ -1,4 +1,4 @@
-import { engine, sourceOf } from '../../protocol/profiles'
+import { engine, sourceOf, relayAgent } from '../../protocol/profiles'
 import { Input } from '@/components/ui/input'
 import { AccountData } from './account-data'
 import { useEffectEvent, useEffect, useState, useContext } from 'react'
@@ -93,6 +93,7 @@ export function useRouting(session: Session, local: boolean) {
     refresh: () => setReload((n) => n + 1),
     route,
     provider,
+    agent: engine(provider, route?.current),
     inactive: data?.profiles.find((p) => p.id === profile)?.disabled,
     usage,
     error,
@@ -127,7 +128,8 @@ export function ModelPicker({
     (current ? (routing.inactive ? '账户已停用' : '账户已删除') : undefined)
   const fork =
     (session.hasThread || !!route?.inherited || session.runId !== null) &&
-    choice.profile !== current?.profile
+    (choice.profile !== current?.profile ||
+      engine(selected?.provider, choice) !== engine(selected?.provider, current))
   const locked = busy(session) || !!session.queue.items.length
   return (
     <Popover
@@ -167,7 +169,7 @@ export function ModelPicker({
           {route?.profiles.map((p) => (
             <Button
               key={p.id}
-              title={`${p.name} · ${engine(p.provider)}`}
+              title={`${p.name} · ${p.provider === 'relay' ? '中转站' : engine(p.provider)}`}
               aria-pressed={choice.profile === p.id}
               className="max-w-40 shrink-0 truncate aria-pressed:bg-foreground/10"
               size="sm"
@@ -206,6 +208,23 @@ export function ModelPicker({
             onChange={(e) => setQuery(e.target.value)}
           />
         )}
+        {selected?.provider === 'relay' && (
+          <div className="mb-1 flex items-center gap-1" aria-label="执行器">
+            {relayAgent.options.map((a) => (
+              <Button
+                size="xs"
+                key={a}
+                variant={(choice.agent ?? 'auto') === a ? 'secondary' : 'ghost'}
+                aria-pressed={(choice.agent ?? 'auto') === a}
+                onClick={() =>
+                  setChoice({ ...choice, agent: a, effort: undefined, fullAccess: false })
+                }
+              >
+                {a === 'auto' ? '自动' : engine('relay', { agent: a })}
+              </Button>
+            ))}
+          </div>
+        )}
         {needle && !options.length && <p className="p-2 text-muted-foreground">没有匹配的模型</p>}
         <div className="max-h-48 overflow-y-auto border-y border-border py-1">
           {((selected?.provider === 'chatgpt' || selected?.provider === 'antigravity') && !needle
@@ -221,6 +240,7 @@ export function ModelPicker({
                 setChoice({
                   ...choice,
                   model: m?.id,
+                  agent: selected?.provider === 'relay' ? (choice.agent ?? 'auto') : undefined,
                   effort:
                     choice.effort && m?.levels.includes(choice.effort) ? choice.effort : undefined
                 })
@@ -233,22 +253,29 @@ export function ModelPicker({
             </Button>
           ))}
         </div>
-        {model && model.levels.length > 0 && (
-          <div className="flex flex-wrap items-center gap-0.5 pt-2">
-            {[undefined, ...model.levels].map((e) => (
-              <Button
-                key={e ?? 'auto'}
-                size="sm"
-                aria-pressed={e === choice.effort}
-                className="h-7 px-2 text-xs aria-pressed:bg-foreground/10"
-                variant={e === choice.effort ? 'secondary' : 'ghost'}
-                onClick={() => setChoice({ ...choice, effort: e })}
-              >
-                {e ? effortLabels[e] : '默认'}
-              </Button>
-            ))}
-          </div>
+        {selected?.provider === 'relay' && engine('relay', choice) === 'Gemini CLI' && (
+          <p className="px-2 pt-1 text-muted-foreground">
+            Gemini CLI 仅支持文字对话，需要 Gemini 接口。
+          </p>
         )}
+        {model &&
+          model.levels.length > 0 &&
+          (selected?.provider !== 'relay' || !choice.agent || choice.agent === 'auto') && (
+            <div className="flex flex-wrap items-center gap-0.5 pt-2">
+              {[undefined, ...model.levels].map((e) => (
+                <Button
+                  key={e ?? 'auto'}
+                  size="sm"
+                  aria-pressed={e === choice.effort}
+                  className="h-7 px-2 text-xs aria-pressed:bg-foreground/10"
+                  variant={e === choice.effort ? 'secondary' : 'ghost'}
+                  onClick={() => setChoice({ ...choice, effort: e })}
+                >
+                  {e ? effortLabels[e] : '默认'}
+                </Button>
+              ))}
+            </div>
+          )}
         <Button
           disabled={
             saving ||
@@ -263,6 +290,7 @@ export function ModelPicker({
           onClick={() => void save(choice, true)}
         >
           {route?.preferred?.profile === choice.profile &&
+          (route.preferred.agent ?? 'auto') === (choice.agent ?? 'auto') &&
           route.preferred.model === choice.model &&
           route.preferred.effort === choice.effort
             ? '✓ 新会话默认选择'
@@ -287,7 +315,7 @@ export function ModelPicker({
           <QuotaBadge usage={quotas[sourceOf(choice.profile)]} />
           {!locked && (
             <span className="mr-auto text-2xs text-muted-foreground">
-              {engine(selected?.provider)}
+              {engine(selected?.provider, choice)}
             </span>
           )}
           {locked && <span className="text-muted-foreground">任务结束后可切换</span>}

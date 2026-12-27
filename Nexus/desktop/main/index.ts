@@ -1,3 +1,4 @@
+import { importAccounts } from './import-accounts'
 import { accountProxy } from './account-proxy'
 import { computer } from './computers'
 import { hostConnections } from './host-connections'
@@ -103,14 +104,13 @@ async function open() {
   handle('accountOverview', async (name) =>
     profiles.accountOverview.parse(await request(localOnly(name), { method: 'accountOverview' }))
   )
-  handle('importOrca', async (name, renew) =>
-    profiles.importSummary.parse(
-      await request(localOnly(name), {
-        method: 'importOrca',
-        renew: profiles.profileId.optional().parse(renew)
-      })
+  handle('importOrca', (name, renew) => {
+    const target = localOnly(name)
+    return importAccounts(
+      (command) => request(target, command),
+      profiles.profileId.optional().parse(renew)
     )
-  )
+  })
   handle('profiles', async (name, action) => {
     const parsed = profiles.profileAction.safeParse(action)
     if (!parsed.success) {

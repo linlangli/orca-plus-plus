@@ -784,6 +784,9 @@ importers:
       diff:
         specifier: 8.0.4
         version: 8.0.4
+      eventsource-parser:
+        specifier: 3.0.8
+        version: 3.0.8
       lucide-react:
         specifier: ^0.577.0
         version: 0.577.0(@types/react@19.2.18)(react@19.2.9)

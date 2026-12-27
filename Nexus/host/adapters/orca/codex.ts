@@ -15,7 +15,7 @@ import { projectTools } from '../../domains/project-tools'
 type Frame = Record<string, unknown>
 import type { AgentInput } from './agent-input'
 export type { AgentInput } from './agent-input'
-export async function runCodex(input: AgentInput): Promise<void> {
+export async function runCodex(input: AgentInput, relayUrl?: string): Promise<void> {
   input.signal.throwIfAborted()
   const policy = codexPermissions(input)
   const cwd = realpathSync.native(input.cwd)
@@ -25,7 +25,7 @@ export async function runCodex(input: AgentInput): Promise<void> {
   let approvalId: string | number | undefined
   const streamed = new Set<string>()
   const timing = measureTurn()
-  const rpc = startCodexServer(home, receive, input.key)
+  const rpc = startCodexServer(home, receive, input.key, relayUrl)
 
   function startThread(result: Frame) {
     if (result.requiresOpenaiAuth !== false && !result.account) {

@@ -1,3 +1,4 @@
+import { ImportResult } from './import-result'
 import { useOrcaImport } from './orca-import'
 import { AccountNetwork } from './account-network'
 import { Input } from '@/components/ui/input'
@@ -25,12 +26,15 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [active, setActive] = useState('default')
+  const [preset, setPreset] = useState<{ name: string; endpoint: string }>()
   const [form, setForm] = useState<ProfileInfo | 'add'>()
   const state = data.accounts[sourceOf(active)]
   const [action, setAction] = useState<AccountAction>()
   const [error, setError] = useState('')
-  const { importing, summary, setSummary, importAccounts } = useOrcaImport(data, setError, () =>
-    setForm(undefined)
+  const { importing, summary, pendingRelays, setSummary, importAccounts } = useOrcaImport(
+    data,
+    setError,
+    () => setForm(undefined)
   )
   const waiting = state?.status === 'pending'
   const google = waiting && !state.userCode
@@ -161,7 +165,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
             <Button
               size="sm"
               variant="ghost-muted"
-              title="导入本机 Orca 当前配置中的 Codex 登录，跳过已有账户"
+              title="导入本机 Orca 当前配置中的 Codex 登录和中转站，跳过已有账户"
               disabled={importing || !!action || waiting}
               onClick={() => void importAccounts()}
             >
@@ -173,7 +177,10 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
               aria-label="添加账户"
               title="添加账户"
               disabled={!!action || waiting}
-              onClick={() => setForm('add')}
+              onClick={() => {
+                setPreset(undefined)
+                setForm('add')
+              }}
             >
               <Plus />
             </Button>
@@ -210,9 +217,14 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
         </Button>
       </header>
       {summary && !form && (
-        <p role="status" className="mt-2 text-muted-foreground">
-          {summary}
-        </p>
+        <ImportResult
+          pending={pendingRelays}
+          summary={summary}
+          select={(r) => {
+            setPreset(r)
+            setForm('add')
+          }}
+        />
       )}
       {form ? (
         <div hidden={confirmDelete}>
@@ -237,6 +249,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
                   }
                 : undefined
             }
+            preset={form === 'add' ? preset : undefined}
             profile={form === 'add' ? undefined : form}
             account={state}
             authorized={authorized && form !== 'add'}
@@ -248,6 +261,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
             }}
             save={async (a) => {
               const list = await data.manage(a)
+              setSummary('')
               setForm(undefined)
               if (a.kind === 'add' && !a.key) {
                 const id = list.at(-1)?.id

@@ -10,6 +10,7 @@ import { explain } from './session-state'
 
 export function ProfileForm({
   profile,
+  preset,
   pending,
   account,
   authorized,
@@ -20,6 +21,7 @@ export function ProfileForm({
   remove
 }: {
   profile?: ProfileInfo
+  preset?: { name: string; endpoint: string }
   pending: boolean
   account?: AccountState
   authorized: boolean
@@ -29,7 +31,9 @@ export function ProfileForm({
   close: () => void
   remove?: () => void
 }) {
-  const [kind, setKind] = useState<ProfileInfo['provider']>(profile?.provider ?? 'chatgpt')
+  const [kind, setKind] = useState<ProfileInfo['provider']>(
+    profile?.provider ?? (preset ? 'relay' : 'chatgpt')
+  )
   const [error, setError] = useState('')
   const [version, bump] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -92,7 +96,7 @@ export function ProfileForm({
       <fieldset disabled={busy || authorizing} className="min-w-0 space-y-4">
         {!profile && (
           <div className="grid grid-cols-2 gap-1">
-            {(['chatgpt', 'responses', 'anthropic', 'antigravity'] as const).map((p) => (
+            {(['chatgpt', 'relay', 'responses', 'anthropic', 'antigravity'] as const).map((p) => (
               <Button
                 type="button"
                 key={p}
@@ -106,6 +110,7 @@ export function ProfileForm({
                 {
                   {
                     chatgpt: 'ChatGPT',
+                    relay: '中转站',
                     responses: 'Responses API',
                     anthropic: 'Claude Code',
                     antigravity: 'Antigravity'
@@ -190,7 +195,7 @@ export function ProfileForm({
             required
             name="name"
             maxLength={32}
-            defaultValue={profile?.name}
+            defaultValue={profile?.name ?? preset?.name}
             placeholder="账户名称"
             aria-label="账户名称"
             className="focus-visible:border-input focus-visible:ring-0"
@@ -238,10 +243,14 @@ export function ProfileForm({
               readOnly={!!profile}
               required
               aria-label="接口地址"
-              placeholder="接口地址"
+              placeholder={kind === 'relay' ? '中转站地址，如 https://example.com/v1' : '接口地址'}
               defaultValue={
                 profile?.endpoint ??
-                (kind === 'responses' ? 'https://api.openai.com/v1' : 'https://api.anthropic.com')
+                (kind === 'relay'
+                  ? (preset?.endpoint ?? '')
+                  : kind === 'responses'
+                    ? 'https://api.openai.com/v1'
+                    : 'https://api.anthropic.com')
               }
             />
             <Input
@@ -255,9 +264,11 @@ export function ProfileForm({
             />
             <ProviderCheck version={version} kind={kind} profile={profile} />
             <p className="text-muted-foreground">
-              {kind === 'responses'
-                ? '使用 Codex，接口需支持 /responses。'
-                : '使用本机 Claude Code，项目工具遵循会话权限。'}
+              {kind === 'relay'
+                ? '按模型自动选择 Claude Code、Gemini CLI 或 Codex，可在会话中切换。'
+                : kind === 'responses'
+                  ? '使用 Codex，接口需支持 /responses。'
+                  : '使用本机 Claude Code，项目工具遵循会话权限。'}
               密钥保存在本机专用目录，消息将发往填写的地址。
             </p>
           </div>

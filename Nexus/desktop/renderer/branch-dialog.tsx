@@ -228,7 +228,7 @@ export function BranchDialog({
       </h2>
       <p>
         {profile?.name ?? (route ? '请先选择可用账户' : '读取会话…')} ·{' '}
-        {choice?.model ?? '默认模型'} · {engine(profile?.provider)}
+        {choice?.model ?? '默认模型'} · {engine(profile?.provider, choice)}
       </p>
       <Input
         aria-label="新会话名称"

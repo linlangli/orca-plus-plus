@@ -1,4 +1,5 @@
-import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { storage } from './storage-location'
+import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -32,19 +33,6 @@ const login = z.object({
   }),
   last_refresh: z.string().optional()
 })
-
-function storage() {
-  const home = homedir()
-  const base =
-    process.platform === 'darwin'
-      ? join(home, 'Library', 'Application Support')
-      : process.platform === 'win32'
-        ? process.env.APPDATA || join(home, 'AppData', 'Roaming')
-        : process.env.XDG_CONFIG_HOME || join(home, '.config')
-  return [join(base, 'orca-dev-local', 'stable'), join(base, 'orca'), join(base, 'Orca')].find(
-    (path) => existsSync(join(path, 'orca-profile-index.json'))
-  )
-}
 
 function records(root: string): unknown[] {
   const location = getActiveProfileStateLocation(root)

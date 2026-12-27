@@ -31,3 +31,12 @@ pnpm start
 ## 发布检查
 
 在仓库外安装并验证。smoke 在临时目录运行本机回环服务，覆盖工作树、独立会话、设备批准与撤销、队列、停止和重启恢复。不要用真实凭据代替测试配置。单独在各目标系统检查终端、原生插件与桌面交互。可选的「从 Orca 导入」只在主动操作时读取本机 Orca 的账户资料。
+
+## 中转站与执行器
+
+在账户管理中添加「中转站」，填写服务根地址或以 /v1 结尾的地址和密钥。检测后可调整模型列表。也可以使用「从 Orca 导入」。导入会校验来源账户标识与端点，系统无法解锁原密钥时可用「补全」重新填写。已存在的同名同地址账户不会被覆盖。
+
+- Claude 默认使用 Claude Code 和 Messages 接口。Gemini 使用 Gemini CLI 和 Gemini 原生接口，暂限文字对话。安装 Gemini CLI 可使用 `npm install --prefix ~/.nexus/gemini-cli @google/gemini-cli@0.74.1`，也可使用 PATH 中的 gemini。
+- 其他模型默认使用 Codex。GPT、o 系列和 Codex 模型优先使用 Responses，其他模型优先使用 Chat Completions。仅在同一站点明确拒绝协议时尝试另一种协议。鉴权、限流、超时或已开始输出时不跨协议重试。Claude 或 Gemini 模型仅提供 OpenAI 兼容接口时，可在模型菜单手动选择 Codex。
+- 切换执行器会为已有对话创建分支，确认后才带入历史。仅聊天与项目审批策略沿用各自执行器的限制。
+- host/adapters/relay 中的请求、流式响应和长度限制代码迁自 Orca Personal 的 chat-bridge 与 bounded-response-text，遵循原 MIT 许可。Nexus 主机按轮次在本机回环地址创建临时接口，限制访问令牌、路径与模型，结束时关闭。

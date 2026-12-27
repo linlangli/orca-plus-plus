@@ -2,6 +2,8 @@ import * as http from 'node:http'
 import * as https from 'node:https'
 import { readRecord } from '../../core/main/codex/app-server/codex-item-field-readers'
 import { redactString } from '../../core/shared/observability/redactor'
+import { baseUrl } from '../adapters/relay/transport'
+import { testRelay } from '../adapters/relay/probe'
 import { modelId, type ProviderProbe } from '../../protocol/profiles'
 import { codexEnvironment } from '../adapters/orca/codex-stdio'
 import type { Profiles } from './profiles'
@@ -15,8 +17,20 @@ export async function probeProvider(registry: Profiles, input: ProviderProbe) {
   if (!key) {
     throw new Error('请先填写 API Key')
   }
+  if (input.provider === 'relay' && input.model) {
+    await testRelay({
+      model: input.model,
+      key,
+      endpoint: input.endpoint,
+      home: registry.directory('default')
+    })
+    return []
+  }
   const anthropic = input.provider === 'anthropic'
-  const base = input.endpoint.replace(/\/+$/, '')
+  const base =
+    input.provider === 'relay'
+      ? `${baseUrl(input.endpoint)}/v1`
+      : input.endpoint.replace(/\/+$/, '')
   const url = new URL(
     base +
       (anthropic && !base.endsWith('/v1') ? '/v1' : '') +

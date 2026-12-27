@@ -9,7 +9,7 @@ export function ProviderCheck({
   profile
 }: {
   version: number
-  kind: 'anthropic' | 'responses'
+  kind: 'anthropic' | 'responses' | 'relay'
   profile?: ProfileInfo
 }) {
   const models = useRef<HTMLInputElement>(null)
@@ -51,10 +51,12 @@ export function ProviderCheck({
       if (test) {
         setStatus(`${selected[0]} 已返回文本，工具能力未测试`)
       } else {
-        setStatus(`发现 ${ids.length} 个模型，点击选择。尚未测试回复。`)
+        setStatus(
+          `发现 ${ids.length} 个模型，${kind === 'relay' && !selected.length ? `已选前 ${Math.min(80, ids.length)} 个` : '点击选择'}。尚未测试回复。`
+        )
         setFound(ids)
         if (!selected.length) {
-          setValue(ids[0])
+          setValue(kind === 'relay' ? ids.slice(0, 80).join(', ') : ids[0])
         }
       }
     } catch (reason) {

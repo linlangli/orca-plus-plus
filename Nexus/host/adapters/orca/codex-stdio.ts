@@ -82,7 +82,12 @@ export function codexEnvironment(home: string): NodeJS.ProcessEnv {
   }
 }
 
-export function startCodexServer(home: string, onMessage: (frame: Frame) => void, key?: string) {
+export function startCodexServer(
+  home: string,
+  onMessage: (frame: Frame) => void,
+  key?: string,
+  relayUrl?: string
+) {
   const child = spawnProcess({
     program: 'codex',
     args: [
@@ -91,7 +96,17 @@ export function startCodexServer(home: string, onMessage: (frame: Frame) => void
       '-c',
       'cli_auth_credentials_store="file"',
       '-c',
-      'analytics.enabled=false'
+      'analytics.enabled=false',
+      ...(relayUrl
+        ? [
+            '-c',
+            'model_provider="nexus"',
+            '-c',
+            `model_providers.nexus={name="Nexus",wire_api="responses",base_url=${JSON.stringify(relayUrl)},env_key="NEXUS_PROVIDER_KEY",requires_openai_auth=false,request_max_retries=0,stream_max_retries=0}`,
+            '-c',
+            'shell_environment_policy.exclude=["NEXUS_PROVIDER_KEY"]'
+          ]
+        : [])
     ],
     cwd: home,
     env: { ...codexEnvironment(home), ...(key ? { NEXUS_PROVIDER_KEY: key } : {}) },

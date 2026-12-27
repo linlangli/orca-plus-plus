@@ -34,7 +34,9 @@ export async function local(command: Command, target = localEndpoint()): Promise
     socket.setTimeout(
       command.method === 'createWorktree'
         ? 90000
-        : command.method === 'account' || command.method === 'network'
+        : command.method === 'probeProvider' ||
+            command.method === 'account' ||
+            command.method === 'network'
           ? 35000
           : 10000,
       () => socket.destroy(new Error('主机响应超时，请核对操作结果'))

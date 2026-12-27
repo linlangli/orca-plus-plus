@@ -1,11 +1,11 @@
-import { models, defaults } from './codex-defaults'
+import { defaults } from './codex-defaults'
 import type { ProjectAction } from '../../protocol/project'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { discoverCodex } from '../adapters/orca/codex-discovery'
-import { agyModels } from '../adapters/orca/agy-models'
+import { routeProfiles } from './route-profiles'
 import { lastTiming } from '../adapters/orca/codex-timing'
 import { Profiles, type AccountClient } from './profiles'
 import { engine } from '../../protocol/profiles'
@@ -45,9 +45,19 @@ export class Routing {
   }
   read(id: string): Selection {
     const file = this.file(id)
-    return existsSync(file)
-      ? selection.parse(JSON.parse(readFileSync(file, 'utf8')))
-      : { profile: 'default' }
+    if (!existsSync(file)) {
+      return { profile: 'default' }
+    }
+    const saved = selection.parse(JSON.parse(readFileSync(file, 'utf8')))
+    // Mixed Anthropic accounts previously stored Claude session IDs for every model.
+    if (
+      !saved.agent &&
+      saved.model &&
+      this.registry.list().some((p) => p.id === saved.profile && p.provider === 'relay')
+    ) {
+      saved.agent = 'claude'
+    }
+    return saved
   }
   private get preferenceFile() {
     return join(dirname(this.home), 'preferred-route.json')
@@ -71,19 +81,21 @@ export class Routing {
       return
     }
     const choice = selection.parse(JSON.parse(readFileSync(this.preferenceFile, 'utf8')))
-    if (
-      !this.registry
-        .list()
-        .some(
-          (p) =>
-            !p.disabled &&
-            p.id === choice.profile &&
-            (!choice.model || !p.endpoint || p.models.includes(choice.model))
-        )
-    ) {
+    const profile = this.registry
+      .list()
+      .find(
+        (p) =>
+          !p.disabled &&
+          p.id === choice.profile &&
+          (!choice.model || !p.endpoint || p.models.includes(choice.model))
+      )
+    if (!profile) {
       return
     }
-    return { profile: choice.profile, model: choice.model, effort: choice.effort }
+    if (profile.provider === 'relay') {
+      choice.agent ??= 'auto'
+    }
+    return choice
   }
   project(journal: Journal, id: string, action: ProjectAction) {
     const result = journal.projects.manage(id, action)
@@ -130,20 +142,22 @@ export class Routing {
         routes.set(session.id, choice)
       }
       const profile = accounts.get(choice.profile)
-      const permission = chats.has(session.workspaceId)
-        ? '仅聊天'
-        : choice.readOnly || session.roleName
-          ? '只读'
-          : choice.fullAccess
-            ? '完全访问'
-            : session.canEdit || profile?.provider === 'anthropic'
-              ? '编辑需确认'
-              : '按需审批'
+      const agent = engine(profile?.provider, choice)
+      const permission =
+        agent === 'Gemini CLI' || chats.has(session.workspaceId)
+          ? '仅聊天'
+          : choice.readOnly || session.roleName
+            ? '只读'
+            : choice.fullAccess
+              ? '完全访问'
+              : session.canEdit || agent === 'Claude Code'
+                ? '编辑需确认'
+                : '按需审批'
       const model = choice.model ?? (choice.profile === 'default' ? fallback.model : undefined)
       session.remote = {
         account: profile?.name.replace(/[^\s@]+@[^\s@]+/g, '已隐藏邮箱') ?? '账户已删除',
         model: model ?? '主机默认模型',
-        agent: profile ? engine(profile.provider) : '未选择',
+        agent: profile ? agent : '未选择',
         permission,
         level: choice.effort ? effortLabels[choice.effort] : undefined,
         unavailable: !profile || !!profile.disabled
@@ -214,30 +228,7 @@ export class Routing {
         choice = { ...choice, readOnly: true }
       }
     }
-    const profiles: RouteState['profiles'] = this.registry
-      .list()
-      .filter((p) => !p.disabled)
-      .map((p) => ({
-        id: p.id,
-        name: p.name,
-        provider: p.provider,
-        models:
-          p.provider === 'antigravity'
-            ? agyModels(this.registry.agyCatalog.get(p.id) ?? [])
-            : p.provider === 'chatgpt'
-              ? (this.catalogs.get(p.id) ?? models(this.directory(p.id)))
-              : p.models
-                  .map((id) => ({
-                    id,
-                    levels:
-                      p.provider === 'responses'
-                        ? (['low', 'medium', 'high', 'xhigh'] as const)
-                        : /^claude-(?:opus|sonnet)-4-[6-9]/i.test(id)
-                          ? (['low', 'medium', 'high', 'max'] as const)
-                          : []
-                  }))
-                  .map((m) => ({ ...m, levels: [...m.levels] }))
-      }))
+    const profiles = routeProfiles(this.registry, this.catalogs)
     if (!choice) {
       return { current, profiles }
     }
@@ -250,13 +241,24 @@ export class Routing {
     if (!setDefault && session.hasThread && choice.profile !== current.profile) {
       throw new Error('请新建会话切换账户')
     }
-    const profile = profiles.find((p) => p.id === choice.profile)
-    if (
-      profile &&
-      profile.provider !== 'chatgpt' &&
-      profile.provider !== 'antigravity' &&
-      !choice.model
-    ) {
+    const selectedId = choice.profile
+    const profile = profiles.find((p) => p.id === selectedId)
+    if (profile?.provider === 'relay') {
+      choice = { ...choice, agent: choice.agent ?? 'auto' }
+      if (choice.agent !== 'auto') {
+        choice.effort = undefined
+      }
+      const agent = engine(profile.provider, choice)
+      if (!setDefault && session.hasThread && agent !== engine(profile.provider, current)) {
+        throw new Error('请新建会话切换执行器')
+      }
+      if (agent === 'Gemini CLI') {
+        choice = { ...choice, readOnly: true, fullAccess: false }
+      }
+    } else if (choice.agent) {
+      throw new Error('仅中转站允许选择执行器')
+    }
+    if (profile && !['chatgpt', 'antigravity'].includes(profile.provider) && !choice.model) {
       throw new Error('请选择模型')
     }
     const model = profile?.models.find((m) => m.id === choice.model)
@@ -274,6 +276,7 @@ export class Routing {
     if (setDefault) {
       this.write(this.preferenceFile, {
         profile: choice.profile,
+        agent: choice.agent,
         model: choice.model,
         effort: choice.effort
       })

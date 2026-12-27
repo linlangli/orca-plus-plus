@@ -60,7 +60,7 @@ export function RouteRecovery({
             key={p.id}
             variant="ghost"
             size="xs"
-            title={`${engine(p.provider)} · ${model?.id ?? '默认模型'}`}
+            title={`${engine(p.provider, { model: model?.id })} · ${model?.id ?? '默认模型'}`}
             onClick={() =>
               branch({
                 action: 'switch',

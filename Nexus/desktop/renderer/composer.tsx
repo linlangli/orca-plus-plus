@@ -2,7 +2,7 @@ import { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-compositio
 import { ContextUsage } from './context-usage'
 import { RouteRecovery } from './route-recovery'
 import { BranchContext } from './branch-dialog'
-import { engine } from '../../protocol/profiles'
+
 import { useImages } from './image-attachments'
 import { codexBotId } from '../../protocol/bots'
 import { useContext, useRef, type RefObject } from 'react'
@@ -198,7 +198,7 @@ export function Composer({
               ? '写下下一条消息…'
               : chat
                 ? '发送消息…'
-                : `给 ${local ? (routing.provider ? engine(routing.provider) : '未选择') : (session.remote?.agent ?? '远端主机')} 发送消息…`
+                : `给 ${local ? (routing.provider ? routing.agent : '未选择') : (session.remote?.agent ?? '远端主机')} 发送消息…`
           }
           onKeyDown={(e) => {
             if (e.key !== 'Enter' || e.shiftKey || e.altKey || ime.ownsKeyDown(e)) {
@@ -295,7 +295,7 @@ export function Composer({
           ›_　
           {local
             ? routing.provider
-              ? engine(routing.provider)
+              ? routing.agent
               : '未选择'
             : (session.remote?.agent ?? '远端主机')}
         </span>

@@ -30,7 +30,14 @@ export function AccessPicker({
   const [automatic, setAutomatic] = useState(false)
   const current = routing.route?.current
   const folders = snapshot.workspaces.filter((w) => w.kind === 'folder')
-  const canEdit = session.canEdit || (!chat && routing.provider === 'anthropic')
+  const canEdit = session.canEdit || (!chat && routing.agent === 'Claude Code')
+  if (local && routing.agent === 'Gemini CLI') {
+    return (
+      <span className="px-2 text-xs text-muted-foreground" title="仅处理对话文字，不访问项目文件">
+        仅聊天
+      </span>
+    )
+  }
   if (session.roleName && !chat) {
     return <span className="px-2 text-xs text-muted-foreground">只读评审</span>
   }
@@ -72,6 +79,7 @@ export function AccessPicker({
       if (current) {
         await api.routing(id, {
           profile: current.profile,
+          agent: current.agent,
           fullAccess: chat && automatic,
           model: current.model,
           effort: current.effort

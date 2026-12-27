@@ -12,9 +12,10 @@ export const effortLabels = {
   ultra: '超高'
 }
 export const effort = z.enum(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'])
-import { modelId as model, profileId as profile, provider } from './profiles'
+import { relayAgent, modelId as model, profileId as profile, provider } from './profiles'
 export const selection = z.strictObject({
   profile,
+  agent: relayAgent.optional(),
   readOnly: z.boolean().optional(),
   fullAccess: z.boolean().optional(),
   model: model.optional(),
