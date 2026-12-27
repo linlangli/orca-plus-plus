@@ -61,33 +61,52 @@ function Quota() {
                 : a.status === 'external'
                   ? '未提供额度'
                   : a.label
+        const type = ((a.status === 'external' || signedIn) && a.detail) || 'Codex'
+        const limits = signedIn
+          ? a.limits?.toSorted((a, b) => (a.minutes ?? Infinity) - (b.minutes ?? Infinity))
+          : undefined
         return (
-          <div key={source} className="flex items-center gap-3 px-2 py-2 text-xs">
-            <span className="min-w-0 flex-1">
-              <span className="block font-medium">
-                {name} · {a.status === 'external' || signedIn ? a.detail : 'Codex'}
-              </span>
-              {a.status === 'external' && (
-                <span className="mt-1 block truncate text-muted-foreground">{a.label}</span>
-              )}
-            </span>
-            <span className="flex shrink-0 flex-col items-end gap-1">
-              {signedIn && a.limits?.length ? (
-                a.limits.map((w) => (
+          <div key={source} className="flex items-center gap-3 px-2 py-2.5 text-xs">
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-medium" title={name}>
+                {name}
+              </div>
+              <div className="mt-1 flex items-center gap-1.5">
+                <span
+                  className="max-w-full shrink-0 truncate rounded-md border border-border px-1.5 py-0.5 text-2xs text-muted-foreground"
+                  title={type}
+                >
+                  {type}
+                </span>
+                {a.status === 'external' && (
+                  <span className="truncate text-2xs text-muted-foreground" title={a.label}>
+                    {a.label}
+                  </span>
+                )}
+              </div>
+            </div>
+            {limits?.length ? (
+              <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap tabular-nums">
+                {limits.map((w) => (
                   <span
                     key={w.minutes ?? w.reset}
-                    className="rounded-md bg-foreground/10 px-2 py-1"
+                    className="inline-flex min-w-20 items-center justify-center gap-1.5 rounded-md bg-foreground/5 px-2 py-1"
                     title={
                       w.reset ? `${new Date(w.reset * 1000).toLocaleString()} 重置` : undefined
                     }
                   >
-                    {windowLabel(w.minutes)} · {w.remaining}%
+                    {!!w.minutes && (
+                      <span className="text-muted-foreground">{windowLabel(w.minutes)}</span>
+                    )}
+                    <span className="font-medium">{w.remaining}%</span>
                   </span>
-                ))
-              ) : (
-                <span className="rounded-md bg-foreground/10 px-2 py-1">{limit}</span>
-              )}
-            </span>
+                ))}
+              </div>
+            ) : (
+              <span className="max-w-40 truncate text-muted-foreground tabular-nums" title={limit}>
+                {limit}
+              </span>
+            )}
           </div>
         )
       })}
@@ -174,7 +193,7 @@ export function AccountFooter({
             <PopoverContent
               side="top"
               align="start"
-              className="z-50 max-h-96 overflow-y-auto w-72 rounded-2xl bg-popover p-2"
+              className="z-50 max-h-96 w-96 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl bg-popover p-2"
             >
               <Quota />
             </PopoverContent>
