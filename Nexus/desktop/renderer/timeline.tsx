@@ -2,7 +2,7 @@ import { BranchButtons } from './branch-dialog'
 import { memo, useId, useMemo, useState } from 'react'
 import {
   Check,
-  ChevronRight,
+  ChevronDown,
   CircleAlert,
   Command,
   FileDiff,
@@ -23,8 +23,11 @@ import { mergeSessionDeltas } from './search-snapshot'
 import { CopyText, ResponseText } from './response-text'
 
 type Entry = Snapshot['events'][number]
-type Trace = { type: 'trace'; sequence: number; runId: string; items: Entry[] }
+type Trace = { type: 'trace'; sequence: number; runId: string; steps: Entry[][] }
 const icons = new Map([
+  ['修改文件', FileDiff],
+  ['创建文件', FileDiff],
+  ['删除文件', FileDiff],
   ['读取', FileText],
   ['读取文件', FileText],
   ['执行命令', Terminal],
@@ -35,7 +38,7 @@ const icons = new Map([
   ['网页搜索', Globe],
   ['MCP', Wrench]
 ])
-const traces = new Set(['tool', 'approval', 'edit', 'decision'])
+const traces = new Set(['tool', 'approval', 'edit', 'decision', 'change'])
 
 function transcript(events: Entry[]) {
   const rows: (Entry | Trace)[] = []
@@ -52,14 +55,20 @@ function transcript(events: Entry[]) {
     }
     if (traces.has(type)) {
       const row = rows.at(-1)
+      if (row?.type !== 'trace' || row.runId !== runId) {
+        rows.push({ type: 'trace', sequence, runId, steps: [[entry]] })
+        continue
+      }
+      const step = row.steps.at(-1)
       if (
-        row?.type === 'trace' &&
-        row.runId === runId &&
-        !(type === 'tool' && icons.has(title(entry).split(' · ', 1)[0]))
+        !step ||
+        type === 'edit' ||
+        (type === 'change' && step[0].type !== 'edit') ||
+        (type === 'tool' && icons.has(title(entry).split(' · ', 1)[0]))
       ) {
-        row.items.push(entry)
+        row.steps.push([entry])
       } else {
-        rows.push({ type: 'trace', sequence, runId, items: [entry] })
+        step.push(entry)
       }
     } else {
       rows.push(entry)
@@ -92,13 +101,12 @@ function traceDetails(items: Entry[]) {
 }
 
 function traceSummary(items: Entry[]) {
-  const heads = items.filter((e) => e.type === 'tool' && icons.has(title(e).split(' · ', 1)[0]))
-  const first = heads[0] ?? items[0]
+  const first = items[0]
   const label = title(first).replace(
     /^(执行命令 · )(?:\/bin\/|\/usr\/bin\/)?(?:zsh|bash|sh) -l?c '([^']+)'$/,
     '$1$2'
   )
-  const verb = label.split(' · ', 1)[0]
+  const [verb, ...parts] = label.split(' · ')
   const status = items.findLast(
     (e) => e.type === 'tool' && /^(?:完成|失败|已拒绝|结束)(?: · |$)/.test(title(e))
   )
@@ -106,25 +114,23 @@ function traceSummary(items: Entry[]) {
   const declined =
     items.some((e) => e.type === 'decision' && e.text.includes('拒绝')) ||
     (!!status && title(status).startsWith('已拒绝'))
-  const duration =
-    status && heads.length === 1 ? title(status).match(/\d+(?:\.\d+)? (?:m?s)$/)?.[0] : undefined
-  const Icon = icons.get(verb) ?? (first.type === 'tool' ? Terminal : ShieldCheck)
-  if (heads.length > 1) {
-    const onlyReads = heads.every((e) => title(e).startsWith('读取'))
-    return {
-      Icon: ListChecks,
-      label: onlyReads ? `${heads.length} 次读取` : `${heads.length} 次工具调用`,
-      failed,
-      declined
-    }
-  }
-  return {
-    Icon,
-    label,
-    failed,
-    duration,
-    declined,
-    completed: status && title(status).startsWith('完成')
+  const duration = status && title(status).match(/\d+(?:\.\d+)? (?:m?s)$/)?.[0]
+  const Icon =
+    icons.get(verb) ??
+    (first.type === 'tool'
+      ? Terminal
+      : first.type === 'change' || first.type === 'edit'
+        ? FileDiff
+        : ShieldCheck)
+  const completed = status
+    ? title(status).startsWith('完成')
+    : items.some((e) => e.type === 'change')
+  return { Icon, target: parts.join(' · '), verb, failed, declined, duration, completed, status }
+}
+
+function showLatestOutput(node: HTMLPreElement | null) {
+  if (node) {
+    node.scrollTop = node.scrollHeight
   }
 }
 
@@ -132,50 +138,81 @@ const TraceRow = memo(
   function TraceRow({ items, active }: { items: Entry[]; active: boolean }) {
     const [open, setOpen] = useState(false)
     const id = useId()
-    const { Icon, label, failed, duration, declined, completed } = traceSummary(items)
-    if (items.length === 1 && label === items[0].text && items[0].type !== 'tool') {
-      return (
-        <div className="my-2 flex items-center gap-2 px-1 text-xs text-muted-foreground select-text">
-          <Icon className="size-3.5 shrink-0" />
-          {label}
-        </div>
-      )
-    }
+    const { Icon, target, verb, failed, duration, declined, completed, status } =
+      traceSummary(items)
     const details = open ? traceDetails(items) : ''
+    const output =
+      open && verb === '执行命令' && status
+        ? status.text.split('\n').slice(1).join('\n').trimEnd()
+        : ''
+    const exit = status && title(status).match(/退出码 \S+/)?.[0]
+    const running = active && !status && !completed && !declined
     return (
-      <div className="my-1.5">
+      <div>
         <Button
           variant="ghost-inset"
           size="sm"
-          className="h-7 w-full justify-start gap-2 px-1 text-xs font-normal text-muted-foreground"
+          className="h-9 w-full justify-start gap-2.5 rounded-none px-3 text-xs font-normal text-muted-foreground"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen(!open)}
         >
-          {active && !failed && !completed && !declined ? (
-            <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+          {running ? (
+            <Loader2
+              aria-label="执行中"
+              className="size-3.5 animate-spin motion-reduce:animate-none"
+            />
           ) : (
             <Icon className="size-3.5" />
           )}
-          <span className="truncate">{label}</span>
-          {declined && <span className="shrink-0">已拒绝</span>}
-          {failed && <CircleAlert aria-label="执行失败" className="size-3.5 text-destructive" />}
-          {completed && !failed && !declined && <Check aria-label="完成" className="size-3.5" />}
-          <span className="ml-auto text-2xs tabular-nums">{duration}</span>
-          <ChevronRight
-            className={`size-3.5 transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}
+          <span className={icons.has(verb) ? 'shrink-0' : 'truncate'}>{verb}</span>
+          {target && (
+            <span className="truncate font-mono text-chat-code text-foreground">{target}</span>
+          )}
+          <span className="ml-auto shrink-0 text-2xs tabular-nums">{duration}</span>
+          {declined ? (
+            <span>已拒绝</span>
+          ) : failed ? (
+            <CircleAlert aria-label="执行失败" className="size-3.5 text-destructive" />
+          ) : completed ? (
+            <Check aria-label="完成" className="size-3.5 text-status-success" />
+          ) : null}
+          <ChevronDown
+            className={`size-3.5 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
           />
         </Button>
-        <section id={id} hidden={!open} className="mt-1 rounded-lg bg-muted px-3 pt-1 pb-2">
+        <section
+          id={id}
+          hidden={!open}
+          className="mx-3 mb-3 rounded-lg border border-border bg-background"
+        >
           {open && (
             <>
-              <div className="flex items-center justify-between text-2xs text-muted-foreground">
-                操作详情
-                <CopyText label="复制操作详情" text={details} />
+              <div className="flex items-center gap-2 px-3 py-1 text-xs text-muted-foreground">
+                {output ? '命令输出' : '操作详情'}
+                {output && exit && <span className="text-2xs">{exit}</span>}
+                <div className="ml-auto">
+                  <CopyText
+                    label={output ? '复制命令输出' : '复制操作详情'}
+                    text={output || details}
+                  />
+                </div>
               </div>
-              <pre className="max-h-60 overflow-auto font-mono text-xs leading-5 whitespace-pre-wrap break-all select-text">
-                {details}
+              <pre
+                ref={output ? showLatestOutput : undefined}
+                className="max-h-60 overflow-auto px-3 pb-2.5 font-mono text-chat-code leading-5 whitespace-pre-wrap break-all select-text"
+              >
+                {output || details}
               </pre>
+              {output && (
+                <details className="border-t border-border px-3 text-xs text-muted-foreground">
+                  <summary className="cursor-pointer py-2">完整操作记录</summary>
+                  <CopyText label="复制操作详情" text={details} />
+                  <pre className="max-h-60 overflow-auto pb-2 font-mono leading-5 whitespace-pre-wrap break-all select-text">
+                    {details}
+                  </pre>
+                </details>
+              )}
             </>
           )}
         </section>
@@ -202,7 +239,7 @@ function Model({ text, live }: { text: string; live: boolean }) {
           <Command className="size-3.5" />
         )}
       </span>
-      <span className="font-medium text-foreground">{agent}</span>
+      <span className="shrink-0 font-medium text-foreground">{agent}</span>
       <span className="truncate">{detail.join(' · ')}</span>
     </div>
   )
@@ -224,7 +261,21 @@ export const Timeline = memo(function Timeline({
     const { type, sequence, runId } = row
     const live = active && index === rows.length - 1
     if (row.type === 'trace') {
-      return <TraceRow key={sequence} items={row.items} active={live} />
+      return (
+        <section
+          key={sequence}
+          aria-label="执行记录"
+          className="my-3 divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-muted/50"
+        >
+          {row.steps.map((items, i) => (
+            <TraceRow
+              key={items[0].sequence}
+              items={items}
+              active={live && i === row.steps.length - 1}
+            />
+          ))}
+        </section>
+      )
     }
     const text = row.text
     if (type === 'user' || type === 'steer') {
@@ -275,14 +326,7 @@ export const Timeline = memo(function Timeline({
     if (type === 'notice' && /^(Codex|Claude Code|Antigravity) · /.test(text)) {
       return <Model key={sequence} text={text} live={live} />
     }
-    const Icon =
-      type === 'change'
-        ? FileDiff
-        : type === 'done'
-          ? Check
-          : type === 'error'
-            ? CircleAlert
-            : Command
+    const Icon = type === 'done' ? Check : type === 'error' ? CircleAlert : Command
     const ended = type === 'done' || type === 'error'
     const reply = ended && replies.get(runId)
     return (
