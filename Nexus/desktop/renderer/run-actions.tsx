@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { FileDiff, ShieldCheck, RotateCcw } from 'lucide-react'
 import type { Session, Snapshot } from '../../protocol'
 import type { ReviewTarget } from '../../protocol/edits'
+import { recoveryDraft } from '../../protocol/turn-recovery'
 import { busy } from './session-state'
 
 export function Approval({
@@ -78,7 +79,7 @@ export function Recovery({
   const step = current.findLast(
     (e) => e.type === 'change' || e.type === 'decision' || e.type === 'tool'
   )
-  const resume = session.hasThread && (step || current.some((e) => e.type === 'delta'))
+  const resume = step || current.some((e) => e.type === 'delta' || e.type === 'steer')
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <span className="max-w-full truncate" title={step?.text}>
@@ -89,13 +90,7 @@ export function Recovery({
         size="sm"
         disabled={disabled}
         title={disabled ? '请先处理当前草稿' : '填入输入框，核对后再发送'}
-        onClick={() =>
-          restore(
-            resume
-              ? '请接着上一轮任务继续。先核对当前文件和上一轮执行记录，跳过已完成步骤。结果不明确的操作请先向我确认，不要重复执行。'
-              : sent.text
-          )
-        }
+        onClick={() => restore(resume ? recoveryDraft(current, sent.text) : sent.text)}
       >
         <RotateCcw />
         {resume ? '带上下文继续' : '重新编辑'}

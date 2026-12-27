@@ -9,14 +9,21 @@ const SHORTENING_MARKER = '\n[…中间内容已省略…]\n'
 export type ContextEntry = {
   role: 'user' | 'assistant'
   text: string
+  steer?: boolean
   evidence?: 'task' | 'change' | 'tool'
 }
 
 export function buildAgentSessionHandoffContext(entries: ContextEntry[], truncated: boolean) {
   const first = entries.find((e) => e.role === 'user')
-  const latestUser = entries.findLast((e) => e.role === 'user')
+  const latestUser = entries.findLast((e) => e.role === 'user' && !e.steer)
+  const latestSteer = entries.findLast((e) => e.steer)
   const latestAssistant = entries.findLast((e) => e.role === 'assistant' && !e.evidence)
-  const priority = (e: ContextEntry) => e === first || e === latestUser || e === latestAssistant
+  const decision = entries.findLast(
+    (e) =>
+      e.role === 'user' &&
+      /决定|约束|必须|不要|改为|采用|\b(?:decision|must|requirement)\b/i.test(e.text)
+  )
+  const priority = new Set([first, latestUser, latestSteer, latestAssistant, decision])
   const picked = new Map<ContextEntry, string>()
   const newest = entries.toReversed()
   const take = (candidates: ContextEntry[], budget: number, limit: number) => {
@@ -44,9 +51,12 @@ export function buildAgentSessionHandoffContext(entries: ContextEntry[], truncat
   )
   const messages = newest.filter((e) => !e.evidence)
   take(
-    [...messages.filter(priority), ...messages.filter((e) => !priority(e))],
+    [...messages.filter((e) => priority.has(e)), ...messages.filter((e) => !priority.has(e))],
     MAX_CONTEXT_CHARS - MAX_TOOL_CHARS + unused,
-    MAX_MESSAGE_CHARS
+    Math.min(
+      MAX_MESSAGE_CHARS,
+      Math.floor((MAX_CONTEXT_CHARS - MAX_TOOL_CHARS) / priority.size) - 64
+    )
   )
   const selected = entries.flatMap((e) => {
     const text = picked.get(e)

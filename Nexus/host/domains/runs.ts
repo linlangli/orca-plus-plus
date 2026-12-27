@@ -54,9 +54,9 @@ export class Runs {
       return { canSteer: false }
     }
     const next = this.routing.execution(this.journal, run.sessionId)
-    const changed = (['profile', 'model', 'agent', 'effort'] as const).some(
-      (key) => next[key] !== run.choice[key]
-    )
+    const changed = (
+      ['profile', 'model', 'agent', 'effort', 'chatEdit', 'readOnly', 'fullAccess'] as const
+    ).some((key) => next[key] !== run.choice[key])
     return { nextRoute: changed || undefined, canSteer: !changed && !!run.steer }
   }
   get writing() {
