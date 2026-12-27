@@ -4,7 +4,7 @@ import { Power, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { profileIcons, iconOf } from './profile-icons'
+import { ProviderPicker, AccountIconPicker } from './provider-picker'
 import type { AccountState } from '../../protocol/account'
 import { profileIcon, type ProfileAction, type ProfileInfo } from '../../protocol/profiles'
 import { explain } from './session-state'
@@ -52,7 +52,7 @@ export function ProfileForm({
         const data = new FormData(e.currentTarget)
         const field = (key: string) => String(data.get(key) ?? '').trim()
         const name = field('name')
-        const icon = profileIcon.parse(field('icon'))
+        const icon = profileIcon.optional().parse(field('icon') || undefined)
         const models = field('models')
           .split(/[,，\s]+/)
           .filter(Boolean)
@@ -96,30 +96,13 @@ export function ProfileForm({
     >
       <fieldset disabled={busy || authorizing} className="min-w-0 space-y-4">
         {!profile && (
-          <div className="grid grid-cols-2 gap-1">
-            {(['chatgpt', 'relay', 'responses', 'anthropic', 'antigravity'] as const).map((p) => (
-              <Button
-                type="button"
-                key={p}
-                variant={kind === p ? 'secondary' : 'ghost'}
-                size="sm"
-                onClick={() => {
-                  setKind(p)
-                  setError('')
-                }}
-              >
-                {
-                  {
-                    chatgpt: 'ChatGPT',
-                    relay: '中转站',
-                    responses: 'Responses API',
-                    anthropic: 'Claude Code',
-                    antigravity: 'Antigravity'
-                  }[p]
-                }
-              </Button>
-            ))}
-          </div>
+          <ProviderPicker
+            kind={kind}
+            choose={(value) => {
+              setKind(value)
+              setError('')
+            }}
+          />
         )}
         {profile &&
           !profile.disabled &&
@@ -170,29 +153,6 @@ export function ProfileForm({
               )}
             </div>
           )}
-        <fieldset className="space-y-1.5">
-          <legend className="text-muted-foreground">账户图标</legend>
-          <div className="flex gap-2">
-            {profileIcon.options.map((value) => {
-              const { Icon, label } = profileIcons[value]
-              return (
-                <label key={value} title={label} className="cursor-pointer">
-                  <input
-                    className="peer sr-only"
-                    type="radio"
-                    name="icon"
-                    value={value}
-                    defaultChecked={value === iconOf(profile)}
-                    aria-label={label}
-                  />
-                  <span className="flex size-9 items-center justify-center rounded-lg bg-foreground/5 text-muted-foreground hover:bg-foreground/10 peer-checked:bg-foreground/15 peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
-                    <Icon className="size-5" />
-                  </span>
-                </label>
-              )
-            })}
-          </div>
-        </fieldset>
         <label className="block space-y-1.5">
           <span className="text-muted-foreground">账户名称</span>
           <Input
@@ -206,6 +166,7 @@ export function ProfileForm({
             autoFocus
           />
         </label>
+        <AccountIconPicker kind={kind} profile={profile} />
         {agy && (
           <div className="space-y-2">
             {!profile && (

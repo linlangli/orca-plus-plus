@@ -157,7 +157,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
       }}
     >
       <header className="flex items-center gap-2">
-        <CircleUserRound className="size-4" />
+        <CircleUserRound className="size-5" />
         <h2 id="account-title" className="flex-1 text-sm font-semibold">
           {form === 'add' ? '添加账户' : form ? '编辑账户' : '账户管理'}
         </h2>

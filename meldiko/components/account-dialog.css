@@ -13,7 +13,9 @@
   -webkit-font-smoothing: antialiased;
 }
 .account-sheet {
-  width: min(384px, 94vw);
+  width: min(448px, 94vw);
+  max-height: 85vh;
+  overflow: auto;
   box-sizing: border-box;
   padding: 20px;
   background: #262626;
@@ -74,18 +76,10 @@
 }
 .account-sheet .account-item {
   padding: 12px 0;
-  gap: 12px;
+  gap: 8px;
 }
 .account-sheet .account-item + .account-item {
-  border-top: 1px solid var(--desk-hair);
-}
-.account-sheet .source {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  width: 36px;
-  color: #aaa;
-  font-size: 11px;
+  margin-top: 4px;
 }
 .account-sheet .identity {
   flex: 1;
@@ -129,4 +123,113 @@
   .account-sheet button:disabled svg {
     animation: none;
   }
+}
+.account-sheet {
+  font-size: 12px;
+  line-height: 20px;
+}
+.account-sheet .import-accounts {
+  width: auto;
+  padding: 0 10px;
+}
+.account-sheet header > svg,
+.account-sheet .account-item svg,
+.provider-grid svg,
+.account-mark {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.account-mark.openai {
+  filter: invert(1);
+}
+.account-sheet .configured {
+  background: var(--desk-hair);
+  color: #aaa;
+}
+.account-sheet details {
+  margin-top: 12px;
+  color: #aaa;
+}
+.account-sheet summary {
+  cursor: pointer;
+}
+.account-sheet > .account-item + details {
+  border-top: 1px solid var(--desk-hair);
+  padding-top: 14px;
+}
+#account-form {
+  margin-top: 16px;
+}
+#account-form label {
+  display: block;
+  color: #aaa;
+}
+.provider-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+.account-sheet .provider-grid button {
+  width: 100%;
+  height: 56px;
+  justify-content: start;
+  padding: 8px 12px;
+  border: 1px solid var(--desk-hair);
+  border-radius: 12px;
+  text-align: left;
+  color: inherit;
+  font-size: 12px;
+  line-height: 16px;
+}
+.provider-grid button:last-child {
+  grid-column: 1/-1;
+}
+.provider-grid small {
+  display: block;
+  margin-top: 2px;
+  color: #aaa;
+  font-size: 11px;
+}
+#account-form button[aria-pressed='true'] {
+  border-color: #ffffff80;
+  background: var(--desk-hair);
+  color: inherit;
+}
+.provider-grid button[aria-pressed='true']::after {
+  content: '✓';
+  margin-left: auto;
+}
+#account-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--desk-hair);
+  border-radius: 8px;
+  background: var(--desk-hair);
+  color: inherit;
+  height: 36px;
+  margin-top: 6px;
+}
+#account-form footer,
+#google-choice:not([hidden]),
+.custom-icons {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+#account-form footer {
+  justify-content: end;
+  margin-top: 24px;
+}
+#account-form footer button,
+#google-choice button {
+  width: auto;
+  padding: 0 16px;
+  color: inherit;
+}
+#account-form button[type='submit'] {
+  background: #eee;
+  color: #222;
 }

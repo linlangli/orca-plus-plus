@@ -1,5 +1,3 @@
-import { Button } from '@/components/ui/button'
-import { UserRoundPlus } from 'lucide-react'
 import { accountName, emptyPersonal } from './account-name'
 import { profileIcons, iconOf } from './profile-icons'
 import type { ProfileInfo } from '../../protocol/profiles'
@@ -29,18 +27,7 @@ export function AccountRow({
   const checking = !state || !!action
   const label = source
   if (!profile.disabled && emptyPersonal(profile, state) && !action) {
-    return (
-      <Button
-        variant="ghost-muted"
-        size="sm"
-        className="w-full justify-start"
-        disabled={disabled}
-        onClick={edit}
-      >
-        <UserRoundPlus className="size-4" />
-        登录个人 ChatGPT 账户
-      </Button>
-    )
+    return null
   }
   const plan =
     state?.status === 'signedIn'
@@ -70,21 +57,21 @@ export function AccountRow({
   return (
     <button
       type="button"
-      className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-accent disabled:cursor-default disabled:hover:bg-transparent"
+      className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-xl px-2 py-3 text-left transition-colors hover:bg-accent disabled:cursor-default disabled:hover:bg-transparent"
       aria-label={`编辑账户 ${source}`}
       disabled={disabled}
       onClick={edit}
     >
       <span
         title={source}
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
+        className="flex size-5 shrink-0 items-center justify-start text-muted-foreground"
       >
         <Icon className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-settings-detail font-medium" title={label}>
-          {preferred && <span className="mr-1 text-2xs text-muted-foreground">默认</span>}
-          {label}
+        <span className="flex items-center gap-1.5 text-settings-detail font-medium" title={label}>
+          <span className="truncate">{label}</span>
+          {preferred && <span className="shrink-0 text-2xs text-muted-foreground">默认</span>}
         </span>
         {connected && (
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-2xs font-medium leading-4">

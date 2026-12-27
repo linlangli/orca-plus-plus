@@ -14486,8 +14486,16 @@
     ]
   },
   "account-dialog": {
+    "states": [
+      { "id": "list", "name": "账户管理" },
+      { "id": "add", "name": "添加账户" }
+    ],
     "related": ["workbench", "workspace-menu", "accounts"],
     "triggers": [
+      { "element": "account-import", "action": "go", "target": "accounts" },
+      { "element": "add-profile", "action": "state", "target": "add" },
+      { "element": "close-add", "action": "state", "target": "list" },
+      { "element": "cancel-add", "action": "state", "target": "list" },
       {
         "element": "desk-accounts",
         "target": "accounts",
