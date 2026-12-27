@@ -60,7 +60,7 @@ export function RouteRecovery({
             variant="ghost"
             size="xs"
             title={`${engine(p.provider, { model: next.model })} · ${next.model ?? '默认模型'}`}
-            disabled={routing.saving || !!session.queue.items.length}
+            disabled={routing.saving}
             onClick={async () => {
               if (!(await routing.save(next))) {
                 routing.setOpen(true)

@@ -243,6 +243,7 @@ export function Composer({
                 className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border px-2 py-1.5 text-xs"
                 title={`${snapshot.hostName} · 请在执行主机上调整`}
               >
+                {session.nextRoute && <span className="shrink-0 text-muted-foreground">下条</span>}
                 <ModelLabel
                   name={session.remote.unavailable ? '账户不可用' : session.remote.account}
                   model={session.remote.model}

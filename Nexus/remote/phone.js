@@ -100,7 +100,19 @@ async function post(url, body) {
 function controls() {
   const disabled = busy || !online || !active
   const running = ['running', 'approval', 'stopping'].includes(active?.status)
-  $('#send').disabled = disabled || running || !field.value.trim()
+  const route = active?.remote
+  $('#route').hidden = !route
+  $('#route').textContent = route
+    ? [
+        active.nextRoute ? '下条' : '',
+        route.unavailable ? '账户不可用' : route.account,
+        route.model,
+        route.agent
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : ''
+  $('#send').disabled = disabled || running || route?.unavailable || !field.value.trim()
   $('#add').disabled = busy || !online
   list.disabled = busy
   field.disabled = disabled

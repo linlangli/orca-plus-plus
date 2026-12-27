@@ -85,7 +85,7 @@ export class Profiles {
     profileId.parse(id)
     return id === 'default' ? this.home : join(dirname(this.home), `codex-${id}`)
   }
-  private secretPath(id: string) {
+  secretPath(id: string) {
     return join(dirname(this.home), `provider-${profileId.parse(id)}.key`)
   }
   private get path() {

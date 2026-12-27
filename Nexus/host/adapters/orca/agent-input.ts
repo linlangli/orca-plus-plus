@@ -1,3 +1,4 @@
+import type { HistoryMessage } from '../../storage/thread-handoff'
 import type { ProjectTool } from '../../domains/project-tools'
 import type { Steer } from './codex-steer'
 export type AgentInput = {
@@ -16,6 +17,8 @@ export type AgentInput = {
   extension?: ProjectTool
   tool?: ProjectTool
   threadId?: string
+  history: HistoryMessage[]
+  rebuild: () => HistoryMessage[]
   signal: AbortSignal
   onThread: (id: string) => void
   onReady: (steer: Steer) => void

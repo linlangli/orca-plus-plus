@@ -11,8 +11,8 @@ import { basename } from 'node:path'
 import { Database } from '../adapters/orca/runtime'
 import type { Entity, EventType, Session, Snapshot } from '../../protocol'
 import type { MergeInput } from '../../protocol/merge'
-import { createMerge } from './merge'
-import { initialContext } from './thread-handoff'
+import { createMerge, mergeContext } from './merge'
+import { ConversationThreads, type Destination, type Thread } from './conversation-threads'
 import { databaseVersion, migrate } from './session-schema'
 import { ChangeLog } from './change-log'
 import { setArchived } from './workspace-archive'
@@ -28,6 +28,7 @@ export class Journal {
   readonly hostId: string
   readonly changes: ChangeLog
   readonly links: SessionLinks
+  readonly threads: ConversationThreads
   readonly chats: ChatStore
   readonly queue: MessageQueue
   private boot = randomUUID()
@@ -43,6 +44,7 @@ export class Journal {
       this.boot = randomUUID()
     })
     this.links = new SessionLinks(db)
+    this.threads = new ConversationThreads(db)
     this.queue = new MessageQueue(db)
     this.changes = new ChangeLog(db)
     try {
@@ -54,6 +56,7 @@ export class Journal {
         this.projects.initialize()
         initLibrary(db)
         this.links.initialize()
+        this.threads.recover()
         this.changes.recover()
         this.queue.recover()
         const hostId = db.prepare('SELECT hostId FROM identity').get()?.hostId
@@ -80,7 +83,11 @@ export class Journal {
   capabilitiesChanged() {
     this.capabilities++
   }
-  snapshot(after: number, known?: string, canSteer?: (id: string) => boolean): Snapshot | null {
+  snapshot(
+    after: number,
+    known?: string,
+    capabilities?: (id: string) => Pick<Session, 'canSteer' | 'nextRoute'>
+  ): Snapshot | null {
     const snapshot = readSnapshot(
       this.db,
       this.hostId,
@@ -91,8 +98,8 @@ export class Journal {
       this.capabilities
     )
     for (const session of snapshot?.sessions ?? []) {
-      if (session.runId && session.status === 'running') {
-        session.canSteer = canSteer?.(session.runId)
+      if (session.runId && ['running', 'approval', 'stopping'].includes(session.status)) {
+        Object.assign(session, capabilities?.(session.runId))
       }
     }
     return snapshot
@@ -215,6 +222,7 @@ export class Journal {
     sessionId: string,
     runId: string,
     prompt: string,
+    destination: Destination,
     queueVersion?: number,
     { images = [], refs = [] }: MessageAttachments = {}
   ) {
@@ -233,7 +241,7 @@ export class Journal {
       }
       const row = this.db
         .prepare(
-          `SELECT s.status,s.threadId,s.editTools,w.path,w.kind FROM sessions s JOIN workspaces w ON s.workspaceId=w.id WHERE s.id=? AND w.archived=0 AND s.id NOT IN (SELECT id FROM archived_sessions)`
+          `SELECT s.status,w.path,w.kind FROM sessions s JOIN workspaces w ON s.workspaceId=w.id WHERE s.id=? AND w.archived=0 AND s.id NOT IN (SELECT id FROM archived_sessions)`
         )
         .get(sessionId)
       if (!row) {
@@ -255,33 +263,22 @@ export class Journal {
       if (images.length) {
         this.links.saveImages(runId, images)
       }
+      const thread = this.threads.open(sessionId, runId, destination)
       this.event(sessionId, runId, 'user', prompt)
       return {
         cwd: String(row.path),
         chat: row.kind === 'chat',
-        canEdit: row.kind === 'folder' && (!row.threadId || !!row.editTools),
+        ...thread,
+        canEdit: row.kind === 'folder' && thread.canEdit,
         context: [
-          row.threadId ? undefined : initialContext(this.db, sessionId),
+          thread.original ? mergeContext(this.db, sessionId) : undefined,
           this.projects.prompt(sessionId),
           this.chats.prompt(sessionId)
         ]
           .filter(Boolean)
-          .join(''),
-        threadId: typeof row.threadId === 'string' ? row.threadId : undefined
+          .join('')
       }
     })
-  }
-
-  thread(sessionId: string, runId: string, id: string, editTools: boolean) {
-    const changed = this.db
-      .prepare(
-        `UPDATE sessions SET editTools=CASE WHEN threadId IS NULL THEN ? ELSE editTools END,
-        threadId=? WHERE id=? AND runId=? AND (threadId IS NULL OR threadId=?)`
-      )
-      .run(Number(editTools), id, sessionId, runId, id)
-    if (!changed.changes) {
-      throw new Error('Codex 线程与当前会话不匹配')
-    }
   }
 
   event(sessionId: string, runId: string, type: EventType, text: string) {
@@ -296,7 +293,8 @@ export class Journal {
     status: Session['status'],
     type: EventType,
     text: string,
-    approvalId: string | null = null
+    approvalId: string | null = null,
+    thread?: Thread
   ) {
     transaction(this.db, () => {
       const result = this.db
@@ -306,6 +304,9 @@ export class Journal {
         throw new Error('旧任务已失效')
       }
       this.event(sessionId, runId, type, text)
+      if (type === 'done' || type === 'error') {
+        this.threads.finish(sessionId, runId, thread)
+      }
     })
   }
 }

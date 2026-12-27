@@ -180,6 +180,8 @@ export async function startPhone(
               approvalId,
               approvalText,
               editApproval,
+              remote,
+              nextRoute,
               runId
             }) => ({
               id,
@@ -189,6 +191,8 @@ export async function startPhone(
               approvalId,
               approvalText,
               editApproval,
+              remote,
+              nextRoute,
               runId
             })
           )

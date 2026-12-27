@@ -141,7 +141,8 @@ export class MessageQueue {
     sessionId: string,
     action: Exclude<Delivery, { kind: 'steer' | 'promote' }>,
     account: string,
-    device?: string
+    device?: string,
+    revalidate?: (account: string) => string
   ) {
     return transaction(this.db, () => {
       const q = this.session(sessionId)
@@ -205,7 +206,7 @@ export class MessageQueue {
             edit.run(
               action.prompt,
               JSON.stringify(action.detach ? [] : target.citations),
-              account,
+              revalidate?.(target.account) ?? account,
               device ?? null,
               sessionId,
               id
@@ -216,9 +217,12 @@ export class MessageQueue {
             if (action.kind !== 'resume') {
               changed()
             }
-            this.db
-              .prepare('UPDATE message_queue SET account=?,device=? WHERE sessionId=?')
-              .run(account, device ?? null, sessionId)
+            const renew = this.db.prepare(
+              'UPDATE message_queue SET account=?,device=? WHERE sessionId=? AND id=?'
+            )
+            for (const item of q.items) {
+              renew.run(revalidate?.(item.account) ?? account, device ?? null, sessionId, item.id)
+            }
           }
           this.bump(sessionId, resume ? null : q.paused)
         }

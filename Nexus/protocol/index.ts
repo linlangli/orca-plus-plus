@@ -203,6 +203,7 @@ export const snapshotSchema = z.object({
       botDisabled: z.boolean().optional(),
       botAvatar: z.string().max(16).optional(),
       canSteer: z.boolean().optional(),
+      nextRoute: z.boolean().optional(),
       canEdit: z.boolean(),
       queue: queueView,
       approvalText: z.string().nullable()

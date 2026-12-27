@@ -130,7 +130,9 @@ export function ModelPicker({
     (route.preferred.agent ?? 'auto') === (choice.agent ?? 'auto') &&
     route.preferred.model === choice.model &&
     route.preferred.effort === choice.effort
-  const locked = busy(session) || !!session.queue.items.length
+  const deferred = busy(session) || !!session.queue.items.length
+  const destinationChanged =
+    choice.profile !== current?.profile || engine(selected?.provider, choice) !== routing.agent
   return (
     <Popover
       open={open}
@@ -153,6 +155,7 @@ export function ModelPicker({
           title={`${label} · ${modelTitle(current?.model)}`}
           className="max-w-full min-w-0 gap-2 rounded-lg bg-background/60 px-2 text-xs font-normal shadow-none @max-2xs:h-auto @max-2xs:py-1 @max-sm:gap-1.5 @max-sm:px-1.5 @max-sm:text-2xs"
         >
+          {session.nextRoute && <span className="shrink-0 text-muted-foreground">下条</span>}
           <ModelLabel
             name={label}
             profile={data?.profiles.find((p) => p.id === current?.profile)}
@@ -202,7 +205,7 @@ export function ModelPicker({
                   aria-label="刷新可用模型"
                   title="刷新可用模型"
                   className="ml-auto"
-                  disabled={saving || locked}
+                  disabled={saving}
                   onClick={() => void routing.discover(choice.profile)}
                 >
                   <RefreshCw className={saving ? 'size-3.5 animate-spin' : 'size-3.5'} />
@@ -288,16 +291,19 @@ export function ModelPicker({
             {error}
           </p>
         )}
+        {session.runId && destinationChanged && (
+          <p className="border-t border-border px-3 py-2 text-muted-foreground">
+            新消息会带上相关对话和操作摘要。{current?.fullAccess && '完全访问需重新开启。'}
+            {session.queue.items.length > 0 && '已排队的消息沿用原选择。'}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2">
           <Button
             size="xs"
             variant="ghost-muted"
             aria-pressed={preferred}
             disabled={
-              saving ||
-              locked ||
-              !selected ||
-              quotas[sourceOf(choice.profile)]?.status === 'signedOut'
+              saving || !selected || quotas[sourceOf(choice.profile)]?.status === 'signedOut'
             }
             onClick={() => void save(choice, true)}
           >
@@ -307,24 +313,21 @@ export function ModelPicker({
           {quotas[sourceOf(choice.profile)]?.status !== 'external' && (
             <QuotaBadge compact usage={quotas[sourceOf(choice.profile)]} />
           )}
-          {!locked && (
+          {!deferred && (
             <span className="ml-auto text-2xs text-muted-foreground">
               {engine(selected?.provider, choice)}
             </span>
           )}
-          {locked && <span className="text-muted-foreground">任务结束后可切换</span>}
+          {deferred && <span className="ml-auto text-2xs text-muted-foreground">下条消息生效</span>}
           <Button
             size="sm"
             title={
-              session.runId && choice.profile !== current?.profile
-                ? '下一条消息将带上近期对话文本发送给所选账户'
-                : undefined
+              session.runId && destinationChanged ? '将对话及操作摘要同步给所选账户' : undefined
             }
             disabled={
               !selected ||
               (selected.provider !== 'chatgpt' && selected.provider !== 'antigravity' && !model) ||
               saving ||
-              locked ||
               quotas[sourceOf(choice.profile)]?.status === 'signedOut'
             }
             onClick={async () => {

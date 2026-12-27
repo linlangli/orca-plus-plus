@@ -125,6 +125,7 @@ export function startCodexServer(
         reply: (result: Frame) => void
         timer: NodeJS.Timeout
         refuse?: (error: Error) => void
+        recover?: (error: Frame) => boolean
       }
     | undefined
   const late = new Set<number>()
@@ -174,7 +175,8 @@ export function startCodexServer(
     method: string,
     params: Frame,
     reply: (result: Frame) => void,
-    refuse?: (error: Error) => void
+    refuse?: (error: Error) => void,
+    recover?: (error: Frame) => boolean
   ) {
     if (closed || pending) {
       throw new Error('Codex 请求顺序异常')
@@ -191,7 +193,7 @@ export function startCodexServer(
       },
       refuse ? 6000 : 30000
     )
-    pending = { id, method, params, reply, timer, refuse }
+    pending = { id, method, params, reply, timer, refuse, recover }
     send({ id, method, params })
   }
 
@@ -214,9 +216,12 @@ export function startCodexServer(
           return invalid()
         }
         clearTimeout(pending.timer)
-        const { method, params, reply, refuse } = pending
+        const { method, params, reply, refuse, recover } = pending
         pending = undefined
         if (frame.error || !frame.result) {
+          if (frame.error && recover?.(readRecord(frame.error))) {
+            return
+          }
           if (
             !key &&
             (method === 'account/read' ||

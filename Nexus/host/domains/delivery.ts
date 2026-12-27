@@ -1,3 +1,4 @@
+import { selection, type Selection } from '../../protocol/routing'
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { citationLabel, type Citation } from '../../protocol/citations'
@@ -51,12 +52,33 @@ export class DeliveryService {
       this.work.delete(work)
     }
   }
-  private identity(sessionId: string) {
-    const route = this.routing.read(sessionId)
+  private identity(sessionId: string, saved?: string) {
+    const route = saved?.startsWith('{')
+      ? selection.parse(JSON.parse(saved).route)
+      : this.routing.read(sessionId)
+    return JSON.stringify({ route, stamp: this.stamp(route) })
+  }
+  private queuedRoute(account: string) {
+    if (!account.startsWith('{')) {
+      throw new Error('旧版排队消息需要核对账户后再继续')
+    }
+    const value = JSON.parse(account)
+    const route = selection.parse(value.route)
+    if (this.stamp(route) !== value.stamp) {
+      throw new Error('账户配置已变化，请核对后继续')
+    }
+    this.routing.registry.get(route.profile)
+    return route
+  }
+  private stamp(route: Selection) {
     const home = this.routing.directory(route.profile)
-    return ['auth.json', 'config.toml']
+    return [
+      join(home, 'auth.json'),
+      join(home, 'config.toml'),
+      this.routing.registry.secretPath(route.profile)
+    ]
       .map((name) => {
-        const s = statSync(join(home, name), { bigint: true, throwIfNoEntry: false })
+        const s = statSync(name, { bigint: true, throwIfNoEntry: false })
         return s ? [s.dev, s.ino, s.ctimeNs, s.size].join('.') : '-'
       })
       .join('/')
@@ -131,7 +153,19 @@ export class DeliveryService {
         })
       )
     }
-    const version = this.queue.mutate(sessionId, action, this.identity(sessionId), device)
+    const version = this.queue.mutate(
+      sessionId,
+      action,
+      this.identity(sessionId),
+      device,
+      (account) => {
+        if (device) {
+          this.queuedRoute(account)
+          return account
+        }
+        return this.identity(sessionId, account)
+      }
+    )
     if (action.kind !== 'pause' && action.kind !== 'enqueue') {
       this.advance(sessionId)
     }
@@ -204,9 +238,7 @@ export class DeliveryService {
           return
         }
         this.authorize(item.device)
-        if (this.identity(sessionId) !== item.account) {
-          throw new Error('账户配置已变化，请核对后继续')
-        }
+        const route = this.queuedRoute(item.account)
         const images = this.queue.images(item.id)
         this.runs.send(
           sessionId,
@@ -216,7 +248,8 @@ export class DeliveryService {
 
           prefix + item.prompt,
           q.version,
-          { images, refs: item.citations }
+          { images, refs: item.citations },
+          route
         )
       })
       .catch((reason) => {

@@ -78,7 +78,7 @@ export function Recovery({
   const step = current.findLast(
     (e) => e.type === 'change' || e.type === 'decision' || e.type === 'tool'
   )
-  const resume = session.hasThread
+  const resume = session.hasThread && (step || current.some((e) => e.type === 'delta'))
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <span className="max-w-full truncate" title={step?.text}>

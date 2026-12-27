@@ -1,3 +1,4 @@
+import { conversationThreadSchema } from './conversation-threads'
 import { randomUUID } from 'node:crypto'
 import type { Database } from '../adapters/orca/runtime'
 import { mergeSchema } from './merge'
@@ -29,7 +30,7 @@ export const workspaceSchema = `
 
 export function databaseVersion(db: Database) {
   const version = db.pragma('user_version', { simple: true })
-  if (typeof version !== 'number' || version < 0 || version > 5) {
+  if (typeof version !== 'number' || version < 0 || version > 6) {
     throw new Error('数据库版本不兼容，请升级 Nexus')
   }
   return version
@@ -54,6 +55,10 @@ export function migrate(db: Database, version: number) {
   }
   if (version < 5) {
     db.exec(queueSchema)
+  }
+  if (version < 6) {
+    // Older hosts would resume the last successful thread on the newly selected account.
+    db.exec(conversationThreadSchema)
   }
 }
 

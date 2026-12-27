@@ -1,3 +1,4 @@
+import { openCodexThread } from './codex-thread'
 import { measureTurn } from './codex-timing'
 import { readCodexContextUsage } from './codex-catalog'
 import { codexPermissions } from './codex-permissions'
@@ -12,7 +13,6 @@ import { createSteer } from './codex-steer'
 import { planTrace, toolTrace } from './codex-tool-trace'
 import { resumeChatTools } from './codex-chat-tools'
 import { extensionTool } from '../../domains/integration-catalog'
-import { projectTools } from '../../domains/project-tools'
 
 type Frame = Record<string, unknown>
 import type { AgentInput } from './agent-input'
@@ -30,58 +30,9 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
   const timing = measureTurn()
   const rpc = startCodexServer(home, receive, input.key, relayUrl)
 
-  function startThread(result: Frame) {
-    if (result.requiresOpenaiAuth !== false && !result.account) {
-      throw new Error('请先在执行主机上登录 Nexus 专用的 Codex 账户')
-    }
-    const params = {
-      cwd,
-      model: input.model,
-      ...policy.thread,
-      ...(input.tool && {
-        developerInstructions: input.readOnly
-          ? 'Read-only review. Do not change files or request elevated permissions.'
-          : 'Use only nexus_create_file for new files. Before modifying or deleting an existing file always call nexus_read_file then nexus_edit_file or nexus_delete_file. Never change files through shell or apply_patch. If these tools are unavailable, explain that a new project tab is needed. After a refusal do not retry the change or seek other permissions.'
-      }),
-      ...(input.chat && {
-        developerInstructions:
-          '这是独立聊天。只根据当前对话回答，不要访问项目或执行命令。只允许通过 nexus_extension 使用本轮明确列出的技能和工具。',
-        config: {
-          features: {
-            shell_tool: false,
-            unified_exec: false,
-            multi_agent: false,
-            shell_snapshot: false,
-            memories: false
-          }
-        }
-      })
-    }
-    if (input.threadId) {
-      rpc.request(
-        'thread/resume',
-        { ...params, threadId: input.threadId, excludeTurns: true },
-        startTurn
-      )
-    } else {
-      const dynamicTools = [...(input.tool ? projectTools : []), extensionTool]
-      rpc.request('thread/start', { ...params, dynamicTools }, startTurn)
-    }
-  }
-
-  function startTurn(result: Frame) {
-    const sandbox = readRecord(result.sandbox)
-    const id = readString(readRecord(result.thread), 'id')
-    if (!id || (input.threadId && id !== input.threadId) || result.cwd !== cwd) {
-      throw new Error('Codex 线程或工作目录不匹配，已取消发送')
-    }
-    policy.verify(result, sandbox)
+  function sendPrompt(id: string, prefix: string) {
     threadId = id
-    input.onThread(id)
-    input.onEvent(
-      'notice',
-      `Codex · ${redactString(readString(result, 'model') ?? '默认模型')} · ${policy.label}`
-    )
+    input.signal.throwIfAborted()
     timing.turn()
     rpc.request(
       'turn/start',
@@ -92,7 +43,7 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
         model: input.model,
         effort: input.effort,
         input: [
-          { type: 'text', text: input.prompt, text_elements: [] },
+          { type: 'text', text: prefix + input.prompt, text_elements: [] },
           ...(input.images ?? []).map((url) => ({ type: 'image', url }))
         ]
       },
@@ -295,7 +246,9 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
         }
         timing.ready()
         rpc.send({ method: 'initialized' })
-        rpc.request('account/read', { refreshToken: false }, startThread)
+        rpc.request('account/read', { refreshToken: false }, (account) =>
+          openCodexThread(rpc, input, cwd, policy, account, sendPrompt)
+        )
       }
     )
     await rpc.done

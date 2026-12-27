@@ -40,8 +40,7 @@ export class Routing {
   private file(id: string) {
     return join(dirname(this.home), 'routes', `${z.uuid().parse(id)}.json`)
   }
-  execution(journal: Journal, id: string) {
-    const route = this.read(id)
+  execution(journal: Journal, id: string, route = this.read(id)) {
     if (journal.projects.reviewer(id) || (route.agent && engine('relay', route) === 'Gemini CLI')) {
       return { ...route, chatEdit: undefined, readOnly: true, fullAccess: false }
     }
@@ -235,9 +234,6 @@ export class Routing {
     if (!choice) {
       return { current, profiles }
     }
-    if (session.items.length || ['running', 'approval', 'stopping'].includes(session.status)) {
-      throw new Error('请等待当前任务与队列结束')
-    }
     if (choice.fullAccess && ((session.chat && !choice.chatEdit) || choice.readOnly)) {
       throw new Error('完全访问仅适用于可编辑会话')
     }
@@ -254,7 +250,8 @@ export class Routing {
     if (profile && !['chatgpt', 'antigravity'].includes(profile.provider) && !choice.model) {
       throw new Error('请选择模型')
     }
-    const model = profile?.models.find((m) => m.id === choice.model)
+    const selectedModel = choice.model
+    const model = profile?.models.find((m) => m.id === selectedModel)
     const unchanged =
       choice.profile === current.profile &&
       choice.model === current.model &&
@@ -275,18 +272,25 @@ export class Routing {
       })
       return { current, profiles }
     }
-    const detach =
-      current.profile !== choice.profile ||
-      engine(profile.provider, current) !== engine(profile.provider, choice)
-    this.write(this.file(id), choice, detach ? () => journal.links.detachThread(id) : undefined)
+    const agent = engine(
+      this.registry.list().find((p) => p.id === current.profile)?.provider,
+      current
+    )
+    if (current.profile !== choice.profile || agent !== engine(profile.provider, choice)) {
+      journal.threads.adopt(id, { profile: current.profile, agent })
+      // A new execution destination needs its own explicit full-access grant.
+      if (!journal.links.unused(id) && choice.fullAccess) {
+        choice = { ...choice, fullAccess: false }
+      }
+    }
+    this.write(this.file(id), choice)
     return { current: choice, profiles }
   }
-  private write(file: string, choice: Selection, beforeCommit?: () => void) {
+  private write(file: string, choice: Selection) {
     mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
     const tmp = `${file}.${randomUUID()}`
     try {
       writeFileSync(tmp, JSON.stringify(choice), { mode: 0o600, flag: 'wx' })
-      beforeCommit?.()
       renameSync(tmp, file)
     } finally {
       rmSync(tmp, { force: true })

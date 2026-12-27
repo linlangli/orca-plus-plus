@@ -193,7 +193,7 @@ async function serve() {
           }
         })
       case 'snapshot': {
-        const snapshot = journal.snapshot(c.after, c.known, (id) => runs.canSteer(id))
+        const snapshot = journal.snapshot(c.after, c.known, (id) => runs.capabilities(id))
         return device ? routing.remote(snapshot) : snapshot
       }
       case 'new':

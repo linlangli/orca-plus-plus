@@ -1,3 +1,8 @@
+import { historyPrompt } from '../storage/thread-handoff'
+import { projectTool } from './project-tools'
+import type { Journal } from '../storage/journal'
+import type { Routing } from './routing'
+import type { TextChange } from '../storage/change-log'
 import { runAgy } from '../adapters/orca/agy'
 import { runClaude } from '../adapters/orca/claude'
 import { runCodex, type AgentInput } from '../adapters/orca/codex'
@@ -25,4 +30,71 @@ export function executionPlan(
       !chat && agent !== 'Gemini CLI' && (target.chat || target.canEdit || agent === 'Claude Code'),
     runAgent: runners[provider]
   }
+}
+
+export async function dispatchTurn(
+  journal: Journal,
+  routing: Routing,
+  target: NonNullable<ReturnType<Journal['begin']>>,
+  choice: Selection,
+  turn: Pick<AgentInput, 'onEvent' | 'onReady' | 'approve' | 'signal' | 'images' | 'prompt'> & {
+    sessionId: string
+    runId: string
+    edit: (change: TextChange) => Promise<boolean>
+    cancel: () => void
+  }
+) {
+  const { sessionId, runId, signal, prompt, onEvent, approve, onReady, images } = turn
+  const profile = routing.registry.get(choice.profile)
+  const agent = engine(profile.provider, choice)
+  const { editable, runAgent, chat } = executionPlan(profile, choice, target)
+  const extensions = journal.integrations.prepare(
+    sessionId,
+    prompt,
+    signal,
+    onEvent,
+    approve,
+    !choice.readOnly && ['Claude Code', 'Codex'].includes(agent)
+  )
+  const inline = agent === 'Codex' || agent === 'Antigravity' ? '' : historyPrompt(target.history)
+  let threadId: string | undefined
+  if (agent !== 'Codex') {
+    target.markPending()
+  }
+  await runAgent(
+    {
+      key: routing.registry.key(profile),
+      endpoint: profile.endpoint,
+      home: routing.directory(choice.profile),
+      ...choice,
+      cwd: target.cwd,
+      threadId: target.threadId,
+      history: target.history,
+      rebuild: target.rebuild,
+      images,
+      chat,
+      signal,
+      onReady,
+      onEvent,
+      approve,
+      prompt: inline + target.context + extensions.prefix + prompt,
+      extension: choice.readOnly ? undefined : extensions.invoke,
+      tool: editable
+        ? projectTool(target.cwd, (text) => onEvent('tool', text), turn.edit)
+        : undefined,
+      onThread: (id) => {
+        if (agent === 'Codex') {
+          target.markPending()
+        }
+        threadId = id
+      }
+    },
+    turn.cancel,
+    (edit) => journal.changes.recordExternal(runId, edit)
+  )
+  signal.throwIfAborted()
+  if (!threadId) {
+    throw new Error('执行器未返回会话标识，请核对本轮结果')
+  }
+  return { profile: choice.profile, agent, id: threadId, editTools: editable }
 }

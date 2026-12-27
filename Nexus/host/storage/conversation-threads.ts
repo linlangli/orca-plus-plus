@@ -1,0 +1,85 @@
+import type { Database } from '../adapters/orca/runtime'
+import { handoff } from './thread-handoff'
+
+export type Destination = { profile: string; agent: string }
+export type Thread = Destination & { id: string; editTools: boolean }
+
+export const conversationThreadSchema = `CREATE TABLE IF NOT EXISTS conversation_threads(
+      sessionId TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+      profile TEXT NOT NULL, agent TEXT NOT NULL, threadId TEXT NOT NULL UNIQUE,
+      editTools INTEGER NOT NULL, through INTEGER NOT NULL REFERENCES events(sequence) ON DELETE CASCADE,
+      pending TEXT REFERENCES runs(id) ON DELETE CASCADE,
+      PRIMARY KEY(sessionId,profile,agent));
+      CREATE INDEX IF NOT EXISTS conversation_pending ON conversation_threads(pending) WHERE pending IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS conversation_requests ON events(sessionId,sequence) WHERE type='user';
+      CREATE INDEX IF NOT EXISTS conversation_tools ON events(sessionId,sequence) WHERE type='tool';
+      CREATE INDEX IF NOT EXISTS conversation_changes ON events(sessionId,sequence) WHERE type='change';
+      CREATE TRIGGER IF NOT EXISTS clear_native_thread AFTER DELETE ON conversation_threads BEGIN
+        UPDATE sessions SET threadId=NULL,editTools=0 WHERE id=OLD.sessionId AND threadId=OLD.threadId;
+      END;
+      PRAGMA user_version=6;`
+
+export class ConversationThreads {
+  constructor(private readonly db: Database) {}
+
+  recover() {
+    this.db.exec('DELETE FROM conversation_threads WHERE pending IS NOT NULL')
+  }
+
+  // Adopt a pre-upgrade thread before the first route change, while its owner is still known.
+  adopt(session: string, { profile, agent }: Destination) {
+    this.db
+      .prepare(`INSERT INTO conversation_threads(sessionId,profile,agent,threadId,editTools,through)
+      SELECT id,?,?,threadId,editTools,(SELECT MAX(sequence) FROM events WHERE sessionId=s.id)
+      FROM sessions s WHERE id=? AND threadId IS NOT NULL
+      AND NOT EXISTS(SELECT 1 FROM conversation_threads WHERE sessionId=s.id)`)
+      .run(profile, agent, session)
+  }
+
+  open(session: string, run: string, destination: Destination) {
+    this.adopt(session, destination)
+    const { profile, agent } = destination
+    const row = this.db
+      .prepare(`SELECT threadId,editTools,through FROM conversation_threads
+      WHERE sessionId=? AND profile=? AND agent=?`)
+      .get(session, profile, agent)
+    const through = Number(
+      this.db.prepare('SELECT MAX(sequence) AS n FROM events WHERE sessionId=?').get(session)?.n ??
+        0
+    )
+    const after = Number(row?.through ?? 0)
+    const markPending = () => {
+      if (row) {
+        this.db
+          .prepare('UPDATE conversation_threads SET pending=? WHERE sessionId=? AND threadId=?')
+          .run(run, session, row.threadId)
+      }
+    }
+    return {
+      threadId: row ? String(row.threadId) : undefined,
+      canEdit: !row || !!row.editTools,
+      markPending,
+      original: !through,
+      history: through ? handoff(this.db, session, after, through) : [],
+      rebuild: () => handoff(this.db, session, 0, through)
+    }
+  }
+
+  // Unacknowledged writes can include a partial history injection. Never replay into that thread.
+  finish(session: string, run: string, thread?: Thread) {
+    if (!thread) {
+      this.db.prepare('DELETE FROM conversation_threads WHERE pending=?').run(run)
+      return
+    }
+    const { profile, agent, id, editTools } = thread
+    this.db
+      .prepare(`INSERT INTO conversation_threads(sessionId,profile,agent,threadId,editTools,through)
+      VALUES(?,?,?,?,?,(SELECT MAX(sequence) FROM events WHERE sessionId=?))
+      ON CONFLICT(sessionId,profile,agent) DO UPDATE SET threadId=excluded.threadId,
+      editTools=excluded.editTools,through=excluded.through,pending=NULL`)
+      .run(session, profile, agent, id, Number(editTools), session)
+    this.db
+      .prepare('UPDATE sessions SET threadId=?,editTools=? WHERE id=? AND runId=?')
+      .run(id, Number(editTools), session, run)
+  }
+}

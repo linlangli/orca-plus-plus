@@ -1,5 +1,6 @@
+import type { Selection } from '../../protocol/routing'
 import { engine } from '../../protocol/profiles'
-import { executionPlan } from './execution-plan'
+import { dispatchTurn } from './execution-plan'
 import { randomUUID } from 'node:crypto'
 import { folder } from './workspace-folder'
 import type { Steer } from '../adapters/orca/codex-steer'
@@ -7,7 +8,6 @@ import type { AgentInput } from '../adapters/orca/codex'
 import type { Routing } from './routing'
 import type { Journal, MessageAttachments } from '../storage/journal'
 import { EditReviewService } from './edit-review'
-import { projectTool } from './project-tools'
 import { operation, type TextChange } from '../storage/change-log'
 import type { ReviewTarget } from '../../protocol/edits'
 
@@ -21,6 +21,7 @@ type Approval = {
 type ActiveRun = {
   controller: AbortController
   sessionId: string
+  choice: Selection
   saving?: boolean
   approval?: Approval
   completion?: Promise<void>
@@ -45,7 +46,18 @@ export class Runs {
   }
 
   canSteer(runId: string) {
-    return !!this.active.get(runId)?.steer
+    return this.capabilities(runId).canSteer
+  }
+  capabilities(runId: string) {
+    const run = this.active.get(runId)
+    if (!run) {
+      return { canSteer: false }
+    }
+    const next = this.routing.execution(this.journal, run.sessionId)
+    const changed = (['profile', 'model', 'agent', 'effort'] as const).some(
+      (key) => next[key] !== run.choice[key]
+    )
+    return { nextRoute: changed || undefined, canSteer: !changed && !!run.steer }
   }
   get writing() {
     return this.edits.busy
@@ -54,6 +66,7 @@ export class Runs {
     const run = this.active.get(runId)
     if (
       !run?.steer ||
+      !this.canSteer(runId) ||
       run.sessionId !== sessionId ||
       run.approval ||
       run.controller.signal.aborted
@@ -68,11 +81,21 @@ export class Runs {
     prompt: string,
     input = prompt,
     queueVersion?: number,
-    files: MessageAttachments = {}
+    files: MessageAttachments = {},
+    selected?: Selection
   ) {
-    const target = this.journal.begin(sessionId, runId, prompt, queueVersion, files)
+    const choice = this.routing.execution(this.journal, sessionId, selected)
+    const agent = engine(this.routing.registry.get(choice.profile).provider, choice)
+    const target = this.journal.begin(
+      sessionId,
+      runId,
+      prompt,
+      { profile: choice.profile, agent },
+      queueVersion,
+      files
+    )
     if (target) {
-      const run: ActiveRun = { controller: new AbortController(), sessionId }
+      const run: ActiveRun = { controller: new AbortController(), sessionId, choice }
       this.active.set(runId, run)
       run.completion = this.execute(runId, run, target, input, files.images)
     }
@@ -93,9 +116,7 @@ export class Runs {
       if (folder(target.cwd) !== target.cwd) {
         throw new Error('工作目录已改变，请核对后重新打开')
       }
-      const choice = this.routing.execution(this.journal, sessionId)
-      const profile = this.routing.registry.get(choice.profile)
-      const { editable, runAgent, chat } = executionPlan(profile, choice, target)
+      const { choice } = run
       const cancelPending = () => !run.approval?.writing && this.dismiss(run, false)
       const onEvent: AgentInput['onEvent'] = (type, text) => {
         if (signal.aborted || !text || this.active.get(runId) !== run) {
@@ -105,59 +126,34 @@ export class Runs {
           this.journal.event(sessionId, runId, type, part)
         }
       }
-      const agent = engine(profile.provider, choice)
-      const extensions = this.journal.integrations.prepare(
+      const thread = await dispatchTurn(this.journal, this.routing, target, choice, {
         sessionId,
-        prompt,
+        runId,
         signal,
+        prompt,
+        images,
         onEvent,
-        (summary) => this.ask(runId, run, summary),
-        !choice.readOnly && ['Claude Code', 'Codex'].includes(agent)
-      )
-      await runAgent(
-        {
-          key: this.routing.registry.key(profile),
-          endpoint: profile.endpoint,
-          images,
-          ...target,
-          home: this.routing.directory(choice.profile),
-          ...choice,
-          chat,
-          prompt: (target.context ?? '') + extensions.prefix + prompt,
-          extension: choice.readOnly ? undefined : extensions.invoke,
-          tool: editable
-            ? projectTool(
-                target.cwd,
-                (text) => onEvent('tool', text),
-                (edit) => {
-                  if (choice.fullAccess && !choice.readOnly) {
-                    return this.edits
-                      .applyAutomatic(runId, edit, signal, () => {
-                        run.saving = true
-                      })
-                      .finally(() => {
-                        run.saving = false
-                      })
-                  }
-                  const verb = { create: '新增', delete: '删除', modify: '修改' }[operation(edit)]
-                  return this.ask(runId, run, `${verb}文件 · ${edit.path}`, edit)
-                }
-              )
-            : undefined,
-          signal,
-          onReady: (steer) => {
-            run.steer = steer
-            this.journal.capabilitiesChanged()
-          },
-          onThread: (id) => this.journal.thread(sessionId, runId, id, editable),
-          onEvent,
-          approve: (summary) => this.ask(runId, run, summary)
+        cancel: cancelPending,
+        approve: (summary) => this.ask(runId, run, summary),
+        onReady: (steer) => {
+          run.steer = steer
+          this.journal.capabilitiesChanged()
         },
-        cancelPending,
-        (edit: TextChange) => this.journal.changes.recordExternal(runId, edit)
-      )
-      signal.throwIfAborted()
-      this.journal.transition(sessionId, runId, 'idle', 'done', '已完成')
+        edit: (edit) => {
+          if (choice.fullAccess && !choice.readOnly) {
+            return this.edits
+              .applyAutomatic(runId, edit, signal, () => {
+                run.saving = true
+              })
+              .finally(() => {
+                run.saving = false
+              })
+          }
+          const verb = { create: '新增', delete: '删除', modify: '修改' }[operation(edit)]
+          return this.ask(runId, run, `${verb}文件 · ${edit.path}`, edit)
+        }
+      })
+      this.journal.transition(sessionId, runId, 'idle', 'done', '已完成', null, thread)
       completed = true
     } catch (error) {
       const message = error instanceof Error ? error.message : '执行失败'

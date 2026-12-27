@@ -1,3 +1,4 @@
+import { historyPrompt } from '../../storage/thread-handoff'
 import { agyTrace } from './agy-trace'
 import { AgyEdits } from './agy-edits'
 import type { TextChange } from '../../storage/change-log'
@@ -206,7 +207,7 @@ export async function agySession(
     onRejected: fail
   })
   try {
-    await request('initialize', {
+    const init = await request('initialize', {
       protocolVersion: 1,
       clientCapabilities: {},
       clientInfo: { name: 'nexus', version: '1' }
@@ -215,17 +216,19 @@ export async function agySession(
       await request('authenticate', { methodId: 'gemini-api-key' })
     }
     const cwd = input?.cwd ?? home
-    const info = await request(input?.threadId ? 'session/load' : 'session/new', {
+    const resume =
+      readRecord(init.agentCapabilities).loadSession === true ? input?.threadId : undefined
+    const info = await request(resume ? 'session/load' : 'session/new', {
       cwd,
       mcpServers: [],
-      ...(input?.threadId ? { sessionId: input.threadId } : {})
+      ...(resume ? { sessionId: resume } : {})
     })
     const models = readRecord(info.models)
     const ids = availableIds(models)
     if (!input) {
       return ids
     }
-    const id = input.threadId ?? info.sessionId
+    const id = resume ?? info.sessionId
     if (typeof id !== 'string' || !id) {
       throw failure
     }
@@ -243,7 +246,8 @@ export async function agySession(
       `Antigravity · ${String(model ?? '默认模型')} · ${input.chat ? '仅聊天' : restricted ? '只读' : full ? '完全访问' : '按需审批'}`
     )
     active = true
-    const prompt: Frame[] = [{ type: 'text', text: input.prompt }]
+    const messages = input.threadId && !resume ? input.rebuild() : input.history
+    const prompt: Frame[] = [{ type: 'text', text: historyPrompt(messages) + input.prompt }]
     for (const url of input.images ?? []) {
       prompt.push({
         type: 'image',
