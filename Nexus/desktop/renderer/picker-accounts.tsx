@@ -55,7 +55,10 @@ export function PickerAccounts({
               ? state.label
               : {
                   relay: '中转站',
-                  chatgpt: 'ChatGPT',
+                  chatgpt:
+                    state?.status === 'signedIn'
+                      ? (state.detail?.replace(/^ChatGPT /, '') ?? 'ChatGPT')
+                      : 'ChatGPT',
                   responses: 'Responses API',
                   anthropic: 'Claude Code',
                   antigravity: 'Antigravity'

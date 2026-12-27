@@ -166,7 +166,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
             <Button
               size="sm"
               variant="ghost-muted"
-              title="导入本机 Orca 当前配置中的 Codex 登录和中转站，跳过已有账户"
+              title="导入 Orca 托管账户、系统默认 ChatGPT 登录和中转站，跳过已有账户"
               disabled={importing || !!action || waiting}
               onClick={() => void importAccounts()}
             >

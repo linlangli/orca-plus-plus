@@ -34,7 +34,7 @@ export function renew(profiles: Profiles, id: string, clients: Map<string, Accou
       codexAuthIsFresher(auth, previous)
   )
   if (!match) {
-    throw new Error('未找到同一账户和工作区的更新登录，请先在 Orca 重新登录。')
+    throw new Error('未找到同一账户和工作区的更新登录，请在 Orca 或系统 Codex 中重新登录。')
   }
   const tmp = `${file}.${randomUUID()}`
   try {
@@ -50,7 +50,7 @@ export function renew(profiles: Profiles, id: string, clients: Map<string, Accou
   return { imported: 0, updated: 1, duplicates: 0, skipped: 0 }
 }
 export function importOrca(profiles: Profiles, commit: (items: ProfileInfo[]) => void) {
-  const { accounts, skipped } = orcaAccounts()
+  const { accounts, skipped, duplicates } = orcaAccounts()
   const items = profiles.list()
   const existing = items
     .filter((p) => p.provider === 'chatgpt')
@@ -97,7 +97,7 @@ export function importOrca(profiles: Profiles, commit: (items: ProfileInfo[]) =>
   return {
     first: choose && created.length ? items[items.length - created.length].id : undefined,
     imported: created.length,
-    duplicates: accounts.length - created.length,
+    duplicates: duplicates + accounts.length - created.length,
     skipped
   }
 }

@@ -33,7 +33,7 @@ export function useOrcaImport(
           updated ? '已从 Orca 更新登录' : '',
           imported ? `已导入 ${imported} 个 Codex 账户` : '',
           duplicates ? `${duplicates} 个账户已存在` : '',
-          skipped ? `${skipped} 个账户无法导入，请检查 Orca 本机登录状态` : ''
+          skipped ? `${skipped} 个账户无法导入，请检查 Orca 和系统 Codex 的登录状态` : ''
         ]
           .filter(Boolean)
           .join('，')}。`

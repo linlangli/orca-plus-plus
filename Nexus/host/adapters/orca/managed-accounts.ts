@@ -1,5 +1,5 @@
 import { storage } from './storage-location'
-import { lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -8,6 +8,8 @@ import { getActiveProfileStateLocation } from '../../../core/main/persistence/pr
 import { assertOwnedHostCodexManagedHomePath } from '../../../core/main/codex-accounts/managed-homes/host-codex-managed-home-ownership'
 import {
   codexAuthMatchesManagedAccount,
+  codexAuthIsFresher,
+  codexAuthMatchesSystemDefaultIdentity,
   readCodexAuthIdentity
 } from '../../../core/main/codex-accounts/credentials/codex-auth-identity'
 
@@ -56,6 +58,24 @@ function records(root: string): unknown[] {
   }
 }
 
+function readChatGPT(dir: string) {
+  const file = join(dir, 'auth.json')
+  const stat = lstatSync(file)
+  if (!stat.isFile() || stat.size > 1024 * 1024) {
+    throw new Error('登录文件无效')
+  }
+  const auth = JSON.stringify(login.parse(JSON.parse(readFileSync(file, 'utf8'))))
+  const identity = readCodexAuthIdentity(auth)
+  if (
+    !identity?.email ||
+    !z.email().safeParse(identity.email).success ||
+    !(identity.providerAccountId || identity.workspaceAccountId)
+  ) {
+    throw new Error('无法核对 ChatGPT 账户和工作区')
+  }
+  return { auth, email: identity.email }
+}
+
 function readLogin(root: string, raw: unknown) {
   const entry = account.parse(raw)
   const managedAccountsRoot = join(root, 'codex-accounts')
@@ -72,16 +92,9 @@ function readLogin(root: string, raw: unknown) {
     expectedAccountId: entry.id,
     systemCodexHomePath: join(homedir(), '.codex')
   })
-  const file = join(dir, 'auth.json')
-  const stat = lstatSync(file)
-  if (!stat.isFile() || stat.size > 1024 * 1024) {
-    throw new Error('登录文件无效')
-  }
-  const auth = JSON.stringify(login.parse(JSON.parse(readFileSync(file, 'utf8'))))
-  const identity = readCodexAuthIdentity(auth)
+  const { auth, email } = readChatGPT(dir)
   if (
-    !identity?.email ||
-    identity.email.toLowerCase() !== entry.email.toLowerCase() ||
+    email.toLowerCase() !== entry.email.toLowerCase() ||
     !codexAuthMatchesManagedAccount(auth, entry, null)
   ) {
     throw new Error('登录身份不匹配')
@@ -92,30 +105,53 @@ function readLogin(root: string, raw: unknown) {
     name:
       nickname && Array.from(nickname).every((c) => c.charCodeAt(0) >= 32)
         ? nickname
-        : identity.email.split('@')[0]
+        : email.split('@')[0]
   }
 }
 
 export function orcaAccounts() {
   const root = storage()
-  if (!root) {
-    throw new Error('未找到本机 Orca，请先在 Orca 中添加 Codex 账户。')
-  }
-  let entries: unknown[]
-  try {
-    entries = records(root)
-  } catch {
-    throw new Error('无法读取 Orca 当前配置，请打开 Orca 后重试。')
-  }
-  if (!entries.length) {
-    throw new Error('Orca 当前配置中没有托管的 Codex 账户。')
-  }
-  const accounts = entries.flatMap((entry) => {
+  const accounts: { auth: string; name: string }[] = []
+  let skipped = 0
+  if (root) {
     try {
-      return [readLogin(root, entry)]
+      for (const entry of records(root)) {
+        try {
+          accounts.push(readLogin(root, entry))
+        } catch {
+          skipped++
+        }
+      }
     } catch {
-      return []
+      skipped++
     }
-  })
-  return { accounts, skipped: entries.length - accounts.length }
+  }
+
+  const dir = join(homedir(), '.codex')
+  let duplicates = 0
+  if (existsSync(join(dir, 'auth.json'))) {
+    try {
+      if (!lstatSync(dir).isDirectory()) {
+        throw new Error('系统 Codex 目录无效')
+      }
+      const { auth, email } = readChatGPT(dir)
+      const managed = accounts.find((item) =>
+        codexAuthMatchesSystemDefaultIdentity(item.auth, auth)
+      )
+      if (managed) {
+        duplicates++
+        if (codexAuthIsFresher(auth, managed.auth)) {
+          managed.auth = auth
+        }
+      } else {
+        accounts.push({ name: email.split('@')[0], auth })
+      }
+    } catch {
+      skipped++
+    }
+  }
+  if (!accounts.length && !skipped) {
+    throw new Error('未找到 Orca 托管或系统默认的 ChatGPT 登录。')
+  }
+  return { accounts, skipped, duplicates }
 }
