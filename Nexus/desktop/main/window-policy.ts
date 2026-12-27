@@ -1,5 +1,7 @@
 import { screen, type BrowserWindow } from 'electron'
 
+const trafficLightPosition = { x: 16, y: 17 }
+
 export const windowFrame = {
   title: 'Nexus',
   width: 1320,
@@ -7,7 +9,7 @@ export const windowFrame = {
   minWidth: 820,
   minHeight: 560,
   ...(process.platform === 'darwin'
-    ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 17 } }
+    ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition }
     : {})
 }
 
@@ -20,6 +22,10 @@ function installTrafficLights(win: BrowserWindow) {
     }
     visible = next
     win.setWindowButtonVisibility(next)
+    if (next) {
+      // AppKit resets the native inset when the buttons reappear.
+      win.setWindowButtonPosition(trafficLightPosition)
+    }
     win.webContents.send('nexus:traffic', next)
   }
   function update() {
