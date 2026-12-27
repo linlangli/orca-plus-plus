@@ -102,11 +102,9 @@ export function useRouting(session: Session, local: boolean) {
 }
 export function ModelPicker({
   session,
-  start,
   routing
 }: {
   session: Session
-  start?: (choice: Selection) => Promise<void>
   routing: ReturnType<typeof useRouting>
 }) {
   const { route, error, saving, save, open, setOpen, choice, setChoice, quotas } = routing
@@ -132,10 +130,6 @@ export function ModelPicker({
     (route.preferred.agent ?? 'auto') === (choice.agent ?? 'auto') &&
     route.preferred.model === choice.model &&
     route.preferred.effort === choice.effort
-  const fork =
-    (session.hasThread || !!route?.inherited || session.runId !== null) &&
-    (choice.profile !== current?.profile ||
-      engine(selected?.provider, choice) !== engine(selected?.provider, current))
   const locked = busy(session) || !!session.queue.items.length
   return (
     <Popover
@@ -223,9 +217,7 @@ export function ModelPicker({
                     key={a}
                     variant={(choice.agent ?? 'auto') === a ? 'secondary' : 'ghost'}
                     aria-pressed={(choice.agent ?? 'auto') === a}
-                    onClick={() =>
-                      setChoice({ ...choice, agent: a, effort: undefined, fullAccess: false })
-                    }
+                    onClick={() => setChoice({ ...choice, agent: a, effort: undefined })}
                   >
                     {a === 'auto' ? '自动' : engine('relay', { agent: a })}
                   </Button>
@@ -291,7 +283,6 @@ export function ModelPicker({
               )}
           </section>
         </div>
-        {fork && <p className="px-3 py-1.5 text-muted-foreground">将新建会话，原会话和草稿保留</p>}
         {error && (
           <p role="alert" className="p-2 text-destructive">
             {error}
@@ -324,8 +315,12 @@ export function ModelPicker({
           {locked && <span className="text-muted-foreground">任务结束后可切换</span>}
           <Button
             size="sm"
+            title={
+              session.runId && choice.profile !== current?.profile
+                ? '下一条消息将带上近期对话文本发送给所选账户'
+                : undefined
+            }
             disabled={
-              (fork && !start) ||
               !selected ||
               (selected.provider !== 'chatgpt' && selected.provider !== 'antigravity' && !model) ||
               saving ||
@@ -333,15 +328,12 @@ export function ModelPicker({
               quotas[sourceOf(choice.profile)]?.status === 'signedOut'
             }
             onClick={async () => {
-              if (fork) {
-                setOpen(false)
-                await start?.(choice)
-              } else if (await save(choice)) {
+              if (await save(choice)) {
                 setOpen(false)
               }
             }}
           >
-            {fork && !start ? '已绑定原账户' : fork ? '切换并继续' : '应用'}
+            应用
           </Button>
         </div>
       </PopoverContent>

@@ -336,7 +336,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
               ? '草稿已保留，返回会话后再发送。'
               : state?.status === 'external' || state?.status === 'unavailable'
                 ? state.detail
-                : '新会话可在输入框选择账户。已有对话绑定原账户。'}
+                : '可在输入框切换账户和模型，聊天记录会保留。'}
           </p>
         )
       )}

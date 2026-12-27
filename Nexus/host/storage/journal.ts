@@ -11,7 +11,8 @@ import { basename } from 'node:path'
 import { Database } from '../adapters/orca/runtime'
 import type { Entity, EventType, Session, Snapshot } from '../../protocol'
 import type { MergeInput } from '../../protocol/merge'
-import { createMerge, mergeContext } from './merge'
+import { createMerge } from './merge'
+import { initialContext } from './thread-handoff'
 import { databaseVersion, migrate } from './session-schema'
 import { ChangeLog } from './change-log'
 import { setArchived } from './workspace-archive'
@@ -260,7 +261,7 @@ export class Journal {
         chat: row.kind === 'chat',
         canEdit: row.kind === 'folder' && (!row.threadId || !!row.editTools),
         context: [
-          row.threadId ? undefined : mergeContext(this.db, sessionId),
+          row.threadId ? undefined : initialContext(this.db, sessionId),
           this.projects.prompt(sessionId),
           this.chats.prompt(sessionId)
         ]

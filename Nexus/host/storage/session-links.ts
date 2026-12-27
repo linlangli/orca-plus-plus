@@ -10,7 +10,17 @@ export class SessionLinks {
     this.db
       .exec(`CREATE TABLE IF NOT EXISTS message_images(runId TEXT PRIMARY KEY REFERENCES runs(id) ON DELETE CASCADE, data TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS message_refs(runId TEXT PRIMARY KEY REFERENCES runs(id) ON DELETE CASCADE, data TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS thread_handoffs(sessionId TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE, through INTEGER NOT NULL REFERENCES events(sequence) ON DELETE CASCADE);
  CREATE TABLE IF NOT EXISTS branch_roles(sessionId TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE, name TEXT NOT NULL,instructions TEXT NOT NULL)`)
+  }
+  detachThread(id: string) {
+    transaction(this.db, () => {
+      this.db
+        .prepare(`INSERT OR REPLACE INTO thread_handoffs(sessionId,through)
+ SELECT sessionId,sequence FROM events WHERE sessionId=? ORDER BY sequence DESC LIMIT 1`)
+        .run(id)
+      this.db.prepare('UPDATE sessions SET threadId=NULL, editTools=0 WHERE id=?').run(id)
+    })
   }
   references(id: string, runId: string) {
     const data = this.db

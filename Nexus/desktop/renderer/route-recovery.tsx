@@ -1,8 +1,7 @@
 import { accountName } from './account-name'
-import { useContext } from 'react'
 import { Button } from '@/components/ui/button'
 import { sourceOf, engine } from '../../protocol/profiles'
-import { BranchContext } from './branch-dialog'
+import { accountChoice } from './picker-accounts'
 import type { useRouting } from './model-picker'
 import type { Session } from '../../protocol'
 import { QuotaBadge } from './quota-badge'
@@ -14,9 +13,8 @@ export function RouteRecovery({
   session: Session
   routing: ReturnType<typeof useRouting>
 }) {
-  const branch = useContext(BranchContext)
   const { route, quotas, usage, provider } = routing
-  if (!route || !branch) {
+  if (!route) {
     return null
   }
   const exhausted =
@@ -55,19 +53,19 @@ export function RouteRecovery({
         {reason} · {candidates.length ? '换账户继续' : '请在账户管理中检查连接'}
       </span>
       {candidates.slice(0, 3).map((p) => {
-        const model = p.models.find((m) => m.id === route.current.model) ?? p.models[0]
+        const next = accountChoice(p, route.current, route.current)
         return (
           <Button
             key={p.id}
             variant="ghost"
             size="xs"
-            title={`${engine(p.provider, { model: model?.id })} · ${model?.id ?? '默认模型'}`}
-            onClick={() =>
-              branch({
-                action: 'switch',
-                choice: { profile: p.id, model: model?.id, readOnly: route.current.readOnly }
-              })
-            }
+            title={`${engine(p.provider, { model: next.model })} · ${next.model ?? '默认模型'}`}
+            disabled={routing.saving || !!session.queue.items.length}
+            onClick={async () => {
+              if (!(await routing.save(next))) {
+                routing.setOpen(true)
+              }
+            }}
           >
             {accountName(p, quotas[sourceOf(p.id)])}
             <QuotaBadge compact usage={quotas[sourceOf(p.id)]} />

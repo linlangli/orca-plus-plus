@@ -121,7 +121,7 @@ export function Composer({
   }
   return (
     <>
-      {local && routing.route?.inherited && !session.sources.length && !session.hasThread && (
+      {local && routing.route?.inherited && !session.sources.length && !session.runId && (
         <details className="mb-1 text-xs text-muted-foreground">
           <summary className="cursor-pointer">首条消息将携带历史 · 查看内容</summary>
           <pre className="max-h-32 overflow-auto whitespace-pre-wrap select-text">
@@ -250,13 +250,7 @@ export function Composer({
                 />
               </div>
             )}
-            {local && (
-              <ModelPicker
-                session={session}
-                routing={routing}
-                start={async (choice) => branch?.({ action: 'switch', choice })}
-              />
-            )}
+            {local && <ModelPicker session={session} routing={routing} />}
           </div>
           {active && (
             <Button

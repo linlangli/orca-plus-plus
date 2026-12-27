@@ -8,6 +8,23 @@ import { sourceOf } from '../../protocol/profiles'
 import type { RouteState, Selection } from '../../protocol/routing'
 import type { useRouting } from './model-picker'
 
+export function accountChoice(
+  p: RouteState['profiles'][number],
+  choice: Selection,
+  current?: Selection
+): Selection {
+  const match = p.models.find((m) => m.id === choice.model)
+  return {
+    profile: p.id,
+    readOnly: current?.readOnly,
+    chatEdit: current?.chatEdit,
+    fullAccess: current?.fullAccess,
+    model:
+      match?.id ??
+      (p.provider === 'chatgpt' || p.provider === 'antigravity' ? undefined : p.models[0]?.id),
+    effort: choice.effort && match?.levels.includes(choice.effort) ? choice.effort : undefined
+  }
+}
 export function PickerAccounts({
   routing,
   select
@@ -26,16 +43,7 @@ export function PickerAccounts({
       select(current)
       return
     }
-    const match = p.models.find((m) => m.id === choice.model)
-    select({
-      profile: p.id,
-      readOnly: current?.readOnly,
-      fullAccess: false,
-      model:
-        match?.id ??
-        (p.provider === 'chatgpt' || p.provider === 'antigravity' ? undefined : p.models[0]?.id),
-      effort: choice.effort && match?.levels.includes(choice.effort) ? choice.effort : undefined
-    })
+    select(accountChoice(p, choice, current))
   }
   return (
     <section aria-label="账户" className="min-w-0 border-r border-border bg-foreground/[0.03] p-2">

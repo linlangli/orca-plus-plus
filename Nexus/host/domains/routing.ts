@@ -42,7 +42,10 @@ export class Routing {
   }
   execution(journal: Journal, id: string) {
     const route = this.read(id)
-    return journal.projects.reviewer(id) ? { ...route, readOnly: true, fullAccess: false } : route
+    if (journal.projects.reviewer(id) || (route.agent && engine('relay', route) === 'Gemini CLI')) {
+      return { ...route, chatEdit: undefined, readOnly: true, fullAccess: false }
+    }
+    return route
   }
   read(id: string): Selection {
     const file = this.file(id)
@@ -187,9 +190,6 @@ export class Routing {
     ) {
       throw new Error('只能将历史带入空白新会话')
     }
-    if (choice && inherited && choice.profile !== this.read(id).profile && !setDefault) {
-      throw new Error('请新建会话切换账户')
-    }
     const state = this.options(journal, id, choice, setDefault)
     if (carry || input.roleFrom) {
       journal.links.carry(id, carry, input.roleFrom)
@@ -241,22 +241,12 @@ export class Routing {
     if (choice.fullAccess && ((session.chat && !choice.chatEdit) || choice.readOnly)) {
       throw new Error('完全访问仅适用于可编辑会话')
     }
-    if (!setDefault && session.hasThread && choice.profile !== current.profile) {
-      throw new Error('请新建会话切换账户')
-    }
     const selectedId = choice.profile
     const profile = profiles.find((p) => p.id === selectedId)
     if (profile?.provider === 'relay') {
       choice = { ...choice, agent: choice.agent ?? 'auto' }
       if (choice.agent !== 'auto') {
         choice.effort = undefined
-      }
-      const agent = engine(profile.provider, choice)
-      if (!setDefault && session.hasThread && agent !== engine(profile.provider, current)) {
-        throw new Error('请新建会话切换执行器')
-      }
-      if (agent === 'Gemini CLI') {
-        choice = { ...choice, chatEdit: undefined, readOnly: true, fullAccess: false }
       }
     } else if (choice.agent) {
       throw new Error('仅中转站允许选择执行器')
@@ -285,14 +275,18 @@ export class Routing {
       })
       return { current, profiles }
     }
-    this.write(this.file(id), choice)
+    const detach =
+      current.profile !== choice.profile ||
+      engine(profile.provider, current) !== engine(profile.provider, choice)
+    this.write(this.file(id), choice, detach ? () => journal.links.detachThread(id) : undefined)
     return { current: choice, profiles }
   }
-  private write(file: string, choice: Selection) {
+  private write(file: string, choice: Selection, beforeCommit?: () => void) {
     mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
     const tmp = `${file}.${randomUUID()}`
     try {
       writeFileSync(tmp, JSON.stringify(choice), { mode: 0o600, flag: 'wx' })
+      beforeCommit?.()
       renameSync(tmp, file)
     } finally {
       rmSync(tmp, { force: true })

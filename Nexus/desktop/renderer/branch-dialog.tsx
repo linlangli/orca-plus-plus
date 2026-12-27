@@ -9,15 +9,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { redactString } from '../../core/shared/observability/redactor'
 import { inheritedMessages, planMerge } from '../../protocol/merge-history'
 import type { Session, Snapshot } from '../../protocol'
-import type { Selection } from '../../protocol/routing'
 import { engine, sourceOf } from '../../protocol/profiles'
 import { explain } from './session-state'
 
 type Event = Snapshot['events'][number]
 export type Branch = {
   event?: Event
-  action: 'edit' | 'retry' | 'fork' | 'side' | 'switch' | 'compact'
-  choice?: Selection
+  action: 'edit' | 'retry' | 'fork' | 'side' | 'compact'
 }
 export const BranchContext = createContext<((b: Branch) => void) | undefined>(undefined)
 export function BranchButtons({ event }: { event: Event }) {
@@ -69,7 +67,7 @@ export function BranchDialog({
   const { event, action } = branch
   const side = action === 'side'
   const [mode, setMode] = useState<'summary' | 'full' | 'none'>(
-    action === 'compact' || action === 'switch' ? 'summary' : 'full'
+    action === 'compact' ? 'summary' : 'full'
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -112,7 +110,7 @@ export function BranchDialog({
       .then(setRoute, (e) => setError(explain(e)))
     return () => el?.close()
   }, [session.id, attachmentsFor])
-  const choice = branch.choice ?? route?.current
+  const choice = route?.current
   const accountData = useContext(AccountData)
   const profile = route?.profiles.find((p) => p.id === choice?.profile)
   const chat =
@@ -224,7 +222,6 @@ export function BranchDialog({
             retry: '在新会话重新生成',
             fork: '从这里分叉',
             side: '从主对话继续临时聊天',
-            switch: '切换账户并继续',
             compact: '压缩为新会话'
           }[action]
         }
