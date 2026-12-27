@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import {
   profileInfo,
   mixedRelay,
+  claudeLogin,
   profileId,
   type ProfileInfo,
   type ProfileAction
@@ -14,7 +15,8 @@ import type { Command } from '../../protocol'
 import { importOrca, renew } from './orca-import'
 import { Account } from './account'
 import { AgyAccount } from './agy-account'
-export type AccountClient = Account | AgyAccount
+import { ClaudeAccount } from './claude-account'
+export type AccountClient = Account | AgyAccount | ClaudeAccount
 export class Profiles {
   readonly agyCatalog = new Map<string, string[]>()
 
@@ -31,7 +33,7 @@ export class Profiles {
       return { status: 'signedOut', label: '已停用' }
     }
     const p = this.get(id)
-    if (p.provider !== 'chatgpt' && p.provider !== 'antigravity') {
+    if (p.provider !== 'chatgpt' && p.provider !== 'antigravity' && !claudeLogin(p)) {
       return {
         status: 'external',
         label: new URL(p.endpoint!).host,
@@ -59,7 +61,9 @@ export class Profiles {
                 }
               }
             )
-          : new Account(this.directory(id))
+          : claudeLogin(p)
+            ? new ClaudeAccount(this.directory(id))
+            : new Account(this.directory(id))
       accounts.set(id, account)
     }
     return account.run(c.action, c.answer).then((state) => {
@@ -128,6 +132,15 @@ export class Profiles {
     if (busy && ['delete', 'enable', 'editApi'].includes(action.kind)) {
       throw new Error('请等待主机任务和授权结束后再修改账户')
     }
+    if (action.kind === 'delete') {
+      const profile = this.list().find((p) => p.id === action.id)
+      if (profile && claudeLogin(profile)) {
+        const client = new ClaudeAccount(this.directory(action.id))
+        if ((await client.run('status')).status === 'signedIn') {
+          await client.logout()
+        }
+      }
+    }
     const list = this.change(action)
     if (action.kind === 'delete' || action.kind === 'enable' || action.kind === 'editApi') {
       const account = accounts.get(action.id)
@@ -182,7 +195,11 @@ export class Profiles {
         throw new Error('账户不存在')
       }
       if (action.kind === 'editApi') {
-        if (p.provider === 'chatgpt' || (p.provider === 'antigravity' && !p.keyAuth)) {
+        if (
+          claudeLogin(p) ||
+          p.provider === 'chatgpt' ||
+          (p.provider === 'antigravity' && !p.keyAuth)
+        ) {
           throw new Error('账户类型不支持 API 密钥')
         }
         if (action.key) {
@@ -210,6 +227,10 @@ export class Profiles {
         provider: action.provider,
         archived: false,
         models: []
+      }
+      if (action.kind === 'add' && action.provider === 'anthropic') {
+        item.keyAuth = false
+        item.models = ['sonnet', 'opus', 'haiku']
       }
       if (action.kind === 'add' && action.provider === 'antigravity' && action.key) {
         item.keyAuth = true
@@ -254,6 +275,7 @@ export class Profiles {
   key(profile: ProfileInfo) {
     const home = this.directory(profile.id)
     if (
+      claudeLogin(profile) ||
       profile.provider === 'chatgpt' ||
       (profile.provider === 'antigravity' && !profile.keyAuth)
     ) {

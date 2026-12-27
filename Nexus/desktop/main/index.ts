@@ -139,7 +139,7 @@ async function open() {
         profile: profiles.profileId.optional().parse(profile)
       })
     )
-    if (data.status !== 'pending') {
+    if (data.status !== 'pending' || !data.url) {
       throw new Error('登录请求已失效，请重新登录')
     }
     await shell.openExternal(data.url)

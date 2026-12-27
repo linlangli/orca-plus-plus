@@ -10,7 +10,10 @@ export const accountState = z.discriminatedUnion('status', [
   z.strictObject({
     status: z.literal('pending'),
     label,
-    url: z.string().refine((url) => url === deviceLoginUrl || !!agyLoginLink(url)),
+    url: z
+      .string()
+      .refine((url) => url === deviceLoginUrl || !!agyLoginLink(url))
+      .optional(),
     userCode: z.literal('').or(z.string().regex(/^[A-Z0-9]{3,6}-[A-Z0-9]{3,6}$/))
   }),
   z.strictObject({

@@ -6,7 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ProviderPicker, AccountIconPicker } from './provider-picker'
 import type { AccountState } from '../../protocol/account'
-import { profileIcon, type ProfileAction, type ProfileInfo } from '../../protocol/profiles'
+import {
+  claudeLogin,
+  profileIcon,
+  type ProfileAction,
+  type ProfileInfo
+} from '../../protocol/profiles'
 import { explain } from './session-state'
 
 export function ProfileForm({
@@ -39,8 +44,11 @@ export function ProfileForm({
   const [version, bump] = useState(0)
   const [busy, setBusy] = useState(false)
   const agy = kind === 'antigravity'
-  const [keyMode, setKeyMode] = useState(!!profile?.keyAuth)
-  const api = kind !== 'chatgpt' && !agy
+  const [keyMode, setKeyMode] = useState(
+    profile ? !!profile.keyAuth || !!profile.endpoint : !!preset
+  )
+  const claude = kind === 'anthropic' && !keyMode
+  const api = kind !== 'chatgpt' && !agy && !claude
   return (
     <form
       className="mt-4 space-y-5"
@@ -70,7 +78,7 @@ export function ProfileForm({
                     key: field('key') || undefined
                   }
                 : { kind: 'rename', name, icon, id: profile.id }
-              : kind === 'chatgpt' || kind === 'antigravity'
+              : kind === 'chatgpt' || kind === 'antigravity' || claude
                 ? {
                     kind: 'add',
                     name,
@@ -98,7 +106,9 @@ export function ProfileForm({
         {!profile && (
           <ProviderPicker
             kind={kind}
-            choose={(value) => {
+            keyMode={keyMode}
+            choose={(value, useKey) => {
+              setKeyMode(useKey)
               setKind(value)
               setError('')
             }}
@@ -147,7 +157,9 @@ export function ProfileForm({
                   {account?.status === 'signedOut'
                     ? agy
                       ? '登录 Google'
-                      : '登录 ChatGPT'
+                      : claudeLogin(profile)
+                        ? '登录 Anthropic'
+                        : '登录 ChatGPT'
                     : '重新授权登录'}
                 </Button>
               )}
@@ -169,21 +181,6 @@ export function ProfileForm({
         <AccountIconPicker kind={kind} profile={profile} />
         {agy && (
           <div className="space-y-2">
-            {!profile && (
-              <div className="flex gap-1">
-                {[false, true].map((useKey) => (
-                  <Button
-                    type="button"
-                    size="sm"
-                    key={String(useKey)}
-                    variant={keyMode === useKey ? 'secondary' : 'ghost'}
-                    onClick={() => setKeyMode(useKey)}
-                  >
-                    {useKey ? 'Gemini API Key' : 'Google 登录'}
-                  </Button>
-                ))}
-              </div>
-            )}
             {keyMode && (
               <Input
                 type="password"
@@ -198,6 +195,11 @@ export function ProfileForm({
               使用本机 agy，账户独立保存，模型和推理等级自动读取。
             </p>
           </div>
+        )}
+        {claude && !profile && (
+          <p className="text-muted-foreground">
+            通过本机 Claude Code 打开浏览器，登录 Claude 订阅账户。
+          </p>
         )}
         {api && (
           <div key={kind} className="space-y-2">

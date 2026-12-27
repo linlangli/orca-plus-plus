@@ -2,7 +2,7 @@ import { shortName } from './account-name'
 import { ImportResult } from './import-result'
 import { useOrcaImport } from './orca-import'
 import { AccountNetwork } from './account-network'
-import { Input } from '@/components/ui/input'
+import { AccountAuthorization } from './account-authorization'
 import { explain } from './session-state'
 import { DeleteProfileConfirmation } from './delete-profile-confirmation'
 import { ProfileForm } from './profile-form'
@@ -38,7 +38,8 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
     () => setForm(undefined)
   )
   const waiting = state?.status === 'pending'
-  const google = waiting && !state.userCode
+  const claude = waiting && !state.url
+  const google = waiting && !claude && !state.userCode
   const [authorized, setAuthorized] = useState(false)
   const [answer, setAnswer] = useState('')
 
@@ -323,34 +324,11 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
       )}
       {action === 'login' && (
         <p role="status" className="mt-3 text-muted-foreground">
-          正在获取登录码…
+          正在启动授权…
         </p>
       )}
-      {google ? (
-        <div className="mt-3 space-y-2">
-          <p>在 Google 授权后，粘贴授权码或完整回调地址。</p>
-          <Input
-            type="password"
-            value={answer}
-            autoComplete="off"
-            aria-label="Google 授权码"
-            placeholder="授权码或回调地址"
-            onChange={(e) => setAnswer(e.target.value)}
-          />
-        </div>
-      ) : waiting ? (
-        <>
-          <p className="mt-3">在官方授权页输入一次性登录码，完成后会自动检查账户。</p>
-          <p
-            className="my-3 select-all rounded-lg bg-muted py-2.5 text-center font-mono text-lg font-semibold tracking-wider"
-            aria-label="一次性登录码"
-          >
-            {state.userCode}
-          </p>
-          <p className="text-muted-foreground">
-            仅在 auth.openai.com 使用，勿向他人分享。关闭会取消本次授权。
-          </p>
-        </>
+      {waiting ? (
+        <AccountAuthorization state={state} answer={answer} setAnswer={setAnswer} />
       ) : (
         !form && (
           <p className="text-muted-foreground">
@@ -382,10 +360,12 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
           >
             取消授权
           </Button>
-          <Button size="sm" disabled={!!action} onClick={() => void open()}>
-            打开官方授权页
-            <ArrowUpRight />
-          </Button>
+          {!claude && (
+            <Button size="sm" disabled={!!action} onClick={() => void open()}>
+              打开官方授权页
+              <ArrowUpRight />
+            </Button>
+          )}
           {google && (
             <Button
               size="sm"

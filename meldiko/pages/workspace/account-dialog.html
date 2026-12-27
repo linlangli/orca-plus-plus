@@ -116,40 +116,41 @@
             </button>
           </header>
           <form id="account-form">
-            <label>账户类型</label>
+            <label>供应商</label>
             <div class="provider-grid">
-              <button type="button" data-provider="0" aria-pressed="true">
+              <button type="button" data-provider="ChatGPT" aria-pressed="true">
                 <img
                   class="account-mark openai"
                   src="../../assets/illustrations/mark-open-ai-bd72a6.png"
                   alt=""
-                /><span>ChatGPT<small>浏览器登录</small></span></button
-              ><button type="button" data-provider="1" aria-pressed="false">
-                <img
-                  class="account-mark"
-                  src="../../assets/illustrations/mark-antigravity-69bb52.png"
-                  alt=""
-                /><span>Antigravity<small>Google 登录或 API Key</small></span></button
-              ><button type="button" data-provider="2" aria-pressed="false">
-                <svg viewBox="0 0 24 24">
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <path d="m7 8 4 4-4 4m6 0h4" /></svg
-                ><span>Responses API<small>OpenAI API Key</small></span></button
-              ><button type="button" data-provider="3" aria-pressed="false">
+                /><span>ChatGPT</span></button
+              ><button type="button" data-provider="Anthropic" aria-pressed="false">
                 <img
                   class="account-mark"
                   src="../../assets/illustrations/mark-claude-98cb61.png"
                   alt=""
-                /><span>Claude Code<small>Anthropic API Key</small></span></button
-              ><button type="button" data-provider="4" aria-pressed="false">
+                /><span>Anthropic</span></button
+              ><button type="button" data-provider="Antigravity" aria-pressed="false">
+                <img
+                  class="account-mark"
+                  src="../../assets/illustrations/mark-antigravity-69bb52.png"
+                  alt=""
+                /><span>Antigravity</span></button
+              ><button type="button" data-provider="Relay" aria-pressed="false">
                 <svg viewBox="0 0 24 24">
                   <rect x="9" y="2" width="6" height="6" rx="1" />
                   <rect x="2" y="16" width="6" height="6" rx="1" />
                   <rect x="16" y="16" width="6" height="6" rx="1" />
                   <path d="M12 8v4M5 16v-4h14v4" /></svg
-                ><span>中转站<small>通过一个接口使用多个模型</small></span>
+                ><span>Relay</span>
               </button>
             </div>
+            <label>接入方式</label>
+            <div id="auth-method">
+              <button type="button" aria-pressed="true">登录账号</button
+              ><button type="button" aria-pressed="false">API Key</button>
+            </div>
+            <div hidden id="relay-method">API Key　使用中转站地址和密钥接入多个模型</div>
             <label
               >账户名称<input
                 required
@@ -287,10 +288,6 @@
                 </button>
               </div>
             </details>
-            <div id="google-choice" hidden>
-              <button type="button" aria-pressed="true">Google 登录</button
-              ><button type="button" aria-pressed="false">Gemini API Key</button>
-            </div>
             <div id="api-fields" hidden>
               <input placeholder="接口地址" aria-label="接口地址" /><input
                 placeholder="API Key"
@@ -299,6 +296,7 @@
                 autocomplete="off"
               /><input placeholder="模型 ID，多个用逗号分隔" aria-label="模型 ID" />
             </div>
+            <p id="method-note" hidden></p>
             <footer>
               <button type="button" data-action="cancel-add">取消</button
               ><button type="submit">添加并登录</button>

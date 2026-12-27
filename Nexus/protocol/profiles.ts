@@ -83,7 +83,7 @@ export const profileAction = z.discriminatedUnion('kind', [
     kind: z.literal('add'),
     name,
     icon,
-    provider: z.enum(['chatgpt', 'antigravity']),
+    provider: z.enum(['chatgpt', 'antigravity', 'anthropic']),
     key: secret.optional()
   }),
   z.strictObject({
@@ -133,6 +133,9 @@ export function engine(provider?: ProfileInfo['provider'], choice: Picked = {}) 
     : provider === 'anthropic'
       ? 'Claude Code'
       : 'Codex'
+}
+export function claudeLogin(profile: ProfileInfo) {
+  return profile.provider === 'anthropic' && profile.keyAuth === false && !profile.endpoint
 }
 export function mixedRelay(profile: ProfileInfo) {
   return (

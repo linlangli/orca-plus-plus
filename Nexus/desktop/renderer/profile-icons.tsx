@@ -1,13 +1,4 @@
-import {
-  Network,
-  SquareTerminal,
-  UserRound,
-  BriefcaseBusiness,
-  CodeXml,
-  Star,
-  Rocket,
-  Bot
-} from 'lucide-react'
+import { Network, UserRound, BriefcaseBusiness, CodeXml, Star, Rocket, Bot } from 'lucide-react'
 import type { ProfileInfo } from '../../protocol/profiles'
 
 import openai from './openai.png'
@@ -26,10 +17,10 @@ function mark(src: string) {
 }
 export const profileIcons = {
   chatgpt: { Icon: mark(openai), label: 'ChatGPT' },
-  responses: { Icon: SquareTerminal, label: 'Responses API' },
-  anthropic: { Icon: mark(claude), label: 'Claude Code' },
+  responses: { Icon: mark(openai), label: 'ChatGPT API' },
+  anthropic: { Icon: mark(claude), label: 'Anthropic' },
   antigravity: { Icon: mark(antigravity), label: 'Antigravity' },
-  relay: { Icon: Network, label: '中转站' },
+  relay: { Icon: Network, label: 'Relay' },
   user: { Icon: UserRound, label: '个人' },
   work: { Icon: BriefcaseBusiness, label: '工作' },
   code: { Icon: CodeXml, label: '开发' },

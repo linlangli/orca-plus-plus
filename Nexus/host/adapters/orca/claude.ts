@@ -2,12 +2,10 @@ import { contextTokensFromUsage } from '../../../core/shared/agent-session/conve
 import { claudeProject } from './claude-project'
 import { spawnProcess } from '../../../core/packages/process-host/src/run-process'
 import { forceTerminateProcessTree } from '../../../core/packages/process-host/src/process-tree-termination'
-import { join, delimiter } from 'node:path'
-import { homedir } from 'node:os'
+import { claudeSpec } from './claude-process'
 import { randomUUID } from 'node:crypto'
 import { createProviderRecordReader } from '../../../core/main/provider-process/provider-record-reader'
 import { readRecord } from '../../../core/main/codex/app-server/codex-item-field-readers'
-import { codexEnvironment } from './codex-stdio'
 import type { AgentInput } from './codex'
 
 export async function runClaude(input: AgentInput, cancelPending: () => void): Promise<void> {
@@ -26,16 +24,17 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
         : input.fullAccess
           ? '完全访问'
           : '编辑需确认'
-  if (!input.endpoint || !input.key || !input.model) {
+  const login = !input.endpoint && !input.key
+  if ((!login && (!input.endpoint || !input.key)) || !input.model) {
     throw new Error('请配置 Claude Code 接口与模型')
   }
-  const env = codexEnvironment(input.home)
+  const spec = claudeSpec(input.home)
   const session = input.threadId ?? randomUUID()
   const child = spawnProcess({
-    program: 'claude',
+    ...spec,
     args: [
       '-p',
-      '--bare',
+      ...(login ? ['--setting-sources', ''] : ['--bare']),
       '--verbose',
       '--input-format',
       'stream-json',
@@ -62,16 +61,9 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
       input.threadId ? '--resume' : '--session-id',
       session
     ],
-    cwd: input.home,
-    env: {
-      ...env,
-      PATH: [env.PATH, join(homedir(), '.local', 'bin')].filter(Boolean).join(delimiter),
-      ENABLE_TOOL_SEARCH: 'false',
-      CLAUDE_CONFIG_DIR: join(input.home, '.claude'),
-      ANTHROPIC_API_KEY: input.key,
-      ANTHROPIC_BASE_URL: input.endpoint,
-      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
-    },
+    env: login
+      ? spec.env
+      : { ...spec.env, ANTHROPIC_API_KEY: input.key, ANTHROPIC_BASE_URL: input.endpoint },
     stdio: 'pipe',
     detached: process.platform !== 'win32'
   })

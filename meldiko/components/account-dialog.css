@@ -173,7 +173,7 @@
 }
 .account-sheet .provider-grid button {
   width: 100%;
-  height: 56px;
+  height: 44px;
   justify-content: start;
   padding: 8px 12px;
   border: 1px solid var(--desk-hair);
@@ -182,15 +182,6 @@
   color: inherit;
   font-size: 12px;
   line-height: 16px;
-}
-.provider-grid button:last-child {
-  grid-column: 1/-1;
-}
-.provider-grid small {
-  display: block;
-  margin-top: 2px;
-  color: #aaa;
-  font-size: 11px;
 }
 #account-form button[aria-pressed='true'] {
   border-color: #ffffff80;
@@ -213,7 +204,7 @@
   margin-top: 6px;
 }
 #account-form footer,
-#google-choice:not([hidden]),
+#auth-method:not([hidden]),
 .custom-icons {
   display: flex;
   gap: 8px;
@@ -224,7 +215,7 @@
   margin-top: 24px;
 }
 #account-form footer button,
-#google-choice button {
+#auth-method button {
   width: auto;
   padding: 0 16px;
   color: inherit;
@@ -232,4 +223,22 @@
 #account-form button[type='submit'] {
   background: #eee;
   color: #222;
+}
+
+#auth-method:not([hidden]) {
+  padding: 4px;
+  border-radius: 10px;
+  margin: 8px 0 16px;
+  background: var(--desk-hair);
+  gap: 4px;
+}
+#auth-method button {
+  flex: 1;
+  color: #aaa;
+}
+#account-form #auth-method button[aria-pressed='true'] {
+  background: var(--desk-bg, #171717);
+}
+#relay-method {
+  margin: 8px 0 16px;
 }

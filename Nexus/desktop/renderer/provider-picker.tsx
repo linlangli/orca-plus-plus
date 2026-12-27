@@ -3,50 +3,72 @@ import { Button } from '@/components/ui/button'
 import { profileIcon, type ProfileInfo } from '../../protocol/profiles'
 import { profileIcons } from './profile-icons'
 type Provider = ProfileInfo['provider']
-const choices = [
-  ['chatgpt', '浏览器登录'],
-  ['antigravity', 'Google 登录或 API Key'],
-  ['responses', 'OpenAI API Key'],
-  ['anthropic', 'Anthropic API Key'],
-  ['relay', '通过一个接口使用多个模型']
-] as const
+const choices = ['chatgpt', 'anthropic', 'antigravity', 'relay'] as const
 export function ProviderPicker({
   kind,
+  keyMode,
   choose
 }: {
   kind: Provider
-  choose: (p: Provider) => void
+  keyMode: boolean
+  choose: (p: Provider, key: boolean) => void
 }) {
+  const provider = kind === 'responses' ? 'chatgpt' : kind
   return (
-    <fieldset className="grid grid-cols-2 gap-2">
-      <legend className="mb-2 text-muted-foreground">账户类型</legend>
-      {choices.map(([id, hint]) => {
-        const { Icon, label } = profileIcons[id]
-        return (
-          <Button
-            key={id}
-            type="button"
-            variant="ghost"
-            aria-label={label}
-            aria-pressed={id === kind}
-            onClick={() => choose(id)}
-            className={`h-auto min-h-14 justify-start gap-2 rounded-xl border border-border px-3 py-2 text-left whitespace-normal aria-pressed:border-foreground/50 aria-pressed:bg-foreground/5 ${id === 'relay' ? 'col-span-2' : ''}`}
-          >
-            <Icon className="size-5 shrink-0" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs font-medium">{label}</span>
-              <span className="mt-0.5 block text-2xs font-normal text-muted-foreground">
-                {hint}
-              </span>
-            </span>
-            {id === kind && <Check className="size-3.5 shrink-0" />}
-          </Button>
-        )
-      })}
-    </fieldset>
+    <>
+      <fieldset className="grid grid-cols-2 gap-2">
+        <legend className="mb-2 text-muted-foreground">供应商</legend>
+        {choices.map((id) => {
+          const { Icon, label } = profileIcons[id]
+          return (
+            <Button
+              key={id}
+              type="button"
+              variant="ghost"
+              aria-label={label}
+              aria-pressed={id === provider}
+              onClick={() => {
+                if (id !== provider) {
+                  choose(id, id === 'relay')
+                }
+              }}
+              className="h-11 justify-start gap-2.5 rounded-xl border border-border px-3 text-xs aria-pressed:border-foreground/50 aria-pressed:bg-foreground/5"
+            >
+              <Icon className="size-5" />
+              {label}
+              {id === provider && <Check className="ml-auto size-3.5" />}
+            </Button>
+          )
+        })}
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-muted-foreground">接入方式</legend>
+        {provider === 'relay' ? (
+          <p className="flex items-center gap-2">
+            <span className="rounded-md bg-foreground/10 px-2 py-1 font-medium">API Key</span>
+            使用中转站地址和密钥接入多个模型
+          </p>
+        ) : (
+          <div className="flex gap-1 rounded-lg bg-foreground/5 p-1">
+            {[false, true].map((key) => (
+              <Button
+                key={String(key)}
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="flex-1 text-xs text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+                aria-pressed={keyMode === key}
+                onClick={() => choose(provider === 'chatgpt' && key ? 'responses' : provider, key)}
+              >
+                {key ? 'API Key' : '登录账号'}
+              </Button>
+            ))}
+          </div>
+        )}
+      </fieldset>
+    </>
   )
 }
-
 export function AccountIconPicker({ kind, profile }: { kind: Provider; profile?: ProfileInfo }) {
   const ProviderIcon = profileIcons[kind].Icon
   return (
