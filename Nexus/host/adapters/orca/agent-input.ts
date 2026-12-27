@@ -10,6 +10,7 @@ export type AgentInput = {
   effort?: string
   prompt: string
   chat: boolean
+  chatEdit?: boolean
   fullAccess?: boolean
   readOnly?: boolean
   extension?: ProjectTool

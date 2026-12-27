@@ -69,11 +69,11 @@ export class ChangeLog {
   run(runId: string) {
     const row = this.db
       .prepare(
-        `SELECT w.path,w.id,s.id AS sessionId,s.runId AS latest,s.status FROM runs r JOIN sessions s ON r.sessionId=s.id JOIN workspaces w ON w.id=s.workspaceId WHERE r.id=? AND w.kind='folder' AND w.archived=0`
+        `SELECT w.path,w.id,s.id AS sessionId,s.runId AS latest,s.status FROM runs r JOIN sessions s ON r.sessionId=s.id JOIN workspaces w ON w.id=s.workspaceId WHERE r.id=? AND (w.kind='folder' OR (w.kind='chat' AND w.id=s.id)) AND w.archived=0`
       )
       .get(runId)
     if (!row) {
-      throw new Error('找不到本机项目任务')
+      throw new Error('找不到本机会话任务')
     }
     const active =
       row.latest === runId && ['running', 'stopping', 'approval'].includes(String(row.status))

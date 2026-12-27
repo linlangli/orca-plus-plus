@@ -95,7 +95,7 @@ export class Runs {
       }
       const choice = this.routing.execution(this.journal, sessionId)
       const profile = this.routing.registry.get(choice.profile)
-      const { editable, runAgent } = executionPlan(profile, choice, target)
+      const { editable, runAgent, chat } = executionPlan(profile, choice, target)
       const cancelPending = () => !run.approval?.writing && this.dismiss(run, false)
       const onEvent: AgentInput['onEvent'] = (type, text) => {
         if (signal.aborted || !text || this.active.get(runId) !== run) {
@@ -122,6 +122,7 @@ export class Runs {
           ...target,
           home: this.routing.directory(choice.profile),
           ...choice,
+          chat,
           prompt: (target.context ?? '') + extensions.prefix + prompt,
           extension: choice.readOnly ? undefined : extensions.invoke,
           tool: editable

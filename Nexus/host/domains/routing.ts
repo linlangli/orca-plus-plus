@@ -11,6 +11,7 @@ import { Profiles, type AccountClient } from './profiles'
 import { engine } from '../../protocol/profiles'
 import type { Snapshot } from '../../protocol'
 import {
+  chatPermission,
   effortLabels,
   selection,
   type Selection,
@@ -144,15 +145,17 @@ export class Routing {
       const profile = accounts.get(choice.profile)
       const agent = engine(profile?.provider, choice)
       const permission =
-        agent === 'Gemini CLI' || chats.has(session.workspaceId)
+        agent === 'Gemini CLI'
           ? '仅聊天'
-          : choice.readOnly || session.roleName
-            ? '只读'
-            : choice.fullAccess
-              ? '完全访问'
-              : session.canEdit || agent === 'Claude Code'
-                ? '编辑需确认'
-                : '按需审批'
+          : chats.has(session.workspaceId)
+            ? chatPermission(choice)
+            : choice.readOnly || session.roleName
+              ? '只读'
+              : choice.fullAccess
+                ? '完全访问'
+                : session.canEdit || agent === 'Claude Code'
+                  ? '编辑需确认'
+                  : '按需审批'
       const model = choice.model ?? (choice.profile === 'default' ? fallback.model : undefined)
       session.remote = {
         account: profile?.name.replace(/[^\s@]+@[^\s@]+/g, '已隐藏邮箱') ?? '账户已删除',
@@ -235,8 +238,8 @@ export class Routing {
     if (session.items.length || ['running', 'approval', 'stopping'].includes(session.status)) {
       throw new Error('请等待当前任务与队列结束')
     }
-    if (choice.fullAccess && (session.chat || choice.readOnly)) {
-      throw new Error('完全访问仅适用于可编辑的项目会话')
+    if (choice.fullAccess && ((session.chat && !choice.chatEdit) || choice.readOnly)) {
+      throw new Error('完全访问仅适用于可编辑会话')
     }
     if (!setDefault && session.hasThread && choice.profile !== current.profile) {
       throw new Error('请新建会话切换账户')
@@ -253,7 +256,7 @@ export class Routing {
         throw new Error('请新建会话切换执行器')
       }
       if (agent === 'Gemini CLI') {
-        choice = { ...choice, readOnly: true, fullAccess: false }
+        choice = { ...choice, chatEdit: undefined, readOnly: true, fullAccess: false }
       }
     } else if (choice.agent) {
       throw new Error('仅中转站允许选择执行器')

@@ -179,7 +179,7 @@ export function BranchDialog({
       }
       await api.routing(
         id,
-        { ...choice, fullAccess: false },
+        { ...choice, chatEdit: undefined, fullAccess: false },
         { carry: plan?.context, roleFrom: side ? undefined : roleFrom }
       )
       if (action === 'retry') {

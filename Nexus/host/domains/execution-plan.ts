@@ -18,9 +18,11 @@ export function executionPlan(
   target: { chat: boolean; canEdit: boolean }
 ) {
   const agent = engine(provider, choice)
+  const chat = target.chat && (!choice.chatEdit || choice.readOnly || agent === 'Gemini CLI')
   return {
+    chat,
     editable:
-      agent !== 'Gemini CLI' && (target.canEdit || (agent === 'Claude Code' && !target.chat)),
+      !chat && agent !== 'Gemini CLI' && (target.chat || target.canEdit || agent === 'Claude Code'),
     runAgent: runners[provider]
   }
 }

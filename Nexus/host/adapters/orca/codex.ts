@@ -10,6 +10,7 @@ import {
 import { ExpiredLogin, expiredLogin, startCodexServer } from './codex-stdio'
 import { createSteer } from './codex-steer'
 import { planTrace, toolTrace } from './codex-tool-trace'
+import { resumeChatTools } from './codex-chat-tools'
 import { extensionTool } from '../../domains/integration-catalog'
 import { projectTools } from '../../domains/project-tools'
 
@@ -18,6 +19,7 @@ import type { AgentInput } from './agent-input'
 export type { AgentInput } from './agent-input'
 export async function runCodex(input: AgentInput, relayUrl?: string): Promise<void> {
   input.signal.throwIfAborted()
+  input = resumeChatTools(input)
   const policy = codexPermissions(input)
   const cwd = realpathSync.native(input.cwd)
   const home = realpathSync.native(input.home)
@@ -78,7 +80,7 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
     input.onThread(id)
     input.onEvent(
       'notice',
-      `Codex · ${redactString(readString(result, 'model') ?? '默认模型')} · ${input.chat ? '仅聊天' : input.readOnly ? '只读' : input.tool ? (input.fullAccess ? '完全访问' : '编辑需确认') : '只读 · 按需审批'}`
+      `Codex · ${redactString(readString(result, 'model') ?? '默认模型')} · ${policy.label}`
     )
     timing.turn()
     rpc.request(

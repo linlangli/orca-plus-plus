@@ -17,11 +17,19 @@ export const selection = z.strictObject({
   profile,
   agent: relayAgent.optional(),
   readOnly: z.boolean().optional(),
+  chatEdit: z.boolean().optional(),
   fullAccess: z.boolean().optional(),
   model: model.optional(),
   effort: effort.optional()
 })
 export type Selection = z.infer<typeof selection>
+export function chatPermission(choice: Selection) {
+  return !choice.chatEdit || choice.readOnly
+    ? '仅聊天'
+    : choice.fullAccess
+      ? '完全访问'
+      : '编辑需确认'
+}
 export const remoteRoute = z.strictObject({
   account: z.string(),
   model: z.string(),
