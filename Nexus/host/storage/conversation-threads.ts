@@ -43,7 +43,9 @@ export class ConversationThreads {
         `SELECT sessionId,profile,agent,editTools,model,usedTokens,windowTokens FROM conversation_threads ${onlySession ? 'WHERE sessionId=?' : ''}`
       )
       .all(...(onlySession ? [onlySession] : []))
-    const threads = new Map(rows.map((r) => [`${r.sessionId}/${r.profile}/${r.agent}`, r]))
+    const threads = new Map(
+      rows.map((r) => [`${String(r.sessionId)}/${String(r.profile)}/${String(r.agent)}`, r])
+    )
     const bound = new Set(rows.map((r) => r.sessionId))
     return (session: string, { profile, agent, model }: Destination, legacyCanEdit: boolean) => {
       const row = threads.get(`${session}/${profile}/${agent}`)
