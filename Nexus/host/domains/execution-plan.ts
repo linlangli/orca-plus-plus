@@ -56,7 +56,9 @@ export async function dispatchTurn(
     approve,
     !choice.readOnly && ['Claude Code', 'Codex'].includes(agent)
   )
-  const inline = agent === 'Codex' || agent === 'Antigravity' ? '' : historyPrompt(target.history)
+  const request = target.context + extensions.prefix + prompt
+  const history = target.history(request)
+  const inline = agent === 'Codex' || agent === 'Antigravity' ? '' : historyPrompt(history)
   let threadId: string | undefined
   let usage: ContextReport | undefined
   await runAgent(
@@ -67,15 +69,15 @@ export async function dispatchTurn(
       ...choice,
       cwd: target.cwd,
       threadId: target.threadId,
-      history: target.history,
-      rebuild: target.rebuild,
+      history,
+      rebuild: () => target.rebuild(request),
       images,
       chat,
       signal,
       onReady,
       onEvent,
       approve,
-      prompt: inline + target.context + extensions.prefix + prompt,
+      prompt: inline + request,
       extension: choice.readOnly ? undefined : extensions.invoke,
       tool: editable
         ? projectTool(target.cwd, (text) => onEvent('tool', text), turn.edit)

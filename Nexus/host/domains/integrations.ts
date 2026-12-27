@@ -1,4 +1,4 @@
-import { estimateTokens } from './integration-tokens'
+import { estimateTokens } from '../../core/shared/text/token-estimate'
 import { skillEntry, serverEntry } from './integration-entry'
 import { importOrcaIntegrations } from './orca-integrations'
 import { codexBotId } from '../../protocol/bots'

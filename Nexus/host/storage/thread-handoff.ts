@@ -2,6 +2,8 @@ import type { Database } from '../adapters/orca/runtime'
 import { sanitize, toolEvidence } from '../../protocol/turn-recovery'
 import {
   buildAgentSessionHandoffContext,
+  historyBudget,
+  isDecision,
   type ContextEntry
 } from '../../core/shared/native-chat/transcript/agent-session-handoff-context'
 import { inheritedMessages } from '../../protocol/merge-history'
@@ -58,8 +60,16 @@ function completeReply(db: Database, session: string, selected: Map<number, Row>
   }
 }
 
-export function handoff(db: Database, session: string, after: number, through: number) {
-  if (after && after >= through) {
+export function handoff(
+  db: Database,
+  session: string,
+  after: number,
+  through: number,
+  prompt = '',
+  windowTokens?: number,
+  usedTokens?: number
+) {
+  if (after >= through) {
     return []
   }
   const inherited = after ? undefined : mergeContext(db, session)
@@ -103,6 +113,17 @@ export function handoff(db: Database, session: string, after: number, through: n
       if (item) {
         const row = journalRow(item)
         selected.set(row.sequence, row)
+      }
+    }
+    const requests = db
+      .prepare(`SELECT sequence,type,text,runId FROM events AS e WHERE ${range}
+          AND type='user' AND ${completed} ORDER BY sequence DESC LIMIT 32`)
+      .iterate(...bounds)
+    for (const item of requests) {
+      const row = journalRow(item)
+      if (isDecision(row.text)) {
+        selected.set(row.sequence, row)
+        break
       }
     }
     for (const type of ['change', 'tool']) {
@@ -168,5 +189,9 @@ export function handoff(db: Database, session: string, after: number, through: n
       entry.text = sanitize(entry.text)
     }
   }
-  return buildAgentSessionHandoffContext(entries, truncated)
+  return buildAgentSessionHandoffContext(
+    entries,
+    truncated,
+    historyBudget(prompt, windowTokens, usedTokens)
+  )
 }

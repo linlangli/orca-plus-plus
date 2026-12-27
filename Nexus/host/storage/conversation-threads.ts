@@ -66,7 +66,7 @@ export class ConversationThreads {
     this.adopt(session, destination)
     const { profile, agent } = destination
     const row = this.db
-      .prepare(`SELECT threadId,editTools,through FROM conversation_threads
+      .prepare(`SELECT threadId,editTools,through,model,usedTokens,windowTokens FROM conversation_threads
       WHERE sessionId=? AND profile=? AND agent=?`)
       .get(session, profile, agent)
     const through = Number(
@@ -74,6 +74,11 @@ export class ConversationThreads {
         0
     )
     const after = Number(row?.through ?? 0)
+    const windowTokens =
+      row?.model === (destination.model ?? null) && typeof row.windowTokens === 'number'
+        ? row.windowTokens
+        : undefined
+    const usedTokens = windowTokens && typeof row?.usedTokens === 'number' ? row.usedTokens : 0
     const markPending = () => {
       if (row) {
         this.db
@@ -86,8 +91,9 @@ export class ConversationThreads {
       canEdit: !row || !!row.editTools,
       markPending,
       original: !through,
-      history: through ? handoff(this.db, session, after, through) : [],
-      rebuild: () => handoff(this.db, session, 0, through)
+      history: (prompt: string) =>
+        handoff(this.db, session, after, through, prompt, windowTokens, usedTokens),
+      rebuild: (prompt: string) => handoff(this.db, session, 0, through, prompt, windowTokens)
     }
   }
 

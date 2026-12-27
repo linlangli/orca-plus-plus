@@ -39,5 +39,5 @@ pnpm start
 - Claude 默认使用 Claude Code 和 Messages 接口。Gemini 使用 Gemini CLI 和 Gemini 原生接口，暂限文字对话。安装 Gemini CLI 可使用 `npm install --prefix ~/.nexus/gemini-cli @google/gemini-cli@0.74.1`，也可使用 PATH 中的 gemini。
 - 其他模型默认使用 Codex。GPT、o 系列和 Codex 模型优先使用 Responses，其他模型优先使用 Chat Completions。仅在同一站点明确拒绝协议时尝试另一种协议。鉴权、限流、超时或已开始输出时不跨协议重试。Claude 或 Gemini 模型仅提供 OpenAI 兼容接口时，可在模型菜单手动选择 Codex。
 - 切换执行器保留当前会话，主机按账户和执行器保存原生线程与同步位置。Codex 通过 `thread/inject_items` 按角色补齐消息。Claude Code、Gemini CLI 通过 `--resume` 恢复，Antigravity 按 ACP 能力选择加载或新建会话，补充历史以只读资料随下一条消息发送。
-- `core/shared/native-chat/transcript/agent-session-handoff-context.ts` 从 Orca 迁移了首尾摘录、工具独立额度和消息排序规则。Nexus 按本地事件保留原始需求与未完成步骤，限制历史片段总量，并使用现有的敏感信息过滤逻辑。
+- `core/shared/native-chat/transcript/agent-session-handoff-context.ts` 从 Orca 迁移了首尾摘录、工具独立额度和消息排序规则。Nexus 按本地事件保留原始需求与未完成步骤，限制历史片段总量，并使用现有的敏感信息过滤逻辑。历史和集成共用本地 o200k_base 估算器。SQLite v7 在每个原生线程上保存最近的模型和用量，旧记录等执行器再次回报后显示。
 - host/adapters/relay 中的请求、流式响应和长度限制代码迁自 Orca Personal 的 chat-bridge 与 bounded-response-text，遵循原 MIT 许可。Nexus 主机按轮次在本机回环地址创建临时接口，限制访问令牌、路径与模型，结束时关闭。

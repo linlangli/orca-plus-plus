@@ -93,7 +93,7 @@ export class Runs {
       sessionId,
       runId,
       prompt,
-      { profile: choice.profile, agent },
+      { profile: choice.profile, agent, model: choice.model },
       queueVersion,
       files
     )
