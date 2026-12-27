@@ -1,3 +1,4 @@
+import { shortName } from './account-name'
 import { ProviderCheck } from './provider-check'
 import { Power, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
@@ -128,8 +129,11 @@ export function ProfileForm({
           !authorizing && (
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-settings-detail font-medium" title={account?.label}>
-                  {account?.label ?? (agy ? 'Antigravity' : 'ChatGPT')}
+                <p
+                  className="truncate text-settings-detail font-medium"
+                  title={account ? shortName(account.label) : undefined}
+                >
+                  {account ? shortName(account.label) : agy ? 'Antigravity' : 'ChatGPT'}
                 </p>
                 <p className="mt-1 flex flex-wrap items-center gap-1.5 text-2xs font-medium leading-4">
                   {authorized && account?.status === 'signedIn' && (
@@ -195,7 +199,7 @@ export function ProfileForm({
             required
             name="name"
             maxLength={32}
-            defaultValue={profile?.name ?? preset?.name}
+            defaultValue={profile ? shortName(profile.name) : preset?.name}
             placeholder="账户名称"
             aria-label="账户名称"
             className="focus-visible:border-input focus-visible:ring-0"

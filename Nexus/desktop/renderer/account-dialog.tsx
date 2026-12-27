@@ -1,3 +1,4 @@
+import { shortName } from './account-name'
 import { ImportResult } from './import-result'
 import { useOrcaImport } from './orca-import'
 import { AccountNetwork } from './account-network'
@@ -301,7 +302,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
       {confirmDelete && form && form !== 'add' && form.id !== 'default' && (
         <DeleteProfileConfirmation
           profile={form.id}
-          name={form.name}
+          name={shortName(form.name)}
           deleting={deleting}
           cancel={close}
           confirm={async () => {

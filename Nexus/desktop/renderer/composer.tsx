@@ -1,3 +1,4 @@
+import { ModelLabel } from './model-label'
 import { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { ContextUsage } from './context-usage'
 import { RouteRecovery } from './route-recovery'
@@ -221,15 +222,17 @@ export function Composer({
             {...{ session, chat, local, routing, snapshot, choose, draft, perform }}
             disabled={disabled || routing.saving || enqueue}
           />
-          <div className="ml-auto min-w-0">
+          <div className="@container ml-auto min-w-0 max-w-full flex-1 text-right">
             {!local && session.remote && (
               <div
-                className="max-w-56 truncate text-xs"
-                title={`${snapshot.hostName} · ${session.remote.account} · ${session.remote.model} · 请在执行主机上调整`}
+                className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border px-2 py-1.5 text-xs"
+                title={`${snapshot.hostName} · 请在执行主机上调整`}
               >
-                {session.remote.unavailable ? '账户不可用' : session.remote.account}{' '}
-                <span className="font-medium text-foreground">{session.remote.model}</span>{' '}
-                {session.remote.level}
+                <ModelLabel
+                  name={session.remote.unavailable ? '账户不可用' : session.remote.account}
+                  model={session.remote.model}
+                  effort={session.remote.level}
+                />
               </div>
             )}
             {local && (
@@ -270,7 +273,7 @@ export function Composer({
         </div>
       </section>
       <div className="flex flex-wrap items-center gap-1 px-2 pt-2 text-xs text-muted-foreground">
-        {local && routing.provider && <QuotaBadge usage={usage} />}
+        {local && routing.provider && usage?.status !== 'external' && <QuotaBadge usage={usage} />}
         <ContextUsage {...{ session, snapshot }} />
         {branch && session.runId && !active && (
           <Button

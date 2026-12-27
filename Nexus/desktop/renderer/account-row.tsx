@@ -1,3 +1,6 @@
+import { Button } from '@/components/ui/button'
+import { UserRoundPlus } from 'lucide-react'
+import { accountName, emptyPersonal } from './account-name'
 import { profileIcons, iconOf } from './profile-icons'
 import type { ProfileInfo } from '../../protocol/profiles'
 import type { AccountAction, AccountState } from '../../protocol/account'
@@ -20,11 +23,25 @@ export function AccountRow({
   stale: boolean
   action?: AccountAction
 }) {
-  const source = profile.name
+  const source = accountName(profile, state)
   const Icon = profileIcons[iconOf(profile)].Icon
   const connected = state?.status === 'signedIn' || state?.status === 'external'
   const checking = !state || !!action
-  const label = state?.label ?? source
+  const label = source
+  if (!profile.disabled && emptyPersonal(profile, state) && !action) {
+    return (
+      <Button
+        variant="ghost-muted"
+        size="sm"
+        className="w-full justify-start"
+        disabled={disabled}
+        onClick={edit}
+      >
+        <UserRoundPlus className="size-4" />
+        登录个人 ChatGPT 账户
+      </Button>
+    )
+  }
   const plan =
     state?.status === 'signedIn'
       ? state.detail
@@ -60,10 +77,9 @@ export function AccountRow({
     >
       <span
         title={source}
-        className="flex w-12 shrink-0 flex-col items-center gap-1.5 text-2xs text-muted-foreground"
+        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
       >
         <Icon className="size-5" />
-        <span className="max-w-full truncate">{source}</span>
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-settings-detail font-medium" title={label}>
@@ -73,7 +89,11 @@ export function AccountRow({
         {connected && (
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-2xs font-medium leading-4">
             <span className="rounded-md bg-foreground/10 px-2 py-0.5">{plan || 'ChatGPT'}</span>
-            <QuotaBadge usage={state} compact />
+            {state?.status === 'external' ? (
+              <span className="truncate">{state.label}</span>
+            ) : (
+              <QuotaBadge usage={state} compact />
+            )}
           </span>
         )}
       </span>

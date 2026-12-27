@@ -1,3 +1,5 @@
+import { AccountData } from './account-data'
+import { accountName } from './account-name'
 import { draftReferences, stripReferences, draftImages, useBranchImages } from './branch-images'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { GitBranch, RotateCcw, Pencil } from 'lucide-react'
@@ -8,7 +10,7 @@ import { redactString } from '../../core/shared/observability/redactor'
 import { inheritedMessages, planMerge } from '../../protocol/merge-history'
 import type { Session, Snapshot } from '../../protocol'
 import type { Selection } from '../../protocol/routing'
-import { engine } from '../../protocol/profiles'
+import { engine, sourceOf } from '../../protocol/profiles'
 import { explain } from './session-state'
 
 type Event = Snapshot['events'][number]
@@ -111,6 +113,7 @@ export function BranchDialog({
     return () => el?.close()
   }, [session.id, attachmentsFor])
   const choice = branch.choice ?? route?.current
+  const accountData = useContext(AccountData)
   const profile = route?.profiles.find((p) => p.id === choice?.profile)
   const chat =
     side || snapshot.workspaces.find((w) => w.id === session.workspaceId)?.kind === 'chat'
@@ -227,8 +230,12 @@ export function BranchDialog({
         }
       </h2>
       <p>
-        {profile?.name ?? (route ? '请先选择可用账户' : '读取会话…')} ·{' '}
-        {choice?.model ?? '默认模型'} · {engine(profile?.provider, choice)}
+        {profile
+          ? accountName(profile, accountData?.accounts[sourceOf(profile.id)])
+          : route
+            ? '请先选择可用账户'
+            : '读取会话…'}{' '}
+        · {choice?.model ?? '默认模型'} · {engine(profile?.provider, choice)}
       </p>
       <Input
         aria-label="新会话名称"

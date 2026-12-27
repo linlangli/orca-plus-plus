@@ -62,9 +62,7 @@ body {
   .side-chat .composer > div:last-child {
     flex-wrap: wrap;
   }
-  .side-chat .composer [aria-label='账户、模型与推理等级'] {
-    max-width: 9rem;
-  }
+
   .side-chat .composer + div {
     font-size: var(--text-2xs);
   }

@@ -1,3 +1,4 @@
+import { accountName, emptyPersonal } from './account-name'
 import { sourceOf } from '../../protocol/profiles'
 import { windowLabel } from './quota-badge'
 import { AccountData } from './account-data'
@@ -16,10 +17,13 @@ function Quota() {
   const { pending, refresh, failed } = data
   const accounts = data.profiles
     .filter((p) => !p.disabled)
-    .flatMap(({ id, name }) => {
+    .flatMap((profile) => {
+      const { id } = profile
       const source = sourceOf(id)
       const account = data.accounts[source]
-      return account ? [{ source, account, name }] : []
+      return account && !emptyPersonal(profile, account)
+        ? [{ source, account, name: accountName(profile, account) }]
+        : []
     })
   return (
     <>
@@ -62,7 +66,9 @@ function Quota() {
               <span className="block font-medium">
                 {name} · {a.status === 'external' || signedIn ? a.detail : 'Codex'}
               </span>
-              <span className="mt-1 block truncate text-muted-foreground">{a.label}</span>
+              {a.status === 'external' && (
+                <span className="mt-1 block truncate text-muted-foreground">{a.label}</span>
+              )}
             </span>
             <span className="flex shrink-0 flex-col items-end gap-1">
               {signedIn && a.limits?.length ? (
@@ -118,7 +124,7 @@ export function AccountFooter({
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted">
                   <Icon className="size-4" />
                 </span>
-                <span className="truncate">{account.label.replace(/@[^ ]+/, '')}</span>
+                <span className="truncate">{account.label}</span>
                 <ChevronDown className="ml-auto text-muted-foreground" />
               </Button>
             </PopoverTrigger>

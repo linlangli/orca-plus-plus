@@ -14,6 +14,7 @@ import {
 const account = z.object({
   id: z.uuid(),
   email: z.string().trim().min(1),
+  displayName: z.string().nullish(),
   managedHomePath: z.string(),
   managedHomeRuntime: z.literal('host').optional(),
   providerAccountId: z.string().nullish(),
@@ -85,7 +86,14 @@ function readLogin(root: string, raw: unknown) {
   ) {
     throw new Error('登录身份不匹配')
   }
-  return { auth, name: identity.email }
+  const nickname = entry.displayName?.trim()
+  return {
+    auth,
+    name:
+      nickname && Array.from(nickname).every((c) => c.charCodeAt(0) >= 32)
+        ? nickname
+        : identity.email.split('@')[0]
+  }
 }
 
 export function orcaAccounts() {

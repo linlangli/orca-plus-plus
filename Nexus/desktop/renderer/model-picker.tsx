@@ -1,8 +1,11 @@
+import { accountName } from './account-name'
+import { modelTitle, ModelLabel } from './model-label'
+import { PickerAccounts } from './picker-accounts'
 import { engine, sourceOf, relayAgent } from '../../protocol/profiles'
 import { Input } from '@/components/ui/input'
 import { AccountData } from './account-data'
 import { useEffectEvent, useEffect, useState, useContext } from 'react'
-import { ChevronDown, Check, LoaderCircle } from 'lucide-react'
+import { ChevronDown, Check, LoaderCircle, RefreshCw, Star, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { effortLabels, type Selection, type RouteState } from '../../protocol/routing'
@@ -10,15 +13,6 @@ import { QuotaBadge } from './quota-badge'
 import type { Session } from '../../protocol'
 import { busy, explain } from './session-state'
 
-function title(model?: string) {
-  return (
-    model
-      ?.replace(/^gemini-/, 'Gemini ')
-      .replace(/^gpt-/, 'GPT-')
-      .replace(/-([a-z])([a-z]*)$/i, (_, a: string, b: string) => ` ${a.toUpperCase()}${b}`) ??
-    '默认模型'
-  )
-}
 export function useRouting(session: Session, local: boolean) {
   const [reload, setReload] = useState(0)
   const [route, setRoute] = useState<RouteState>()
@@ -121,11 +115,23 @@ export function ModelPicker({
   const [query, setQuery] = useState('')
   const needle = query.trim().toLowerCase()
   const options =
-    selected?.models.filter((m) => `${m.id} ${title(m.id)}`.toLowerCase().includes(needle)) ?? []
+    selected?.models.filter((m) => `${m.id} ${modelTitle(m.id)}`.toLowerCase().includes(needle)) ??
+    []
   const model = selected?.models.find((m) => m.id === choice.model)
-  const label =
-    route?.profiles.find((p) => p.id === current?.profile)?.name ??
-    (current ? (routing.inactive ? '账户已停用' : '账户已删除') : undefined)
+  const data = useContext(AccountData)
+  const active = route?.profiles.find((p) => p.id === current?.profile)
+  const label = active
+    ? accountName(active, routing.usage)
+    : current
+      ? routing.inactive
+        ? '账户已停用'
+        : '账户已删除'
+      : '正在读取'
+  const preferred =
+    route?.preferred?.profile === choice.profile &&
+    (route.preferred.agent ?? 'auto') === (choice.agent ?? 'auto') &&
+    route.preferred.model === choice.model &&
+    route.preferred.effort === choice.effort
   const fork =
     (session.hasThread || !!route?.inherited || session.runId !== null) &&
     (choice.profile !== current?.profile ||
@@ -148,173 +154,170 @@ export function ModelPicker({
       <PopoverTrigger asChild>
         <Button
           size="sm"
-          variant="ghost"
+          variant="outline"
           aria-label="账户、模型与推理等级"
-          className="min-w-0 gap-1.5 px-1.5 text-xs font-normal"
+          title={`${label} · ${modelTitle(current?.model)}`}
+          className="max-w-full min-w-0 gap-2 rounded-lg bg-background/60 px-2 text-xs font-normal shadow-none @max-2xs:h-auto @max-2xs:py-1 @max-sm:gap-1.5 @max-sm:px-1.5 @max-sm:text-2xs"
         >
-          {saving && <LoaderCircle className="size-3 animate-spin" />}
-          <span className="truncate">
-            {label} <b className="font-medium text-foreground">{title(current?.model)}</b>{' '}
-            {current?.effort && effortLabels[current.effort]}
-          </span>
-          <ChevronDown className="size-3" />
+          <ModelLabel
+            name={label}
+            profile={data?.profiles.find((p) => p.id === current?.profile)}
+            model={current?.model}
+            effort={current?.effort && effortLabels[current.effort]}
+          />
+          {saving ? (
+            <LoaderCircle className="size-3 animate-spin" />
+          ) : (
+            <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent
         side="top"
         align="end"
-        className="z-50 w-80 rounded-2xl bg-popover p-2 text-xs shadow-floating"
+        collisionPadding={12}
+        className="z-50 max-h-[var(--radix-popover-content-available-height)] w-[32rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl border border-border bg-popover p-0 text-xs shadow-floating"
       >
-        <div className="mb-1 flex items-center gap-1 overflow-x-auto">
-          {route?.profiles.map((p) => (
-            <Button
-              key={p.id}
-              title={`${p.name} · ${p.provider === 'relay' ? '中转站' : engine(p.provider)}`}
-              aria-pressed={choice.profile === p.id}
-              className="max-w-40 shrink-0 truncate aria-pressed:bg-foreground/10"
-              size="sm"
-
-              variant={choice.profile === p.id ? 'secondary' : 'ghost'}
-              onClick={() => {
-                setQuery('')
-                setChoice({
-                  readOnly: current?.readOnly,
-                  fullAccess: p.id !== current?.profile ? false : current?.fullAccess,
-                  profile: p.id,
-                  model:
-                    p.models.find((m) => m.id === choice.model)?.id ??
-                    (p.provider !== 'chatgpt' && p.provider !== 'antigravity'
-                      ? p.models[0]?.id
-                      : undefined),
-                  effort: p.models
-                    .find((m) => m.id === choice.model)
-                    ?.levels.includes(choice.effort ?? 'low')
-                    ? choice.effort
-                    : undefined
-                })
-              }}
-            >
-              {p.name}
-            </Button>
-          ))}
-        </div>
-        {fork && <p className="px-2 pb-1 text-muted-foreground">将新建会话，原会话和草稿保留</p>}
-        {selected && selected.models.length > 6 && (
-          <Input
-            aria-label="搜索模型"
-            className="mb-1 h-8 border-0 bg-muted text-xs shadow-none"
-            placeholder="搜索模型"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+        <div className="grid grid-cols-[34%_minmax(0,1fr)]">
+          <PickerAccounts
+            routing={routing}
+            select={(next) => {
+              setQuery('')
+              setChoice(next)
+            }}
           />
-        )}
-        {selected?.provider === 'relay' && (
-          <div className="mb-1 flex items-center gap-1" aria-label="执行器">
-            {relayAgent.options.map((a) => (
-              <Button
-                size="xs"
-                key={a}
-                variant={(choice.agent ?? 'auto') === a ? 'secondary' : 'ghost'}
-                aria-pressed={(choice.agent ?? 'auto') === a}
-                onClick={() =>
-                  setChoice({ ...choice, agent: a, effort: undefined, fullAccess: false })
-                }
-              >
-                {a === 'auto' ? '自动' : engine('relay', { agent: a })}
-              </Button>
-            ))}
-          </div>
-        )}
-        {needle && !options.length && <p className="p-2 text-muted-foreground">没有匹配的模型</p>}
-        <div className="max-h-48 overflow-y-auto border-y border-border py-1">
-          {((selected?.provider === 'chatgpt' || selected?.provider === 'antigravity') && !needle
-            ? [undefined, ...options]
-            : options
-          ).map((m) => (
-            <Button
-              key={m?.id ?? 'auto'}
-              variant="ghost"
-              size="sm"
-              className="w-full justify-start font-normal"
-              onClick={() =>
-                setChoice({
-                  ...choice,
-                  model: m?.id,
-                  agent: selected?.provider === 'relay' ? (choice.agent ?? 'auto') : undefined,
-                  effort:
-                    choice.effort && m?.levels.includes(choice.effort) ? choice.effort : undefined
-                })
-              }
-            >
-              <span className="truncate" title={m?.id}>
-                {title(m?.id)}
-              </span>
-              {m?.id === choice.model && <Check className="ml-auto size-3.5" />}
-            </Button>
-          ))}
-        </div>
-        {selected?.provider === 'relay' && engine('relay', choice) === 'Gemini CLI' && (
-          <p className="px-2 pt-1 text-muted-foreground">
-            Gemini CLI 仅支持文字对话，需要 Gemini 接口。
-          </p>
-        )}
-        {model &&
-          model.levels.length > 0 &&
-          (selected?.provider !== 'relay' || !choice.agent || choice.agent === 'auto') && (
-            <div className="flex flex-wrap items-center gap-0.5 pt-2">
-              {[undefined, ...model.levels].map((e) => (
+          <section className="min-w-0 space-y-1 p-2" aria-label="模型">
+            <div className="flex h-8 items-center gap-2 pl-2">
+              <h3 className="shrink-0 font-medium text-muted-foreground">模型</h3>
+              {selected && selected.models.length > 6 && (
+                <div className="relative min-w-0 flex-1">
+                  <Search className="absolute top-1/2 left-2 size-3 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    aria-label="搜索模型"
+                    className="h-7 border-0 bg-foreground/5 pl-7 text-xs shadow-none"
+                    placeholder="搜索模型"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </div>
+              )}
+              {selected?.provider === 'chatgpt' && (
                 <Button
-                  key={e ?? 'auto'}
-                  size="sm"
-                  aria-pressed={e === choice.effort}
-                  className="h-7 px-2 text-xs aria-pressed:bg-foreground/10"
-                  variant={e === choice.effort ? 'secondary' : 'ghost'}
-                  onClick={() => setChoice({ ...choice, effort: e })}
+                  size="icon-sm"
+                  variant="ghost-muted"
+                  aria-label="刷新可用模型"
+                  title="刷新可用模型"
+                  className="ml-auto"
+                  disabled={saving || locked}
+                  onClick={() => void routing.discover(choice.profile)}
                 >
-                  {e ? effortLabels[e] : '默认'}
+                  <RefreshCw className={saving ? 'size-3.5 animate-spin' : 'size-3.5'} />
+                </Button>
+              )}
+            </div>
+            {selected?.provider === 'relay' && (
+              <div className="mb-1 flex flex-wrap items-center gap-1" aria-label="执行器">
+                {relayAgent.options.map((a) => (
+                  <Button
+                    size="xs"
+                    key={a}
+                    variant={(choice.agent ?? 'auto') === a ? 'secondary' : 'ghost'}
+                    aria-pressed={(choice.agent ?? 'auto') === a}
+                    onClick={() =>
+                      setChoice({ ...choice, agent: a, effort: undefined, fullAccess: false })
+                    }
+                  >
+                    {a === 'auto' ? '自动' : engine('relay', { agent: a })}
+                  </Button>
+                ))}
+              </div>
+            )}
+            {needle && !options.length && (
+              <p className="p-2 text-muted-foreground">没有匹配的模型</p>
+            )}
+            <div className="max-h-64 space-y-0.5 overflow-y-auto">
+              {((selected?.provider === 'chatgpt' || selected?.provider === 'antigravity') &&
+              !needle
+                ? [undefined, ...options]
+                : options
+              ).map((m) => (
+                <Button
+                  key={m?.id ?? 'auto'}
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={m?.id === choice.model}
+                  className="w-full justify-start px-2 font-normal aria-pressed:bg-foreground/10 aria-pressed:font-medium"
+                  onClick={() =>
+                    setChoice({
+                      ...choice,
+                      model: m?.id,
+                      agent: selected?.provider === 'relay' ? (choice.agent ?? 'auto') : undefined,
+                      effort:
+                        choice.effort && m?.levels.includes(choice.effort)
+                          ? choice.effort
+                          : undefined
+                    })
+                  }
+                >
+                  <span className="truncate" title={m?.id}>
+                    {modelTitle(m?.id)}
+                  </span>
+                  {m?.id === choice.model && <Check className="ml-auto size-3.5" />}
                 </Button>
               ))}
             </div>
-          )}
-        <Button
-          disabled={
-            saving ||
-            locked ||
-            (fork && !start) ||
-            !selected ||
-            quotas[sourceOf(choice.profile)]?.status === 'signedOut'
-          }
-          size="sm"
-          variant="ghost"
-          className="mt-1 w-full text-xs text-muted-foreground"
-          onClick={() => void save(choice, true)}
-        >
-          {route?.preferred?.profile === choice.profile &&
-          (route.preferred.agent ?? 'auto') === (choice.agent ?? 'auto') &&
-          route.preferred.model === choice.model &&
-          route.preferred.effort === choice.effort
-            ? '✓ 新会话默认选择'
-            : '设为新会话默认账户与模型'}
-        </Button>
-        {selected?.provider === 'chatgpt' && (
-          <Button
-            size="xs"
-            variant="ghost-muted"
-            disabled={saving || locked}
-            onClick={() => void routing.discover(choice.profile)}
-          >
-            刷新可用模型
-          </Button>
-        )}
+            {selected?.provider === 'relay' && engine('relay', choice) === 'Gemini CLI' && (
+              <p className="px-2 pt-1 text-muted-foreground">
+                Gemini CLI 仅支持文字对话，需要 Gemini 接口。
+              </p>
+            )}
+            {model &&
+              model.levels.length > 0 &&
+              (selected?.provider !== 'relay' || !choice.agent || choice.agent === 'auto') && (
+                <div className="flex flex-wrap items-center gap-0.5 pt-2">
+                  {[undefined, ...model.levels].map((e) => (
+                    <Button
+                      key={e ?? 'auto'}
+                      size="sm"
+                      aria-pressed={e === choice.effort}
+                      className="h-7 px-2 text-xs aria-pressed:bg-foreground/10"
+                      variant={e === choice.effort ? 'secondary' : 'ghost'}
+                      onClick={() => setChoice({ ...choice, effort: e })}
+                    >
+                      {e ? effortLabels[e] : '默认'}
+                    </Button>
+                  ))}
+                </div>
+              )}
+          </section>
+        </div>
+        {fork && <p className="px-3 py-1.5 text-muted-foreground">将新建会话，原会话和草稿保留</p>}
         {error && (
           <p role="alert" className="p-2 text-destructive">
             {error}
           </p>
         )}
-        <div className="flex items-center justify-between gap-2 pt-2 pl-1">
-          <QuotaBadge usage={quotas[sourceOf(choice.profile)]} />
+        <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2">
+          <Button
+            size="xs"
+            variant="ghost-muted"
+            aria-pressed={preferred}
+            disabled={
+              saving ||
+              locked ||
+              !selected ||
+              quotas[sourceOf(choice.profile)]?.status === 'signedOut'
+            }
+            onClick={() => void save(choice, true)}
+          >
+            <Star className={preferred ? 'size-3.5 fill-current' : 'size-3.5'} />
+            {preferred ? '新会话默认' : '设为默认'}
+          </Button>
+          {quotas[sourceOf(choice.profile)]?.status !== 'external' && (
+            <QuotaBadge compact usage={quotas[sourceOf(choice.profile)]} />
+          )}
           {!locked && (
-            <span className="mr-auto text-2xs text-muted-foreground">
+            <span className="ml-auto text-2xs text-muted-foreground">
               {engine(selected?.provider, choice)}
             </span>
           )}

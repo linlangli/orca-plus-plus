@@ -1,3 +1,4 @@
+import { accountName } from './account-name'
 import { useContext } from 'react'
 import { Button } from '@/components/ui/button'
 import { sourceOf, engine } from '../../protocol/profiles'
@@ -68,7 +69,7 @@ export function RouteRecovery({
               })
             }
           >
-            {p.name}
+            {accountName(p, quotas[sourceOf(p.id)])}
             <QuotaBadge compact usage={quotas[sourceOf(p.id)]} />
           </Button>
         )
