@@ -4,7 +4,12 @@ import { tokens } from '../../core/shared/native-chat/transcript/agent-session-h
 import { handoff, historyPrompt } from './thread-handoff'
 
 export type Destination = { profile: string; agent: string; model?: string }
-export type Thread = Destination & { id: string; editTools: boolean; usage?: ContextReport }
+export type Thread = Destination & {
+  id: string
+  editTools: boolean
+  toolScope?: string
+  usage?: ContextReport
+}
 
 export const conversationThreadSchema = `CREATE TABLE IF NOT EXISTS conversation_threads(
       sessionId TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -69,7 +74,7 @@ export class ConversationThreads {
     this.adopt(session, destination)
     const { profile, agent } = destination
     const row = this.db
-      .prepare(`SELECT threadId,editTools,through,model,usedTokens,windowTokens FROM conversation_threads
+      .prepare(`SELECT threadId,editTools,through,toolScope,model,usedTokens,windowTokens FROM conversation_threads
       WHERE sessionId=? AND profile=? AND agent=?`)
       .get(session, profile, agent)
     const through = Number(
@@ -92,23 +97,26 @@ export class ConversationThreads {
     return {
       canEdit: !row || !!row.editTools,
       original: !through,
-      prepareContext: (prompt: string, images: number) => {
+      prepareContext: (prompt: string, images: number, toolScope?: string) => {
+        const changed =
+          !!row && toolScope !== undefined && (row.toolScope ?? 'managed') !== toolScope
         const window = windowTokens && Math.max(1, windowTokens - images * 1024)
         const rebuild = () => handoff(this.db, session, 0, through, prompt, window)
         const recent = handoff(this.db, session, after, through, prompt, window, usedTokens)
         const compacted =
+          !changed &&
           !!window &&
           usedTokens > 0 &&
           usedTokens + tokens(prompt) + tokens(historyPrompt(recent)) >=
             Math.min(window * 0.8, window - 2048)
-        const history = compacted ? rebuild() : recent
-        if (compacted && !history.length) {
+        const history = changed || compacted ? rebuild() : recent
+        if ((changed || compacted) && !history.length) {
           throw new Error('没有足够空间保留会话上下文，请缩短消息或减少附件')
         }
         return {
-          threadId: row && !compacted ? String(row.threadId) : undefined,
+          threadId: row && !changed && !compacted ? String(row.threadId) : undefined,
           markPending: () => {
-            if (!compacted) {
+            if (!compacted && !changed) {
               markPending()
             }
           },
@@ -128,11 +136,11 @@ export class ConversationThreads {
     }
     const { profile, agent, id, editTools, model, usage } = thread
     this.db
-      .prepare(`INSERT INTO conversation_threads(sessionId,profile,agent,threadId,editTools,through,model,usedTokens,windowTokens)
-      VALUES(?,?,?,?,?,(SELECT MAX(sequence) FROM events WHERE sessionId=?),?,?,?)
+      .prepare(`INSERT INTO conversation_threads(sessionId,profile,agent,threadId,editTools,through,model,usedTokens,windowTokens,toolScope)
+      VALUES(?,?,?,?,?,(SELECT MAX(sequence) FROM events WHERE sessionId=?),?,?,?,?)
       ON CONFLICT(sessionId,profile,agent) DO UPDATE SET threadId=excluded.threadId,
       editTools=excluded.editTools,through=excluded.through,pending=NULL,
-      model=excluded.model, usedTokens=excluded.usedTokens,windowTokens=excluded.windowTokens`)
+      model=excluded.model, usedTokens=excluded.usedTokens,windowTokens=excluded.windowTokens,toolScope=excluded.toolScope`)
       .run(
         session,
         profile,
@@ -142,7 +150,8 @@ export class ConversationThreads {
         session,
         model ?? null,
         usage?.usedTokens ?? null,
-        usage?.windowTokens ?? null
+        usage?.windowTokens ?? null,
+        thread.toolScope ?? null
       )
     this.db
       .prepare('UPDATE sessions SET threadId=?,editTools=? WHERE id=? AND runId=?')

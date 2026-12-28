@@ -138,7 +138,7 @@ export function AccessPicker({
               <p className="mt-1 border-t border-border px-2 pt-2 pb-1 text-muted-foreground">
                 {disabled
                   ? '任务和队列结束后可切换。'
-                  : '完全访问无需审批即可执行命令、联网及读写工作树外的文件。'}
+                  : '完全访问可直接执行命令、联网及读写其他目录。原生工具的更改可能无法撤销。'}
               </p>
             )}
             {!canEdit && (

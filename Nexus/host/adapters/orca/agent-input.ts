@@ -12,6 +12,7 @@ export type AgentInput = {
   model?: string
   effort?: string
   prompt: string
+  nativeProject?: boolean
   chat: boolean
   chatEdit?: boolean
   fullAccess?: boolean

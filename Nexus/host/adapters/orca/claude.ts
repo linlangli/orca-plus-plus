@@ -1,4 +1,5 @@
 import { contextTokensFromUsage } from '../../../core/shared/agent-session/conversation-context/agent-session-context-usage'
+import { nativeClaudeEvents } from './claude-events'
 import { claudeProject } from './claude-project'
 import { spawnProcess } from '../../../core/packages/process-host/src/run-process'
 import { forceTerminateProcessTree } from '../../../core/packages/process-host/src/process-tree-termination'
@@ -11,13 +12,19 @@ import type { AgentInput } from './codex'
 export async function runClaude(input: AgentInput, cancelPending: () => void): Promise<void> {
   input.signal.throwIfAborted()
   const lifetime = new AbortController()
+  const native = !!input.nativeProject && input.fullAccess && !input.chat && !input.readOnly
+  const trace = nativeClaudeEvents(input.onEvent)
   const project =
     (!input.chat && input.tool) || input.extension
-      ? claudeProject({ ...input, signal: AbortSignal.any([input.signal, lifetime.signal]) })
+      ? claudeProject({
+          ...input,
+          chat: native || input.chat,
+          signal: AbortSignal.any([input.signal, lifetime.signal])
+        })
       : undefined
   const init = randomUUID()
   const mode =
-    input.chat || !project
+    input.chat || (!native && !project)
       ? '仅聊天'
       : input.readOnly
         ? '只读'
@@ -31,8 +38,11 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
   const spec = claudeSpec(input.home)
   const session = input.threadId ?? randomUUID()
   input.markPending()
+  const builtins = native ? ['Read', 'Glob', 'Grep', 'Bash', 'Edit', 'Write'] : []
+  const allowed = [...builtins, ...(project ? ['mcp__nexus'] : [])]
   const child = spawnProcess({
     ...spec,
+    cwd: native ? input.cwd : spec.cwd,
     args: [
       '-p',
       ...(login ? ['--setting-sources', ''] : ['--bare']),
@@ -43,13 +53,12 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
       'stream-json',
       '--include-partial-messages',
       '--tools',
-      '',
+      builtins.join(','),
       '--strict-mcp-config',
       '--disable-slash-commands',
-      ...(project
+      ...(allowed.length ? ['--allowedTools', allowed.join(',')] : []),
+      ...(project && !native
         ? [
-            '--allowedTools',
-            'mcp__nexus',
             '--append-system-prompt',
             input.chat
               ? 'Use only nexus_extension for listed skills or tools. Do not access the workspace.'
@@ -152,6 +161,9 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
         if (frame.session_id && frame.session_id !== session) {
           return fail()
         }
+        if (native) {
+          trace(frame)
+        }
         if (frame.type === 'system' && frame.subtype === 'init') {
           input.onEvent('notice', `Claude Code · ${input.model} · ${mode}`)
           started = true
@@ -182,7 +194,6 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
           }
           if (lastContext) {
             input.onContext({ usedTokens: lastContext })
-            input.onEvent('notice', `上下文 · 最近请求输入 ${lastContext} Tokens`)
           }
           input.onThread(session)
           success = true

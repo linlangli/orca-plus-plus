@@ -56,6 +56,9 @@ export async function dispatchTurn(
     approve,
     !choice.readOnly && ['Claude Code', 'Codex'].includes(agent)
   )
+  const nativeProject =
+    !target.chat && editable && !choice.readOnly && !!choice.fullAccess && agent === 'Claude Code'
+  const toolScope = agent === 'Claude Code' ? (nativeProject ? 'native' : 'managed') : undefined
   const request = target.context + extensions.prefix + prompt
   const {
     threadId: previous,
@@ -63,7 +66,7 @@ export async function dispatchTurn(
     rebuild,
     markPending,
     compacted
-  } = target.prepareContext(request, images?.length ?? 0)
+  } = target.prepareContext(request, images?.length ?? 0, toolScope)
   if (compacted) {
     onEvent('notice', '已自动压缩上下文，完整记录仍保存在本会话中')
   }
@@ -88,9 +91,11 @@ export async function dispatchTurn(
       approve,
       prompt: inline + request,
       extension: choice.readOnly ? undefined : extensions.invoke,
-      tool: editable
-        ? projectTool(target.cwd, (text) => onEvent('tool', text), turn.edit)
-        : undefined,
+      nativeProject,
+      tool:
+        editable && !nativeProject && agent !== 'Antigravity'
+          ? projectTool(target.cwd, (text) => onEvent('tool', text), turn.edit)
+          : undefined,
       markPending,
       onContext: (report) => {
         usage = report
@@ -114,6 +119,7 @@ export async function dispatchTurn(
     agent,
     id: threadId,
     editTools: editable,
+    toolScope,
     model: choice.model,
     usage
   }

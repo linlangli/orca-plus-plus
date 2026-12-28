@@ -91,5 +91,11 @@ export function integrationRuntime(
       return { success: false, text: 'Tool unavailable or invalid arguments.' }
     }
   }
-  return { invoke, prefix }
+  return {
+    invoke:
+      mcp && entries.some((e) => e.body || e.tools.some((t) => t.permission !== 'deny'))
+        ? invoke
+        : undefined,
+    prefix
+  }
 }

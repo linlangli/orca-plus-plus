@@ -38,7 +38,7 @@ export const workspaceSchema = `
 
 export function databaseVersion(db: Database) {
   const version = db.pragma('user_version', { simple: true })
-  if (typeof version !== 'number' || version < 0 || version > 9) {
+  if (typeof version !== 'number' || version < 0 || version > 10) {
     throw new Error('数据库版本不兼容，请升级 Nexus')
   }
   return version
@@ -85,6 +85,10 @@ export function migrate(db: Database, version: number) {
     db.exec(`ALTER TABLE message_queue ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
       UPDATE message_queue SET position=rowid;
       PRAGMA user_version=9;`)
+  }
+  if (version < 10) {
+    db.exec(`ALTER TABLE conversation_threads ADD COLUMN toolScope TEXT;
+      PRAGMA user_version=10;`)
   }
 }
 
