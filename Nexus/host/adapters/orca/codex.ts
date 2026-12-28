@@ -10,7 +10,7 @@ import {
   readString
 } from '../../../core/main/codex/app-server/codex-item-field-readers'
 import { acquireCodex } from './codex-pool'
-import { ExpiredLogin, expiredLogin } from './codex-stdio'
+import { turnFailure } from './codex-stdio'
 import { createSteer } from './codex-steer'
 import { planTrace, trackCodexTools } from './codex-tool-trace'
 import { extensionTool } from '../../domains/integration-catalog'
@@ -31,6 +31,8 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
   const timing = measureTurn()
   const { rpc, reused, release } = acquireCodex(home, cwd, input, receive, relayUrl)
   let succeeded = false
+  let terminalError: unknown
+  let retrying = false
 
   let activeModel: string | undefined
   let lastTotal = -1
@@ -78,16 +80,9 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
   }
 
   function finish(turn: Frame) {
-    if (!input.key && expiredLogin(turn.error)) {
-      return rpc.settle(new ExpiredLogin())
-    }
-    if (turn.status === 'completed') {
-      rpc.settle()
-    } else {
-      rpc.settle(
-        new Error(turn.status === 'interrupted' ? 'Codex 已中断' : 'Codex 执行失败，请核对本轮结果')
-      )
-    }
+    rpc.settle(
+      turn.status === 'completed' ? undefined : turnFailure(turn, terminalError, !!input.key)
+    )
   }
 
   async function handleRequest(id: string | number, method: unknown, params: Frame) {
@@ -224,6 +219,17 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
     if (params.turnId !== turnId) {
       return
     }
+    if (method === 'error') {
+      if (params.willRetry) {
+        if (!retrying) {
+          input.onEvent('notice', 'Codex 正在重试连接')
+        }
+        retrying = true
+      } else {
+        terminalError = params.error
+      }
+      return
+    }
     if (method === 'item/commandExecution/outputDelta') {
       return tools.output(params)
     }
@@ -231,6 +237,7 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
       if (typeof params.itemId === 'string') {
         streamed.add(params.itemId)
       }
+      retrying = false
       timing.delta()
       input.onEvent('delta', params.delta)
     } else if (method === 'item/started' || method === 'item/completed') {
@@ -251,8 +258,6 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
       if (params.plan.length) {
         input.onEvent('tool', planTrace(params.plan))
       }
-    } else if (method === 'error' && params.willRetry) {
-      input.onEvent('notice', 'Codex 正在重试连接')
     }
   }
 

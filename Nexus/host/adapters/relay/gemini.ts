@@ -1,3 +1,4 @@
+import { agentFailure } from '../orca/agent-failure'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -79,6 +80,7 @@ export async function runGemini(input: AgentInput) {
     detached: process.platform !== 'win32'
   })
   let incompatible = false
+  let failure: string | undefined
   let session: string | undefined
   let ok = false
   let text = false
@@ -110,7 +112,9 @@ export async function runGemini(input: AgentInput) {
     if (code === 0 && session && ok && text) {
       done.resolve()
     } else {
-      done.reject(new Error('Gemini CLI 未完成回复，请检查安装、模型和中转站 Gemini 接口'))
+      done.reject(
+        new Error(failure ?? 'Gemini CLI 未完成回复，请检查安装、模型和中转站 Gemini 接口')
+      )
     }
   })
   createProviderRecordReader({
@@ -141,6 +145,9 @@ export async function runGemini(input: AgentInput) {
         input.onEvent('delta', frame.content)
       } else if (frame.type === 'result') {
         ok = frame.status === 'success'
+        if (!ok) {
+          failure = agentFailure(frame.error)
+        }
         const { input_tokens: usedTokens, output_tokens: output } = readRecord(frame.stats)
         if (typeof usedTokens === 'number' && typeof output === 'number') {
           input.onSpend(usedTokens, output)

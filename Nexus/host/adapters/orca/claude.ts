@@ -1,3 +1,4 @@
+import { agentFailure } from './agent-failure'
 import { contextTokensFromUsage } from '../../../core/shared/agent-session/conversation-context/agent-session-context-usage'
 import { nativeClaudeEvents } from './claude-events'
 import { claudeProject } from './claude-project'
@@ -85,8 +86,9 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
   const stop = () => {
     void forceTerminateProcessTree(child).catch(() => {})
   }
+  let failure: string | undefined
   const fail = () => {
-    done.reject(new Error('Claude Code 请求失败，请检查接口、密钥与模型'))
+    done.reject(new Error(failure ?? 'Claude Code 请求失败，请检查接口、密钥与模型'))
     stop()
   }
   const abort = () => {
@@ -103,7 +105,7 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
     if (code === 0 && success) {
       done.resolve()
     } else {
-      done.reject(new Error('Claude Code 未完成对话，请检查 CLI 版本和账户配置'))
+      done.reject(new Error(failure ?? 'Claude Code 未完成对话，请检查 CLI 版本和账户配置'))
     }
   })
   function send(frame: unknown) {
@@ -174,6 +176,7 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
             input.onEvent('delta', delta.text)
           }
         } else if (frame.type === 'assistant') {
+          failure = agentFailure(frame.error)
           const usage = readRecord(readRecord(frame.message).usage)
           const count = (v: unknown) => (typeof v === 'number' && v > 0 ? v : 0)
           const tokens = contextTokensFromUsage({
@@ -196,6 +199,7 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
             )
           }
           if (frame.is_error || frame.subtype !== 'success' || !started || outstanding.size) {
+            failure = agentFailure(frame.subtype) ?? agentFailure(frame.error) ?? failure
             return fail()
           }
           if (!streamed && typeof frame.result === 'string') {

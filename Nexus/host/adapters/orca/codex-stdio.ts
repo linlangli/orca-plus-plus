@@ -1,3 +1,4 @@
+import { agentFailure } from './agent-failure'
 import { codexEnvironment } from './codex-environment'
 import { spawnProcess } from '../../../core/packages/process-host/src/run-process'
 import { forceTerminateProcessTree } from '../../../core/packages/process-host/src/process-tree-termination'
@@ -19,6 +20,17 @@ export function expiredLogin(error: unknown) {
         message
       ))
   )
+}
+
+export function turnFailure(turn: Frame, terminalError: unknown, keyed: boolean) {
+  const error = turn.error ?? terminalError
+  if (turn.status === 'interrupted') {
+    return new Error('Codex 已中断')
+  }
+  if (!keyed && expiredLogin(error)) {
+    return new ExpiredLogin()
+  }
+  return new Error(agentFailure(error) ?? 'Codex 执行失败，请核对本轮结果')
 }
 
 export { codexEnvironment }
@@ -200,7 +212,9 @@ export function startCodexServer(
           if (refuse) {
             return refuse(new Error('Codex 未接受补充，可改为排队'))
           }
-          return settle(new Error('Codex 请求失败，请检查账户、工作目录与原生会话'))
+          return settle(
+            new Error(agentFailure(frame.error) ?? 'Codex 请求失败，请检查账户、工作目录与原生会话')
+          )
         }
         reply(readRecord(frame.result))
       } catch (error) {
