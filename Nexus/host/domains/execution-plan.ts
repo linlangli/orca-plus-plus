@@ -37,7 +37,10 @@ export async function dispatchTurn(
   routing: Routing,
   target: NonNullable<ReturnType<Journal['begin']>>,
   choice: Selection,
-  turn: Pick<AgentInput, 'onEvent' | 'onReady' | 'approve' | 'signal' | 'images' | 'prompt'> & {
+  turn: Pick<
+    AgentInput,
+    'onEvent' | 'onReady' | 'approve' | 'askUser' | 'signal' | 'images' | 'prompt'
+  > & {
     sessionId: string
     runId: string
     edit: (change: TextChange) => Promise<boolean>
@@ -111,6 +114,7 @@ export async function dispatchTurn(
       onReady,
       onEvent,
       approve,
+      askUser: turn.askUser,
       prompt: inline + request,
       extension: choice.readOnly ? undefined : extensions.invoke,
       nativeProject,

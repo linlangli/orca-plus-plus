@@ -1,3 +1,5 @@
+import { eventTypes } from './event-types'
+import { questions, decision, type Decision } from './questions'
 import { networkControl, type NetworkControl, type AccessState, type Computer } from './tailnet'
 import type { TerminalOutput, TerminalRequest } from './terminal'
 import { botAction, type BotAction, type BotSettings } from './bots'
@@ -109,7 +111,7 @@ const controls = [
   z.strictObject({ method: z.literal('deliver'), sessionId: id, action: delivery }),
   z.strictObject({ method: z.literal('attention') }),
   z.strictObject({ method: z.literal('stop'), runId: id }),
-  z.strictObject({ method: z.literal('decide'), approvalId: id, allow: z.boolean() })
+  z.strictObject({ method: z.literal('decide'), approvalId: id, allow: decision })
 ] as const
 export const remoteCommands = z.discriminatedUnion('method', controls).refine((c) => {
   if (c.method === 'review' || c.method === 'confirm') {
@@ -131,19 +133,7 @@ export const response = z.discriminatedUnion('ok', [
   z.strictObject({ ok: z.literal(true), result: z.unknown() }),
   z.strictObject({ ok: z.literal(false), error: z.string() })
 ])
-export const eventTypes = [
-  'user',
-  'steer',
-  'delta',
-  'tool',
-  'notice',
-  'approval',
-  'edit',
-  'change',
-  'decision',
-  'error',
-  'done'
-] as const
+export { eventTypes }
 export const snapshotSchema = z.object({
   revision: z.string().min(1).max(80),
   eventCursor: z.number().int().nonnegative(),
@@ -203,6 +193,7 @@ export const snapshotSchema = z.object({
       botDisabled: z.boolean().optional(),
       botAvatar: z.string().max(16).optional(),
       canSteer: z.boolean().optional(),
+      questions: questions.optional(),
       nextRoute: z.boolean().optional(),
       canEdit: z.boolean(),
       queue: queueView,
@@ -296,7 +287,7 @@ export type NexusBridge = {
   ): Promise<void>
   deliver(sessionId: string, action: Delivery): Promise<number>
   stop(runId: string): Promise<void>
-  decide(approvalId: string, allow: boolean): Promise<void>
+  decide(approvalId: string, allow: Decision): Promise<void>
 }
 declare global {
   var nexus: NexusBridge

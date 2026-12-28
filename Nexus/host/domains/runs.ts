@@ -1,32 +1,22 @@
+import type { Decision } from '../../protocol/questions'
+import {
+  dismiss,
+  type ActiveRun,
+  type Inquiry,
+  questionSummary,
+  resolveDecision
+} from './run-approval'
 import type { Selection } from '../../protocol/routing'
 import { dispatchTurn } from './execution-plan'
 import { randomUUID } from 'node:crypto'
 import { folder } from './workspace-folder'
 import { drainCodexPool } from '../adapters/orca/codex-pool'
-import type { Steer } from '../adapters/orca/codex-steer'
 import type { AgentInput } from '../adapters/orca/codex'
 import type { Routing } from './routing'
 import type { Journal, MessageAttachments } from '../storage/journal'
 import { EditReviewService } from './edit-review'
 import { operation, type TextChange } from '../storage/change-log'
 import type { ReviewTarget } from '../../protocol/edits'
-
-type Approval = {
-  id: string
-  edit?: TextChange
-  writing?: boolean
-  resolve: (decision: boolean) => void
-  timer: NodeJS.Timeout
-}
-type ActiveRun = {
-  controller: AbortController
-  sessionId: string
-  choice: Selection
-  saving?: boolean
-  approval?: Approval
-  completion?: Promise<void>
-  steer?: Steer
-}
 
 const reviewer = (id?: string) => (id ? `配对设备 ${id.slice(0, 8)}` : '执行主机')
 
@@ -57,7 +47,11 @@ export class Runs {
     const changed = (
       ['profile', 'model', 'agent', 'effort', 'chatEdit', 'readOnly', 'fullAccess'] as const
     ).some((key) => next[key] !== run.choice[key])
-    return { nextRoute: changed || undefined, canSteer: !changed && !!run.steer }
+    return {
+      questions: run.approval?.inquiry?.questions,
+      nextRoute: changed || undefined,
+      canSteer: !changed && !!run.steer
+    }
   }
   get writing() {
     return this.edits.busy
@@ -121,7 +115,7 @@ export class Runs {
         throw new Error('工作目录已改变，请核对后重新打开')
       }
       const { choice } = run
-      const cancelPending = () => !run.approval?.writing && this.dismiss(run, false)
+      const cancelPending = () => !run.approval?.writing && dismiss(run, false)
       const onEvent: AgentInput['onEvent'] = (type, text, checkpoint) => {
         if (signal.aborted || !text || this.active.get(runId) !== run) {
           return
@@ -139,6 +133,11 @@ export class Runs {
         images,
         onEvent,
         cancel: cancelPending,
+        askUser: async (questions) => {
+          const inquiry: Inquiry = { questions }
+          await this.ask(runId, run, questionSummary(questions), undefined, inquiry)
+          return inquiry.answers ?? []
+        },
         approve: (summary) => this.ask(runId, run, summary),
         onReady: (steer) => {
           run.steer = steer
@@ -168,13 +167,19 @@ export class Runs {
         this.journal.transition(sessionId, runId, 'failed', 'error', message.slice(0, 2000))
       }
     } finally {
-      this.dismiss(run, false)
+      dismiss(run, false)
       this.active.delete(runId)
       this.settled?.(sessionId, completed)
     }
   }
 
-  private ask(runId: string, run: ActiveRun, summary: string, edit?: TextChange) {
+  private ask(
+    runId: string,
+    run: ActiveRun,
+    summary: string,
+    edit?: TextChange,
+    inquiry?: Inquiry
+  ) {
     if (
       this.active.get(runId) !== run ||
       run.controller.signal.aborted ||
@@ -195,21 +200,11 @@ export class Runs {
     )
     return new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => this.decide(id, false, undefined, true), 5 * 60 * 1000)
-      run.approval = { id, resolve, timer, edit }
+      run.approval = { id, resolve, timer, edit, inquiry }
     })
   }
 
-  private dismiss(run: ActiveRun, allow: boolean) {
-    const pending = run.approval
-    if (!pending) {
-      return
-    }
-    run.approval = undefined
-    clearTimeout(pending.timer)
-    pending.resolve(allow)
-  }
-
-  decide(id: string, allow: boolean, device?: string, expired = false) {
+  decide(id: string, allow: Decision, device?: string, expired = false) {
     for (const [runId, run] of this.active) {
       if (run.approval?.id !== id) {
         continue
@@ -217,14 +212,13 @@ export class Runs {
       if (run.approval.writing || (allow && run.approval.edit)) {
         throw new Error('请先核对文件变更预览')
       }
-      this.journal.transition(
-        run.sessionId,
-        runId,
-        'running',
-        'decision',
-        expired ? '审批超时，已自动拒绝' : `${reviewer(device)}${allow ? '已允许一次' : '已拒绝'}`
-      )
-      this.dismiss(run, allow)
+      const { inquiry } = run.approval
+      const detail = resolveDecision(inquiry, allow, expired, reviewer(device))
+      this.journal.transition(run.sessionId, runId, 'running', 'decision', detail)
+      if (inquiry && Array.isArray(allow)) {
+        inquiry.answers = allow
+      }
+      dismiss(run, !!allow)
       return
     }
     throw new Error('审批已处理或已失效')
@@ -278,7 +272,7 @@ export class Runs {
         'decision',
         result.failed ? '保存结果待核对' : `${reviewer(device)}已确认文件变更`
       )
-      this.dismiss(pending.run, !result.failed)
+      dismiss(pending.run, !result.failed)
     }
     return result
   }
@@ -296,7 +290,7 @@ export class Runs {
     }
     this.journal.transition(run.sessionId, runId, 'stopping', 'notice', '正在停止')
     run.controller.abort()
-    this.dismiss(run, false)
+    dismiss(run, false)
   }
 
   async cancelAll() {

@@ -1,3 +1,4 @@
+import type { Question } from '../../../protocol/questions'
 import type { ContextReport } from '../../../protocol/routing'
 import type { HistoryMessage } from '../../storage/thread-handoff'
 import type { ProjectTool } from '../../domains/project-tools'
@@ -28,5 +29,6 @@ export type AgentInput = {
   onThread: (id: string) => void
   onReady: (steer: Steer) => void
   onEvent: (type: 'delta' | 'tool' | 'notice', text: string, checkpoint?: ToolCheckpoint) => void
+  askUser?: (questions: Question[]) => Promise<string[]>
   approve: (summary: string) => Promise<boolean>
 }

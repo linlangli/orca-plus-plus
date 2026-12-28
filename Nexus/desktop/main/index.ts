@@ -1,3 +1,4 @@
+import { decision } from '../../protocol/questions'
 import { importAccounts } from './import-accounts'
 import { accountProxy } from './account-proxy'
 import { computer } from './computers'
@@ -287,7 +288,7 @@ async function open() {
   })
   handle('stop', (name, id) => request(name, { method: 'stop', runId: String(id) }))
   handle('decide', async (name, id, allow) => {
-    await request(name, { method: 'decide', approvalId: String(id), allow: allow === true })
+    await request(name, { method: 'decide', approvalId: String(id), allow: decision.parse(allow) })
   })
   await win.loadFile(file)
 }

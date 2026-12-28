@@ -1,3 +1,4 @@
+import { answerQuestions } from './codex-questions'
 import { openCodexThread } from './codex-thread'
 import { measureTurn } from './codex-timing'
 import { readCodexContextUsage } from './codex-catalog'
@@ -88,6 +89,20 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
     const command = readString(params, 'command')
     const scopeMatches =
       !!threadId && !!turnId && params.threadId === threadId && params.turnId === turnId
+    const available = scopeMatches && approvalId === undefined && !input.signal.aborted
+    if (method === 'item/tool/requestUserInput') {
+      if (!available) {
+        rpc.send({ id, result: { answers: {} } })
+        return
+      }
+      approvalId = id
+      const answers = await answerQuestions(input, params.questions)
+      if (approvalId === id && !input.signal.aborted) {
+        approvalId = undefined
+        rpc.send({ id, result: { answers } })
+      }
+      return
+    }
     if (method === 'item/tool/call') {
       const tool = readString(params, 'tool')
       const handler = tool === extensionTool.name ? input.extension : input.tool
@@ -96,10 +111,8 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
         handler &&
         (!input.readOnly || tool === 'nexus_read_file') &&
         tool &&
-        scopeMatches &&
-        !params.namespace &&
-        approvalId === undefined &&
-        !input.signal.aborted
+        available &&
+        !params.namespace
       ) {
         approvalId = id
         reply = await handler(tool, params.arguments)
@@ -120,8 +133,7 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
         !policy.full &&
         !input.chat &&
         !input.readOnly &&
-        scopeMatches &&
-        approvalId === undefined &&
+        available &&
         command &&
         command.length <= 4096 &&
         redactString(command) === command &&

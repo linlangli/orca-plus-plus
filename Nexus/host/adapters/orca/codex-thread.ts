@@ -26,6 +26,8 @@ export function openCodexThread(
     cwd,
     model: input.model,
     ...policy.thread,
+    ...(!input.chat &&
+      input.askUser && { config: { features: { default_mode_request_user_input: true } } }),
     ...(input.tool && {
       developerInstructions: input.readOnly
         ? 'Read-only review. Do not change files or request elevated permissions.'

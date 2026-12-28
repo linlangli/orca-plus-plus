@@ -1,3 +1,5 @@
+import type { Decision } from '../../protocol/questions'
+import { QuestionForm } from './question-form'
 import { Button } from '@/components/ui/button'
 import { FileDiff, ShieldCheck, RotateCcw } from 'lucide-react'
 import type { Session, Snapshot } from '../../protocol'
@@ -17,12 +19,23 @@ export function Approval({
   hostName: string
   local: boolean
   disabled: boolean
-  decide: (id: string, allow: boolean) => void
+  decide: (id: string, allow: Decision) => void
   review: (target: ReviewTarget) => void
 }) {
   const { runId, approvalText, approvalId, editApproval } = session
   if (!approvalId || !approvalText || !runId) {
     return null
+  }
+  if (session.questions?.length) {
+    return (
+      <QuestionForm
+        key={approvalId}
+        questions={session.questions}
+        host={hostName}
+        disabled={disabled}
+        submit={(value) => decide(approvalId, value)}
+      />
+    )
   }
   return (
     <section className="mb-3 rounded-xl bg-muted p-4 text-sm">
