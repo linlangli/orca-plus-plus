@@ -1,6 +1,7 @@
 import type { ContextReport } from '../../protocol/routing'
 import type { Database } from '../adapters/orca/runtime'
-import { handoff } from './thread-handoff'
+import { tokens } from '../../core/shared/native-chat/transcript/agent-session-handoff-context'
+import { handoff, historyPrompt } from './thread-handoff'
 
 export type Destination = { profile: string; agent: string; model?: string }
 export type Thread = Destination & { id: string; editTools: boolean; usage?: ContextReport }
@@ -89,13 +90,33 @@ export class ConversationThreads {
       }
     }
     return {
-      threadId: row ? String(row.threadId) : undefined,
       canEdit: !row || !!row.editTools,
-      markPending,
       original: !through,
-      history: (prompt: string) =>
-        handoff(this.db, session, after, through, prompt, windowTokens, usedTokens),
-      rebuild: (prompt: string) => handoff(this.db, session, 0, through, prompt, windowTokens)
+      prepareContext: (prompt: string, images: number) => {
+        const window = windowTokens && Math.max(1, windowTokens - images * 1024)
+        const rebuild = () => handoff(this.db, session, 0, through, prompt, window)
+        const recent = handoff(this.db, session, after, through, prompt, window, usedTokens)
+        const compacted =
+          !!window &&
+          usedTokens > 0 &&
+          usedTokens + tokens(prompt) + tokens(historyPrompt(recent)) >=
+            Math.min(window * 0.8, window - 2048)
+        const history = compacted ? rebuild() : recent
+        if (compacted && !history.length) {
+          throw new Error('没有足够空间保留会话上下文，请缩短消息或减少附件')
+        }
+        return {
+          threadId: row && !compacted ? String(row.threadId) : undefined,
+          markPending: () => {
+            if (!compacted) {
+              markPending()
+            }
+          },
+          compacted,
+          history,
+          rebuild
+        }
+      }
     }
   }
 

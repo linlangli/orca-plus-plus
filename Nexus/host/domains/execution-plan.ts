@@ -57,7 +57,16 @@ export async function dispatchTurn(
     !choice.readOnly && ['Claude Code', 'Codex'].includes(agent)
   )
   const request = target.context + extensions.prefix + prompt
-  const history = target.history(request)
+  const {
+    threadId: previous,
+    history,
+    rebuild,
+    markPending,
+    compacted
+  } = target.prepareContext(request, images?.length ?? 0)
+  if (compacted) {
+    onEvent('notice', '已自动压缩上下文，完整记录仍保存在本会话中')
+  }
   const inline = agent === 'Codex' || agent === 'Antigravity' ? '' : historyPrompt(history)
   let threadId: string | undefined
   let usage: ContextReport | undefined
@@ -68,9 +77,9 @@ export async function dispatchTurn(
       home: routing.directory(choice.profile),
       ...choice,
       cwd: target.cwd,
-      threadId: target.threadId,
+      threadId: previous,
       history,
-      rebuild: () => target.rebuild(request),
+      rebuild,
       images,
       chat,
       signal,
@@ -82,13 +91,13 @@ export async function dispatchTurn(
       tool: editable
         ? projectTool(target.cwd, (text) => onEvent('tool', text), turn.edit)
         : undefined,
-      markPending: target.markPending,
+      markPending,
       onContext: (report) => {
         usage = report
       },
       onThread: (id) => {
         if (agent === 'Codex' || agent === 'Antigravity') {
-          target.markPending()
+          markPending()
         }
         threadId = id
       }

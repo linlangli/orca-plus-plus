@@ -15,7 +15,7 @@ export type ContextEntry = {
   evidence?: 'task' | 'change' | 'tool'
 }
 
-function tokens(text: string) {
+export function tokens(text: string) {
   return estimateTokens([text]) ?? new TextEncoder().encode(text).length
 }
 
@@ -23,7 +23,7 @@ export function historyBudget(prompt: string, windowTokens?: number, usedTokens 
   // Reserve the current request and room for the next generation. No report means a conservative default.
   const remaining = windowTokens ? windowTokens - usedTokens : 24576
   const room = remaining - 2048 - tokens(prompt)
-  return Math.max(1024, Math.min(MAX_HISTORY_TOKENS, Math.floor(room / 2)))
+  return Math.max(windowTokens ? 0 : 1024, Math.min(MAX_HISTORY_TOKENS, Math.floor(room / 2)))
 }
 
 export function isDecision(text: string) {
