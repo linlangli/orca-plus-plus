@@ -708,11 +708,11 @@
     ]
   },
   "quota": {
-    "related": ["workbench", "workspace-menu", "accounts", "usage"],
+    "related": ["workbench", "workspace-menu", "account-dialog", "usage"],
     "triggers": [
       {
         "element": "desk-accounts",
-        "target": "accounts",
+        "target": "account-dialog",
         "action": "go",
         "label": "账户管理"
       },

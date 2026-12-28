@@ -312,7 +312,7 @@
     },
     {
       "id": "quota",
-      "name": "用量 · 账户额度",
+      "name": "用量 · 消费详情",
       "number": 8,
       "kind": "html",
       "src": "pages/workspace/quota.html"

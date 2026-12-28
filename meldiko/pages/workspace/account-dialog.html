@@ -50,47 +50,10 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
             </button>
           </header>
-          <div class="account-item">
-            <img
-              class="account-mark openai"
-              src="../../assets/illustrations/mark-open-ai-bd72a6.png"
-              alt=""
-            />
-            <div class="identity">
-              studio.lan
-              <div class="labels">
-                <span>ChatGPT Business</span><span class="balance">剩余 96%</span>
-              </div>
-            </div>
-            <span class="connected" role="status">已连接</span>
+          <div class="account-columns" aria-hidden="true">
+            <span>账户名称</span><span>类型</span><span>剩余额度</span>
           </div>
-          <div class="account-item">
-            <svg viewBox="0 0 24 24">
-              <rect x="9" y="2" width="6" height="6" rx="1" />
-              <rect x="2" y="16" width="6" height="6" rx="1" />
-              <rect x="16" y="16" width="6" height="6" rx="1" />
-              <path d="M12 8v4M5 16v-4h14v4" />
-            </svg>
-            <div class="identity">
-              relay_demo
-              <div class="labels"><span>中转站</span>api.example.com</div>
-            </div>
-            <span class="connected configured" role="status">已配置</span>
-          </div>
-          <div class="account-item">
-            <img
-              class="account-mark openai"
-              src="../../assets/illustrations/mark-open-ai-bd72a6.png"
-              alt=""
-            />
-            <div class="identity">
-              luna
-              <div class="labels">
-                <span>ChatGPT Plus</span><span class="balance">剩余 96%</span>
-              </div>
-            </div>
-            <span class="connected" role="status">已连接</span>
-          </div>
+          <div id="account-rows"></div>
           <details>
             <summary>代理与诊断 · 跟随环境</summary>
             使用系统代理

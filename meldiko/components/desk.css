@@ -1674,11 +1674,212 @@ body {
 }
 #mock .quotamenu {
   bottom: 66px;
-  left: 10px;
-  width: 284px;
+  left: 12px;
+  width: min(374px, 100cqw - 24px);
+  max-height: min(550px, 100vh - 84px);
+  overflow: auto;
+  padding: 14px 18px 10px;
+  border-radius: var(--panel-radius);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
 }
-#mock .quotamenu .mi {
-  height: 51px;
+#mock
+  .quotamenu
+  :is(
+    header,
+    .spend-filter,
+    .spend-period,
+    .spend-amount,
+    .spend-legend,
+    .spend-split,
+    .spend-head,
+    .spend-bars
+  ) {
+  display: flex;
+  align-items: center;
+}
+#mock .quotamenu header {
+  gap: 6px;
+  margin-right: -6px;
+}
+#mock .quotamenu header strong {
+  font-size: var(--body);
+  font-weight: 600;
+}
+#mock .spend-filter {
+  position: relative;
+  gap: 5px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  color: var(--sub);
+  max-width: 55%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#mock .spend-filter select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+#mock .spend-filter:focus-within,
+#mock .quotamenu :is(.spend-filter, button, summary):hover {
+  background: var(--hair);
+}
+#mock .spend-period {
+  margin: 12px 0 14px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 72%, var(--pop));
+}
+#mock .spend-period button {
+  flex: 1;
+  height: 26px;
+  color: var(--mut);
+}
+#mock .spend-period button[aria-pressed='true'] {
+  background: var(--hair);
+  color: var(--fg);
+  font-weight: 550;
+}
+#mock .spend-amount {
+  gap: 6px;
+  color: var(--mut);
+  align-items: baseline;
+}
+#mock .spend-amount strong {
+  font-size: var(--headline);
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+#mock .spend-amount button {
+  min-height: 26px;
+  padding: 2px 6px;
+  color: var(--blue);
+}
+#mock .spend-split {
+  color: var(--mut);
+  gap: 16px;
+  margin-top: 5px;
+}
+#mock .spend-legend {
+  gap: 5px;
+}
+#mock .spend-legend:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+#mock .spend-legend.out:before {
+  background: var(--green);
+}
+#mock .quotamenu b {
+  font-weight: 500;
+}
+#mock .spend-legend b {
+  color: var(--sub);
+}
+#mock .spend-bars {
+  margin: 12px -5px 16px;
+}
+#mock .spend-bars button {
+  flex: 1;
+  flex-direction: column;
+  justify-content: end;
+  font-size: 11px;
+  height: 88px;
+  padding: 4px 0;
+  color: var(--mut);
+  gap: 5px;
+}
+#mock .spend-column {
+  display: flex;
+  align-items: end;
+  width: 56%;
+  max-width: 31px;
+  overflow: hidden;
+  background: var(--green);
+  border-radius: 3px 3px 1px 1px;
+}
+#mock .spend-column span {
+  width: 100%;
+  background: var(--blue);
+}
+#mock .spend-bars button:disabled {
+  cursor: default;
+}
+#mock .spend-bars button:disabled .spend-column {
+  background: var(--hair);
+}
+#mock .spend-bars:has([aria-pressed='true']) [aria-pressed='false'] .spend-column {
+  opacity: 0.32;
+}
+#mock .spend-bars button[aria-pressed='true'] {
+  background: var(--hair);
+  color: var(--fg);
+}
+#mock .spend-head {
+  color: var(--mut);
+  margin: 0 19px 4px 0;
+}
+#mock .spend-log {
+  max-height: 192px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-inline: -7px;
+}
+#mock .spend-log summary {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto 46px 13px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--badge-radius);
+  gap: 7px;
+  padding-inline: 7px;
+  align-items: center;
+  height: 48px;
+}
+#mock .spend-log summary::-webkit-details-marker {
+  display: none;
+}
+#mock .spend-log summary > b {
+  text-align: right;
+}
+#mock .spend-model > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mock .spend-model b {
+  font-size: var(--label);
+}
+#mock .spend-model small,
+#mock .spend-log time {
+  color: var(--mut);
+  font-size: 11px;
+}
+#mock .spend-log details[open] summary > svg {
+  transform: rotate(90deg);
+}
+#mock .spend-breakdown {
+  color: var(--mut);
+  padding: 3px var(--space) 10px 38px;
+}
+#mock .spend-log p {
+  text-align: center;
+  color: var(--mut);
+}
+#mock .spend-report {
+  height: 32px;
+  color: var(--sub);
+  width: 100%;
+  margin-top: 9px;
 }
 #mock .menu-space .mi {
   justify-content: start;
@@ -1771,10 +1972,6 @@ body {
 }
 #mock .pickgrid .mi .badge-img {
   flex: none;
-}
-#mock .quotamenu {
-  max-height: 540px;
-  overflow-y: auto;
 }
 #mock .modelpick span:first-child,
 #mock .modelpick b {

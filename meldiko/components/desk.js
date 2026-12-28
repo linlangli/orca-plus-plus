@@ -158,12 +158,96 @@
         .join('')
     const ts = workspace.list()
     return `<div class="desk-rail" role="navigation" aria-label="工作台"><div class="railhead">${ib('side', 'PanelLeft', '收起侧栏', 17)}</div>${btn('pop:host', `${remote.glyph(host)}<b>${hn}</b>${fill}${remote.badge()}<small>${remote.paused() ? '离线' : ht}</small>${ic('ChevronsUpDown', 14, 'mut')}`, 'hostbtn ' + (pop == 'host' ? 'sel' : ''), '切换主机')}${remote.handoff()}<div class="railbody" data-scroll="rail${host}">${section('bots', 'Bots', '添加 Bot', botlist)}${section('chats', 'Chats', '临时聊天', cs)}${section('projects', '项目', '新建项目', ts)}</div>
-<div class="railfoot">${btn('pop:user', img('user', 27) + '<b>' + esc(data.name || 'Linlang') + '</b>' + ic(pop == 'user' ? 'ChevronUp' : 'ChevronDown', 13, 'mut'), 'userbtn ' + (pop == 'user' ? 'sel' : ''), 'Linlang 的账户菜单')}${btn('pop:quota', img('usage', 20), 'ib quota-shortcut ' + (pop == 'quota' ? 'sel' : ''), '查看各账户额度')}</div>${['user', 'quota', 'host'].includes(pop) ? railpop() : ''}</div>`
+<div class="railfoot">${btn('pop:user', img('user', 27) + '<b>' + esc(data.name || 'Linlang') + '</b>' + ic(pop == 'user' ? 'ChevronUp' : 'ChevronDown', 13, 'mut'), 'userbtn ' + (pop == 'user' ? 'sel' : ''), 'Linlang 的账户菜单')}${btn('pop:quota', img('usage', 20), 'ib quota-shortcut ' + (pop == 'quota' ? 'sel' : ''), '查看消费详情')}</div>${['user', 'quota', 'host'].includes(pop) ? railpop() : ''}</div>`
   }
   function railpop() {
     if (pop === 'user') return '<div class="menu-space"></div>'
     if (pop == 'host') return remote.hostMenu()
-    return `<div class="pop quotamenu"><div class="caption-label fl">账户额度${fill}${btn('page:usage', '用量详情' + ic('ArrowUpRight', 13), 'blue')}</div>${accounts.map((a, i) => btn('page:accounts:' + i, acctIcon(i) + stack(a[0] + ' · ' + a[1], a[7]) + fill + chip(a[5], a[6]), 'mi')).join('')}</div>`
+    return spendPanel()
+  }
+  let spendAccount = -1,
+    spendPeriod = 1,
+    spendBucket = -1
+  function spendPanel() {
+    const u = accountInfo
+    const last = u.dates.length - 1
+    const conversations = [
+      '优化图片加载',
+      '统一导航图标',
+      '作品归档筛选',
+      '工作台交互评审',
+      '检查首页构建'
+    ]
+    const periods = ['近 5 小时', '今天', '近 7 天']
+    const count = [5, 10, 7][spendPeriod]
+    const pad = (n) => String(n).padStart(2, '0')
+    const date = (i) => {
+      const d = u.dates[i]
+      return d.getUTCMonth() + 1 + '/' + d.getUTCDate()
+    }
+    const group = (r) =>
+      spendPeriod === 2
+        ? r.i - last + 6
+        : r.i !== last
+          ? -1
+          : spendPeriod === 0
+            ? Math.floor(r.minute / 60) - 15
+            : Math.floor(r.minute / 120)
+    const selected = u.records.filter(
+      (r) => group(r) >= 0 && (spendAccount < 0 || r.keys[0] === spendAccount)
+    )
+    const bars = Array.from({ length: count }, (_, i) => {
+      const rows = selected.filter((r) => group(r) === i)
+      const hour = spendPeriod === 0 ? 15 + i : i * 2
+      const name = spendPeriod === 2 ? date(last - 6 + i) : pad(hour) + ':00'
+      const range =
+        spendPeriod === 2 ? name : name + '–' + pad(hour + (spendPeriod === 1 ? 2 : 1)) + ':00'
+      return {
+        name,
+        range,
+        value: u.sum(rows.map((r) => r.value)),
+        sent: u.sum(rows.map((r) => r.sent))
+      }
+    })
+    const peak = Math.max(1, ...bars.map((b) => b.value))
+    const rows = selected.filter((r) => spendBucket < 0 || group(r) === spendBucket).toReversed()
+    const total = u.sum(rows.map((r) => r.value))
+    const input = u.sum(rows.map((r) => r.sent))
+    const summary = (sent, out) => `<span class="spend-legend">输入 <b>${u.locale(sent)}</b></span>
+      <span class="spend-legend out">输出 <b>${u.locale(out)}</b></span>`
+    return `<section class="pop quotamenu" role="dialog" aria-label="消费详情">
+      <header><strong>消费详情</strong>${fill}
+      <label class="spend-filter">${spendAccount < 0 ? '全部账户' : accounts[spendAccount][0]}${down}
+        <select aria-label="筛选账户"><option value="-1">全部账户</option>${accounts.map(([name], i) => `<option value="${i}" ${spendAccount === i ? 'selected' : ''}>${name}</option>`).join('')}</select>
+      </label>${ib('pop:quota', 'X', '关闭消费详情', 16)}</header>
+      <div class="spend-period">${periods.map((label, i) => `<button data-act="spend-period:${i}" aria-pressed="${spendPeriod === i}">${label}</button>`).join('')}</div>
+      <div class="spend-amount"><strong>${u.locale(total)}</strong> Tokens${fill}
+        ${spendBucket < 0 ? rows.length + ' 笔' : btn('spend-bucket:-1', bars[spendBucket].range + ic('X', 12), '', '清除时段筛选')}</div>
+      <div class="spend-split">${summary(input, total - input)}</div>
+      <div class="spend-bars">${bars
+        .map(({ value, name, range, sent }, i) => {
+          const label = range + ' · ' + u.locale(value) + ' Tokens'
+          const tick = spendPeriod === 1 ? name.slice(0, 2) : name
+          return `<button data-act="spend-bucket:${i}" title="${label}" aria-label="${label}" aria-pressed="${spendBucket === i}" ${value ? '' : 'disabled'}>
+          <span class="spend-column" style="height:${value ? Math.max(4, (58 * value) / peak) : 2}px">
+          <span style="height:${value ? (100 * sent) / value : 0}%"></span></span>${tick}</button>`
+        })
+        .join('')}</div>
+      <div class="spend-head">消费记录${fill}<span>Tokens</span></div>
+      <div class="spend-log">${
+        rows
+          .map(({ i, minute, keys: [a, m, p, b, h], value, sent }) => {
+            const time = pad(Math.floor(minute / 60)) + ':' + pad(minute % 60)
+            return `<details><summary>${acctIcon(a)}
+          <span class="spend-model"><b>${u.models[m]}</b><small>${accounts[a][0]} · ${u.allNames[2][p]}</small></span>
+          <time>${spendPeriod === 2 ? date(i) + ' ' : ''}${time}</time><b>${u.locale(value)}</b>${more}</summary>
+          <div class="spend-breakdown"><b>${conversations[p]}</b> · ${u.allNames[3][b]} · ${u.allNames[4][h]}<div class="spend-split">${summary(sent, value - sent)}</div></div>
+        </details>`
+          })
+          .join('') || '<p>这段时间没有消费记录</p>'
+      }</div>
+      ${btn('page:usage', '查看完整用量分析' + ic('ArrowUpRight', 14), 'spend-report')}
+    </section>`
   }
   function headControls() {
     return `<div class="traffic"><div><i></i><i></i><i></i></div></div>`
@@ -477,7 +561,7 @@
         fill +
         btn('pop:model', modelLabel + down, 'modelpick', '选择账户、模型与等级')
     return `<div class="composer-wrap"><div class="compose-inner">${work.queue()}<div class="composer">${work.references()}${centerBots.invites.address()}<textarea aria-label="消息草稿" id="draft" rows="2" placeholder="${esc(placeholder)}">${esc(value)}</textarea><div class="composeactions fl">${ib('pop:attach', 'Plus', '添加内容', 18)}${ib('pop:sessionTools', 'Layers', '会话工具', 17, data.sessionTools?.[key()]?.length ? 'sel' : '')}${centerBots.composerInfo()}${controls}${ib('voice', details.listening ? 'Pause' : 'Mic', '语音输入', 16, 'mic ' + (details.listening ? 'sel' : ''))}${btn('send', ic(stop ? 'Square' : 'ArrowUp', stop ? 11 : 17), 'send' + (invited ? ' pi-send' : ''), stop ? '暂停任务' : '发送')}</div></div>
-<div class="statusbar fl">${btn('pop:quota', chip('额度 ' + a[5], a[6]), '', '查看账户额度')}${workspace.currentTree() ? btn('treeinfo', ic('PanelsTopLeft', 13) + '<span class="el">' + esc(workspace.currentTree().name) + '</span>' + down, 'treebtn') : ''}${fill}${chip(ic('Terminal', 12) + cli(acct, modelId), 'agent')}</div>
+<div class="statusbar fl">${btn('pop:quota', chip('额度 ' + a[5], a[6]), '', '查看消费详情')}${workspace.currentTree() ? btn('treeinfo', ic('PanelsTopLeft', 13) + '<span class="el">' + esc(workspace.currentTree().name) + '</span>' + down, 'treebtn') : ''}${fill}${chip(ic('Terminal', 12) + cli(acct, modelId), 'agent')}</div>
 ${
   pop === 'sessionTools'
     ? sessionTools(recipient)
@@ -795,6 +879,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     main.classList.toggle('wide', wide)
     main.classList.toggle('noleft', !side)
     workspace.rememberTab()
+    if (board === 'account-dialog') renderAccountRows(accountInfo, accounts, defaultModel()[0])
     const nav = side && !wide ? rail() : ''
     if (secondary) {
       main.innerHTML = nav
@@ -813,6 +898,8 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     }
     main.insertAdjacentHTML('beforeend', centerBots.popup() + remote.display())
     menuMount()
+    const filter = main.querySelector('.spend-filter select')
+    if (filter) filter.onchange = () => act('spend-account:' + filter.value)
     main.querySelectorAll('[data-scroll]').forEach((el) => {
       const pos = scrollMemo[el.dataset.scroll]
       if (pos) {
@@ -939,6 +1026,15 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     if (!['account', 'model', 'level', 'applymodel'].includes(a)) dismissModel()
     pop = ''
     switch (a) {
+      case 'spend-account':
+      case 'spend-period':
+      case 'spend-bucket':
+        if (a === 'spend-account') spendAccount = n
+        if (a === 'spend-period') spendPeriod = n
+        spendBucket = a === 'spend-bucket' && n !== spendBucket ? n : -1
+        pop = 'quota'
+        focus = a === 'spend-account' ? '.spend-filter select' : '[data-act="' + id + '"]'
+        break
       case 'sessionTool': {
         const overrides = (data.sessionTools ??= {})
         const disabled = new Set(overrides[key()])

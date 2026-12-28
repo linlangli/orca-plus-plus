@@ -133,7 +133,8 @@ function nexusStudio(feed) {
         r === n - 1 ? remain : Math.min(remain, Math.round(remaining() * (0.45 + 1.1 * random())))
       remain -= value
       let sent = Math.round(value * (0.6 + 0.29 * random()))
-      records.push({ i, keys: [a, m, p, b, h], value, sent })
+      const minute = Math.floor((1200 * (r + 0.15 + (value % 70) / 100)) / n)
+      records.push({ i, minute, keys: [a, m, p, b, h], value, sent })
       function remaining() {
         return remain / (n - r)
       }
@@ -339,6 +340,7 @@ function nexusStudio(feed) {
     modes,
     seedState,
     dates,
+    records,
     dayLabel,
     stat,
     ink,

@@ -82,3 +82,41 @@
     form.querySelector('[data-action="cancel-add"]').click()
   })
 })()
+
+function renderAccountRows(info, accounts, preferred) {
+  const rows = document.querySelector('#account-rows')
+  const marks = document.querySelectorAll('#account-form [data-provider]')
+  rows.replaceChildren()
+  for (const [i, [name, plan]] of accounts.entries()) {
+    const brand = info.brands[i]
+    const row = document.createElement('button')
+    row.type = 'button'
+    row.className = 'account-item'
+    row.dataset.act = 'page:accounts:' + i
+    row.innerHTML = `<span class="identity"><span class="account-avatar"></span>
+      <span class="account-name">${name}</span>${i === preferred ? '<small>默认</small>' : ''}</span>
+      <span class="account-plan">${plan}</span><span class="account-limits"></span>`
+    const avatar = row.querySelector('.account-avatar')
+    avatar.append(marks[brand].firstElementChild.cloneNode(true))
+    avatar.title = brand === 3 ? '已配置' : '已连接'
+    const label = row.querySelector('.account-name')
+    label.title = [label.textContent, info.emails[i]].filter(Boolean).join(' · ')
+    row.querySelector('.account-plan').title = plan
+    const limits = row.querySelector('.account-limits')
+    function limit(period, value, reset) {
+      if (!value) return
+      const unit = document.createElement('span')
+      unit.title = [period, value, reset].filter(Boolean).join(' · ')
+      const amount = document.createElement('b')
+      amount.textContent = value.replace('剩余 ', '')
+      if (value.includes('%') && Number.parseFloat(amount.textContent) < 20)
+        amount.className = 'low'
+      unit.append(period, amount)
+      limits.append(unit)
+    }
+    const balance = info.quota[i]
+    limit(brand === 3 || balance === '未提供' ? '' : info.buckets[i], balance, info.resets[i])
+    limit(brand === 2 ? 'Claude' : '每周', info.altQuota[i], info.altReset[i])
+    rows.append(row)
+  }
+}

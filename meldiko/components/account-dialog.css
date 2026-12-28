@@ -26,9 +26,7 @@
     0 0 0 1px #ffffff0d;
 }
 .account-sheet header,
-.account-sheet button,
-.account-sheet .account-item,
-.account-sheet .labels {
+.account-sheet button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -74,45 +72,125 @@
     transform: rotate(1turn);
   }
 }
-.account-sheet .account-item {
-  padding: 12px 0;
-  gap: 8px;
+.account-sheet[data-when='list'] {
+  width: min(560px, 95vw);
 }
-.account-sheet .account-item + .account-item {
-  margin-top: 4px;
+.account-sheet[data-when='list'] header {
+  margin-bottom: 18px;
+}
+.account-sheet .account-columns,
+.account-sheet button.account-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 136px 192px;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  white-space: nowrap;
+}
+.account-sheet .account-columns {
+  color: #aaa;
+  margin-bottom: 5px;
+}
+.account-sheet .account-item {
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  height: 50px;
+  padding-inline: 8px;
+  border-radius: var(--radius);
+  color: inherit;
+}
+.account-sheet .identity,
+.account-sheet .account-limits,
+.account-sheet .account-limits > span {
+  display: flex;
+  align-items: center;
 }
 .account-sheet .identity {
-  flex: 1;
   min-width: 0;
-  font-size: var(--detail);
-  line-height: 20px;
+  gap: 12px;
+  font-size: var(--body);
   font-weight: 500;
 }
-.account-sheet .labels {
-  gap: 6px;
-  margin-top: 4px;
-  flex-wrap: wrap;
+.account-sheet .account-avatar {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
 }
-.account-sheet .labels span,
-.account-sheet .connected {
+.account-sheet button .account-avatar > :is(img, svg) {
+  width: 22px;
+  height: 22px;
+}
+.account-avatar::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  right: -2px;
+  width: 6px;
+  height: 6px;
+  background: #86e2b1;
+  border: 2px solid #262626;
+  border-radius: 50%;
+}
+.account-sheet .account-name,
+.account-sheet .account-plan {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.account-sheet .identity small {
+  margin-left: -5px;
   font-size: 11px;
-  line-height: 16px;
-  font-weight: 500;
-  padding: 2px 8px;
+  font-weight: 400;
+  color: #aaa;
+}
+.account-sheet .account-plan {
+  justify-self: start;
+  font-size: var(--small);
+  padding: 3px 8px;
   border-radius: 6px;
   color: #e0e0e0;
   background: var(--desk-hair);
+  box-sizing: border-box;
+}
+.account-sheet .account-limits {
   font-variant-numeric: tabular-nums;
+  color: #aaa;
+  gap: 14px;
 }
-.account-sheet .labels .balance {
+.account-sheet .account-limits > span {
+  gap: 6px;
+}
+.account-sheet .account-limits > span:first-child:not(:only-child) {
+  width: 88px;
+}
+.account-limits b {
   color: #a9cbff;
-  background: #86b5ff1c;
+  font-size: var(--label);
+  font-weight: 550;
 }
-.account-sheet .connected {
-  color: #86e2b1;
-  background: #54d68a1f;
-  white-space: nowrap;
-  padding: 3px 9px;
+.account-limits .low {
+  color: var(--tone-e2a044);
+}
+@media (max-width: 560px) {
+  .account-sheet[data-when='list'] {
+    padding: 14px;
+  }
+  .account-sheet .account-columns,
+  .account-sheet button.account-item {
+    grid-template-columns: minmax(0, 1fr) minmax(68px, 24%) 166px;
+    gap: 6px;
+  }
+  .account-sheet .account-limits {
+    gap: 6px;
+  }
+  .account-sheet .account-limits > span:first-child:not(:only-child) {
+    width: 80px;
+  }
+  .account-sheet .identity small {
+    display: none;
+  }
 }
 .account-sheet p {
   margin: 12px 0 0;
@@ -154,7 +232,7 @@
 .account-sheet summary {
   cursor: pointer;
 }
-.account-sheet > .account-item + details {
+.account-sheet #account-rows + details {
   border-top: 1px solid var(--desk-hair);
   padding-top: 14px;
 }
