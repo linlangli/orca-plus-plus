@@ -186,6 +186,15 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
             lastContext = tokens
           }
         } else if (frame.type === 'result') {
+          const usage = readRecord(frame.usage)
+          if (typeof usage.input_tokens === 'number' && typeof usage.output_tokens === 'number') {
+            input.onSpend(
+              usage.input_tokens +
+                Number(usage.cache_creation_input_tokens ?? 0) +
+                Number(usage.cache_read_input_tokens ?? 0),
+              usage.output_tokens
+            )
+          }
           if (frame.is_error || frame.subtype !== 'success' || !started || outstanding.size) {
             return fail()
           }

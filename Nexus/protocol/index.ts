@@ -24,12 +24,7 @@ import { remoteRoute, routeRequest, type RouteState, type Selection } from './ro
 import * as profiles from './profiles'
 export const impact = z.array(z.object({ title: z.string(), queued: z.number() }))
 import { libraryAction, appearance, type LibraryAction } from './library'
-import {
-  projectAction,
-  type MemoryEntry,
-  type ProjectSettings,
-  type ProjectAction
-} from './project'
+import * as project from './project'
 import { workAction, type WorkAction, type WorkResult } from './workbench'
 import { integrationAction, type IntegrationAction, type IntegrationView } from './integrations'
 const local = [
@@ -37,10 +32,11 @@ const local = [
   z.strictObject({ method: z.literal('network'), action: networkControl }),
   z.strictObject({ method: z.literal('work'), workspaceId: id, action: workAction }),
   z.strictObject({ method: z.literal('organize'), id, action: libraryAction }),
-  z.strictObject({ method: z.literal('project'), workspaceId: id, action: projectAction }),
+  z.strictObject({ method: z.literal('project'), workspaceId: id, action: project.projectAction }),
   z.strictObject({ method: z.literal('bot'), action: botAction }),
   z.strictObject({ method: z.literal('impact'), profile: profiles.profileId }),
   z.strictObject({ method: z.literal('probeProvider'), input: profiles.providerProbe }),
+  z.strictObject({ method: z.literal('tokenHistory') }),
   z.strictObject({ method: z.literal('accountOverview') }),
   z.strictObject({ method: z.literal('importOrca'), renew: profiles.profileId.optional() }),
   z.strictObject({ method: z.literal('profiles'), action: profiles.profileAction }),
@@ -233,6 +229,7 @@ export type NexusBridge = {
   impact(profile: string): Promise<z.infer<typeof impact>>
   probeProvider(input: profiles.ProviderProbe): Promise<string[]>
   proxy(action: profiles.ProxyAction): Promise<string>
+  tokenHistory(): Promise<profiles.TokenRecord[]>
   accountOverview(): Promise<profiles.AccountOverview>
   importOrca(renew?: string): Promise<z.infer<typeof profiles.importSummary>>
   profiles(action: profiles.ProfileAction): Promise<profiles.ProfileInfo[]>
@@ -265,10 +262,10 @@ export type NexusBridge = {
   deleteChat(sessionId: string, runId: string | null): Promise<void>
   project(
     id: string,
-    action: ProjectAction
+    action: project.ProjectAction
   ): Promise<{
-    history?: MemoryEntry[]
-    settings: ProjectSettings
+    history?: project.MemoryEntry[]
+    settings: project.ProjectSettings
     sessionId?: string
   }>
   bot(action: BotAction): Promise<{ id: string; settings?: BotSettings }>

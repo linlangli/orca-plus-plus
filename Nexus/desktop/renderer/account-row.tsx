@@ -2,7 +2,7 @@ import { accountName, emptyPersonal } from './account-name'
 import { profileIcons, iconOf } from './profile-icons'
 import type { ProfileInfo } from '../../protocol/profiles'
 import type { AccountAction, AccountState } from '../../protocol/account'
-import { QuotaBadge } from './quota-badge'
+import { windowLabel } from './quota-badge'
 
 export function AccountRow({
   preferred,
@@ -25,7 +25,7 @@ export function AccountRow({
   const Icon = profileIcons[iconOf(profile)].Icon
   const connected = state?.status === 'signedIn' || state?.status === 'external'
   const checking = !state || !!action
-  const label = source
+
   if (!profile.disabled && emptyPersonal(profile, state) && !action) {
     return null
   }
@@ -54,48 +54,73 @@ export function AccountRow({
                   : state?.status === 'signedOut'
                     ? state.label
                     : '连接失败'
+  const windows =
+    state?.status === 'signedIn'
+      ? state.limits?.length
+        ? state.limits.toSorted((a, b) => Number(b.minutes === 10080) - Number(a.minutes === 10080))
+        : state.remaining !== undefined
+          ? [{ minutes: state.minutes, remaining: state.remaining, reset: undefined }]
+          : []
+      : []
+  const kind = plan && plan.length <= 24 ? plan : profileIcons[profile.provider].label
+  const showLimits = connected && !profile.disabled && !action && !stale
   return (
     <button
       type="button"
-      className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-xl px-2 py-3 text-left transition-colors hover:bg-accent disabled:cursor-default disabled:hover:bg-transparent"
-      aria-label={`编辑账户 ${source}`}
+      className={`${
+        accountGrid
+      } -mx-2 w-[calc(100%+1rem)] rounded-xl px-2 py-3 text-left transition-colors hover:bg-accent disabled:cursor-default disabled:hover:bg-transparent`}
+      aria-label={`编辑账户 ${source}，${status}`}
       disabled={disabled}
       onClick={edit}
     >
       <span
-        title={source}
-        className="flex size-5 shrink-0 items-center justify-start text-muted-foreground"
+        className="flex min-w-0 items-center gap-3 text-sm font-medium"
+        title={state?.status === 'signedIn' ? state.label : profile.name}
       >
-        <Icon className="size-5" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-settings-detail font-medium" title={label}>
-          <span className="truncate">{label}</span>
-          {preferred && <span className="shrink-0 text-2xs text-muted-foreground">默认</span>}
+        <span className="relative shrink-0" title={status}>
+          <Icon className="size-5.5" />
+          {showLimits && (
+            <span className="absolute -right-0.5 bottom-0 size-1.5 rounded-full bg-status-success ring-2 ring-popover" />
+          )}
         </span>
-        {connected && (
-          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-2xs font-medium leading-4">
-            <span className="rounded-md bg-foreground/10 px-2 py-0.5">{plan || 'ChatGPT'}</span>
-            {state?.status === 'external' ? (
-              <span className="truncate">{state.label}</span>
-            ) : (
-              <QuotaBadge usage={state} compact />
-            )}
-          </span>
-        )}
+        <span className="truncate">{source}</span>
+        {preferred && <span className="-ml-1 shrink-0 text-2xs text-muted-foreground">默认</span>}
       </span>
       <span
-        role="status"
-        className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-[3px] text-2xs font-medium leading-4 ${
-          status === '已连接'
-            ? 'bg-status-success-background text-status-success'
-            : status === '更新失败' || status === '连接失败'
-              ? 'bg-status-warning-background text-status-warning-foreground'
-              : 'bg-foreground/10 text-muted-foreground'
-        }`}
+        title={plan || kind}
+        className="max-w-full truncate justify-self-start rounded-md bg-foreground/10 px-2 py-0.5 font-medium"
       >
-        {status}
+        {kind}
+      </span>
+      <span
+        className="grid grid-cols-2 items-center gap-2 whitespace-nowrap text-muted-foreground tabular-nums"
+        role="status"
+      >
+        {showLimits && windows.length ? (
+          windows.map((w, index) => (
+            <span
+              key={index}
+              className={`flex min-w-0 items-center justify-center gap-1 rounded-md px-1.5 py-0.5 font-medium ${w.remaining < 20 ? 'bg-status-warning-background text-status-warning-foreground' : 'bg-theme-accent/10 text-theme-accent'}`}
+              title={w.reset ? `${new Date(w.reset * 1000).toLocaleString()} 重置` : undefined}
+            >
+              <span className="truncate">
+                {windowLabel(w.minutes) ||
+                  (windows.length > 1 ? (index ? '次要' : '主要') : '剩余')}
+              </span>
+              <span>{w.remaining}%</span>
+            </span>
+          ))
+        ) : (
+          <span
+            className="col-span-2 max-w-full truncate justify-self-start rounded-md bg-foreground/5 px-2 py-0.5"
+            title={state?.label}
+          >
+            {showLimits ? (state?.status === 'external' ? '未提供额度' : '暂无额度数据') : status}
+          </span>
+        )}
       </span>
     </button>
   )
 }
+export const accountGrid = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_11.5rem] items-center gap-3'

@@ -141,7 +141,10 @@ export async function runGemini(input: AgentInput) {
         input.onEvent('delta', frame.content)
       } else if (frame.type === 'result') {
         ok = frame.status === 'success'
-        const usedTokens = readRecord(frame.stats).input_tokens
+        const { input_tokens: usedTokens, output_tokens: output } = readRecord(frame.stats)
+        if (typeof usedTokens === 'number' && typeof output === 'number') {
+          input.onSpend(usedTokens, output)
+        }
         if (ok && typeof usedTokens === 'number' && usedTokens > 0) {
           input.onContext({ usedTokens })
         }

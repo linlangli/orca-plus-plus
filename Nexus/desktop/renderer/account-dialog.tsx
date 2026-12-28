@@ -7,7 +7,7 @@ import { explain } from './session-state'
 import { DeleteProfileConfirmation } from './delete-profile-confirmation'
 import { ProfileForm } from './profile-form'
 import { sourceOf, type ProfileInfo } from '../../protocol/profiles'
-import { AccountRow } from './account-row'
+import { AccountRow, accountGrid } from './account-row'
 import type { useAccountData } from './account-data'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Plus, ArrowUpRight, CircleUserRound, RefreshCw, X } from 'lucide-react'
@@ -146,12 +146,17 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
     }
   }
 
-  const connected = state?.status === 'signedIn' || state?.status === 'external'
+  const note =
+    fromComposer && (state?.status === 'signedIn' || state?.status === 'external')
+      ? '草稿已保留，返回会话后再发送。'
+      : state?.status === 'unavailable'
+        ? state.detail
+        : undefined
   return (
     <dialog
       ref={dialog}
       aria-labelledby="account-title"
-      className="fixed inset-0 m-auto w-full max-w-md max-h-[85vh] overflow-y-auto rounded-2xl bg-popover p-5 text-xs leading-5 text-popover-foreground shadow-floating backdrop:bg-black/50 backdrop:backdrop-blur-[3px]"
+      className={`fixed inset-0 m-auto w-[95vw] ${form ? 'max-w-md' : 'max-w-[560px]'} max-h-[85vh] overflow-y-auto rounded-2xl bg-popover p-5 text-xs leading-5 text-popover-foreground shadow-floating backdrop:bg-black/50 backdrop:backdrop-blur-[3px]`}
       onCancel={(e) => {
         e.preventDefault()
         close()
@@ -278,6 +283,11 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
         </div>
       ) : (
         <div className="my-3 space-y-1">
+          <div className={`${accountGrid} pt-1 text-muted-foreground`}>
+            <span>账户名称</span>
+            <span>类型</span>
+            <span>剩余额度</span>
+          </div>
           {!profiles.length && <p className="py-2 text-muted-foreground">正在读取账户…</p>}
           {profiles.map((profile) => (
             <AccountRow
@@ -330,15 +340,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
       {waiting ? (
         <AccountAuthorization state={state} answer={answer} setAnswer={setAnswer} />
       ) : (
-        !form && (
-          <p className="text-muted-foreground">
-            {connected && fromComposer
-              ? '草稿已保留，返回会话后再发送。'
-              : state?.status === 'external' || state?.status === 'unavailable'
-                ? state.detail
-                : '可在输入框切换账户和模型，聊天记录会保留。'}
-          </p>
-        )
+        !form && note && <p className="mt-2 text-muted-foreground">{note}</p>
       )}
       {error && (
         <p role="alert" className="mt-2 text-destructive">

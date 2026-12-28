@@ -112,9 +112,7 @@ async function serve() {
       throw new Error('无效请求，请核对参数和协议版本')
     }
     const { hostId, command: c } = parsed.data
-    if (c.method !== 'attention') {
-      lastCall = Date.now()
-    }
+    lastCall = c.method === 'attention' ? lastCall : Date.now()
     if (hostId !== journal.hostId) {
       throw new Error('执行主机已变更，请重新连接')
     }
@@ -139,6 +137,8 @@ async function serve() {
         return journal.links.impact(c.profile, (id) => routing.read(id).profile === c.profile)
       case 'probeProvider':
         return probeProvider(routing.registry, c.input)
+      case 'tokenHistory':
+        return journal.threads.history()
       case 'accountOverview':
         return routing.overview()
       case 'importOrca': {

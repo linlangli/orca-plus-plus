@@ -17,7 +17,7 @@ export function openCodexThread(
   cwd: string,
   policy: ReturnType<typeof codexPermissions>,
   result: Frame,
-  ready: (id: string, prefix: string) => void
+  ready: (id: string, prefix: string, model?: string) => void
 ) {
   if (result.requiresOpenaiAuth !== false && !result.account) {
     throw new Error('请先在执行主机上登录 Nexus 专用的 Codex 账户')
@@ -87,7 +87,7 @@ export function openCodexThread(
       'notice',
       `Codex · ${redactString(readString(result, 'model') ?? '默认模型')} · ${policy.label}`
     )
-    const sendPrompt = (prefix = '') => ready(id, prefix)
+    const sendPrompt = (prefix = '') => ready(id, prefix, readString(result, 'model') ?? undefined)
     if (!input.history.length) {
       return sendPrompt()
     }

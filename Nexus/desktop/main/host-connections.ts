@@ -161,3 +161,10 @@ export function hostConnections() {
   }
   return { manager, connection, request, attention, network, copyPairingLink, setupServe }
 }
+
+export function localOnly(name: unknown) {
+  if (name !== '') {
+    throw new Error('此操作仅允许在执行主机本地完成')
+  }
+  return name
+}

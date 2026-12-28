@@ -47,7 +47,7 @@ export function AccountNetwork({ onSave }: { onSave: () => Promise<unknown> }) {
       if (kind === 'save') {
         setSaved(result)
         setUrl(result)
-        setFeedback('已保存，新请求将使用此设置。')
+        setFeedback('已保存')
         await onSave()
       } else {
         setFeedback(result)
@@ -61,7 +61,7 @@ export function AccountNetwork({ onSave }: { onSave: () => Promise<unknown> }) {
   }
   return (
     <details
-      className="my-3 border-t border-border pt-3"
+      className="mt-3 border-t border-border pt-3"
       onToggle={(e) => {
         if (e.currentTarget.open) {
           void window.nexus.accountOverview().then(
@@ -78,7 +78,7 @@ export function AccountNetwork({ onSave }: { onSave: () => Promise<unknown> }) {
         <Input
           aria-label="代理地址"
           disabled={!!busy}
-          placeholder="127.0.0.1:7890"
+          placeholder="留空跟随环境"
           value={url}
           onChange={(e) => {
             setUrl(e.target.value)
@@ -86,10 +86,21 @@ export function AccountNetwork({ onSave }: { onSave: () => Promise<unknown> }) {
           }}
         />
         <div className="flex items-center gap-2">
-          <span className="mr-auto text-muted-foreground">留空跟随环境</span>
+          <div role="status" className="mr-auto min-w-0">
+            {feedback && (
+              <span
+                className={`inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-0.5 font-medium tabular-nums ${failed ? 'bg-destructive/10 text-destructive' : 'bg-status-success-background text-status-success'}`}
+                title={feedback}
+              >
+                <span className="size-1.5 shrink-0 rounded-full bg-current" />
+                <span className="break-words">{feedback}</span>
+              </span>
+            )}
+          </div>
           <Button
             size="sm"
             variant="outline"
+            className="shrink-0"
             disabled={!!busy || !url.trim()}
             onClick={() => void run('test')}
           >
@@ -97,25 +108,24 @@ export function AccountNetwork({ onSave }: { onSave: () => Promise<unknown> }) {
           </Button>
           <Button
             size="sm"
+            className="shrink-0"
             disabled={!!busy || (url === saved && !failed)}
             onClick={() => void run('save')}
           >
             保存
           </Button>
         </div>
-        {feedback && (
-          <p role="status" className={failed ? 'text-destructive' : 'text-muted-foreground'}>
-            {feedback}
-          </p>
-        )}
-        {!timing && (
-          <p className="text-muted-foreground">完成一次 Codex 对话后，可在此查看响应耗时。</p>
-        )}
         {timing && (
-          <p className="text-muted-foreground">
-            最近一次 Codex 对话共 {(timing.total / 1000).toFixed(1)} 秒<br />
-            启动 {timing.startup} ms · 准备会话 {timing.prepare} ms · 等待首字 {timing.first} ms
-          </p>
+          <details className="text-muted-foreground tabular-nums">
+            <summary className="cursor-pointer">
+              最近一次 Codex 响应 · {(timing.total / 1000).toFixed(1)} 秒
+            </summary>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              <span className="rounded-md bg-foreground/5 px-2">启动 {timing.startup} ms</span>
+              <span className="rounded-md bg-foreground/5 px-2">准备 {timing.prepare} ms</span>
+              <span className="rounded-md bg-foreground/5 px-2">首字 {timing.first} ms</span>
+            </div>
+          </details>
         )}
       </div>
     </details>

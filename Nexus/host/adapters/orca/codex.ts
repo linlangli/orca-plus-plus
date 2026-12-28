@@ -32,7 +32,12 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
   const { rpc, reused, release } = acquireCodex(home, cwd, input, receive, relayUrl)
   let succeeded = false
 
-  function sendPrompt(id: string, prefix: string) {
+  let activeModel: string | undefined
+  let lastTotal = -1
+  let sent = 0
+  let received = 0
+  function sendPrompt(id: string, prefix: string, model?: string) {
+    activeModel = model
     threadId = id
     input.signal.throwIfAborted()
     timing.turn()
@@ -193,6 +198,23 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
       return rpc.settle(new Error('Codex 已撤回审批，请核对任务状态'))
     }
     if (method === 'thread/tokenUsage/updated' && (!params.turnId || params.turnId === turnId)) {
+      const usage = readRecord(params.tokenUsage)
+      const total = readRecord(usage.total).totalTokens
+      const { inputTokens, outputTokens } = readRecord(usage.last)
+      if (
+        params.turnId === turnId &&
+        typeof total === 'number' &&
+        total > lastTotal &&
+        typeof inputTokens === 'number' &&
+        typeof outputTokens === 'number' &&
+        inputTokens >= 0 &&
+        outputTokens >= 0
+      ) {
+        lastTotal = total
+        sent += inputTokens
+        received += outputTokens
+        input.onSpend(sent, received, activeModel)
+      }
       const used = readCodexContextUsage(params, Date.now())?.used
       if (used?.kind === 'report') {
         input.onContext({ usedTokens: used.usedTokens, windowTokens: used.windowTokens })

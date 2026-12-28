@@ -40,6 +40,18 @@ export const profileInfo = z.strictObject({
   models: z.array(modelId).max(80),
   endpoint: endpoint.optional()
 })
+export const tokenRecord = z.object({
+  runId: z.uuid(),
+  profile: profileId,
+  agent: z.string(),
+  model: z.string(),
+  at: z.number(),
+  input: z.number().int().nonnegative(),
+  output: z.number().int().nonnegative(),
+  project: z.string().nullable(),
+  title: z.string()
+})
+export type TokenRecord = z.infer<typeof tokenRecord>
 export const accountOverview = z.strictObject({
   preferred: profileId,
   timing: z

@@ -127,6 +127,13 @@ export async function dispatchTurn(
           ? projectTool(target.cwd, (text) => onEvent('tool', text), turn.edit)
           : undefined,
       markPending,
+      onSpend: (sent, received, model) =>
+        journal.threads.record(
+          runId,
+          { profile: choice.profile, agent, model: model ?? choice.model },
+          sent,
+          received
+        ),
       onContext: (report) => {
         usage = report
       },

@@ -25,6 +25,7 @@ export type AgentInput = {
   rebuild: () => HistoryMessage[]
   signal: AbortSignal
   markPending: () => void
+  onSpend: (input: number, output: number, model?: string) => void
   onContext: (report: ContextReport) => void
   onThread: (id: string) => void
   onReady: (steer: Steer) => void

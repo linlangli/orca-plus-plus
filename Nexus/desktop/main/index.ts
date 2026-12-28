@@ -2,7 +2,7 @@ import { decision } from '../../protocol/questions'
 import { importAccounts } from './import-accounts'
 import { accountProxy } from './account-proxy'
 import { computer } from './computers'
-import { hostConnections } from './host-connections'
+import { hostConnections, localOnly } from './host-connections'
 import { workspaceTools } from './workspace-tools'
 import { isolatePreview } from './preview-policy'
 import { integrationAction } from '../../protocol/integrations'
@@ -74,12 +74,9 @@ async function open() {
   handle('hosts', async () => manager.list())
   handle('managePeer', (input) => manager.run(input))
   handle('attention', attention)
-  function localOnly(name: unknown) {
-    if (name !== '') {
-      throw new Error('此操作仅允许在执行主机本地完成')
-    }
-    return name
-  }
+  handle('tokenHistory', async (name) =>
+    profiles.tokenRecord.array().parse(await request(localOnly(name), { method: 'tokenHistory' }))
+  )
   handle('routing', async (name, input) =>
     routeState.parse(
       await request(localOnly(name), { method: 'routing', input: routeRequest.parse(input) })

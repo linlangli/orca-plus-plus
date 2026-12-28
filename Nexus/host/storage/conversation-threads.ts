@@ -29,7 +29,31 @@ export const conversationThreadSchema = `CREATE TABLE IF NOT EXISTS conversation
 export class ConversationThreads {
   constructor(private readonly db: Database) {}
 
+  record(runId: string, route: Destination, input: number, output: number) {
+    if (![input, output].every((n) => Number.isSafeInteger(n) && n >= 0) || (!input && !output)) {
+      return
+    }
+    this.db
+      .prepare(`INSERT INTO token_spend(runId,profile,agent,model,at,input,output)
+      VALUES(?,?,?,?,?,?,?) ON CONFLICT(runId) DO UPDATE SET
+      at=excluded.at,input=excluded.input,output=excluded.output`)
+      .run(runId, route.profile, route.agent, route.model ?? route.agent, Date.now(), input, output)
+  }
+
+  history() {
+    return this.db
+      .prepare(`SELECT t.*,s.title,p.name AS project FROM token_spend t
+      JOIN runs r ON r.id=t.runId JOIN sessions s ON s.id=r.sessionId
+      JOIN workspaces w ON w.id=s.workspaceId LEFT JOIN projects p ON p.id=w.projectId
+      WHERE t.at>=? ORDER BY t.at DESC LIMIT 2001`)
+      .all(Date.now() - 31 * 86400000)
+  }
+
   recover() {
+    this.db.exec(`CREATE TABLE IF NOT EXISTS token_spend(
+      runId TEXT PRIMARY KEY REFERENCES runs(id) ON DELETE CASCADE,profile TEXT NOT NULL,
+      agent TEXT NOT NULL, model TEXT NOT NULL,at INTEGER NOT NULL,input INTEGER NOT NULL,output INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS token_spend_time ON token_spend(at);`)
     this.db.exec('DELETE FROM conversation_threads WHERE pending IS NOT NULL')
   }
 
