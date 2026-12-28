@@ -17,7 +17,7 @@ export class ChatStore {
     if (a.kind === 'edit') {
       this.update(a.id, a.settings)
     } else {
-      this.remove(a.id, a.runId, true)
+      this.remove(a.id, a.runId, 'bot')
     }
     return { id: a.id }
   }
@@ -104,12 +104,20 @@ export class ChatStore {
     })
   }
 
-  remove(id: string, runId: string | null, destroy = false) {
+  remove(
+    id: string,
+    runId: string | null,
+    target: 'bot' | 'chat' | { projectId: string } = 'chat'
+  ) {
+    const project = typeof target === 'object'
+    const destroy = target === 'bot'
     transaction(this.db, () => {
       const row = this.db
         .prepare(`SELECT s.status,s.runId FROM sessions s JOIN workspaces w ON s.workspaceId=w.id
-        WHERE s.id=? AND w.id=s.id AND w.kind='chat'`)
-        .get(id)
+        WHERE s.id=? AND ((? IS NULL AND w.id=s.id AND w.kind='chat')
+          OR (w.kind='folder' AND w.projectId=? AND w.archived=0
+            AND s.id NOT IN (SELECT id FROM archived_sessions)))`)
+        .get(id, project ? target.projectId : null, project ? target.projectId : null)
       if (!row || row.runId !== runId) {
         throw new Error('聊天已变化，请重新确认')
       }
@@ -118,6 +126,14 @@ export class ChatStore {
         this.db.prepare('SELECT 1 FROM message_queue WHERE sessionId=?').get(id)
       ) {
         throw new Error('请先结束任务并处理排队消息')
+      }
+      if (this.db.prepare('SELECT 1 FROM merge_sources WHERE sourceId=?').get(id)) {
+        throw new Error('此会话被其他会话引用，请改用归档以保留来源。')
+      }
+      if (project) {
+        this.db
+          .prepare('DELETE FROM file_edits WHERE runId IN (SELECT id FROM runs WHERE sessionId=?)')
+          .run(id)
       }
       this.db
         .prepare('DELETE FROM supplements WHERE runId IN (SELECT id FROM runs WHERE sessionId=?)')
@@ -138,7 +154,9 @@ export class ChatStore {
           .run(id)
       } else {
         this.db.prepare('DELETE FROM sessions WHERE id=?').run(id)
-        this.db.prepare('DELETE FROM workspaces WHERE id=?').run(id)
+        if (!project) {
+          this.db.prepare('DELETE FROM workspaces WHERE id=?').run(id)
+        }
       }
     })
     // SQLite may reuse the last event sequence after deletion.

@@ -301,7 +301,9 @@ export function Sidebar({
                     <WorkspaceRow
                       hostId={snapshot.hostId}
                       key={w.id}
-                      sessionActions={library.session}
+                      sessionActions={(id, s) =>
+                        local ? [...library.session(id, s.id), removal.action(s, false, id)] : []
+                      }
                       workspace={w}
                       name={w.id === project.id && w.name === project.name ? '主工作区' : w.name}
                       {...{ items, session, row, addSession, openWorkspace, choose, rename, merge }}

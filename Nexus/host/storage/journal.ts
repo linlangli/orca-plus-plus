@@ -149,6 +149,10 @@ export class Journal {
   }
 
   organize(id: string, action: LibraryAction) {
+    if (action.kind === 'deleteSession') {
+      this.chats.remove(action.id, action.runId, { projectId: id })
+      return null
+    }
     return organize(this.db, id, action)
   }
   archive(workspaceId: string, archived: boolean) {

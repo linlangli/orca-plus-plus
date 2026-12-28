@@ -10,6 +10,7 @@ export const libraryAction = z.discriminatedUnion('kind', [
     ids: z.array(z.uuid()).min(1).max(500),
     archive: z.boolean()
   }),
+  z.strictObject({ kind: z.literal('deleteSession'), id: z.uuid(), runId: z.uuid().nullable() }),
   z.strictObject({ kind: z.literal('remove') }),
   z.strictObject({ kind: z.literal('restore') }),
   z.strictObject({

@@ -10,7 +10,11 @@ export function initLibrary(db: Database) {
  CREATE TABLE IF NOT EXISTS removed_projects(id TEXT PRIMARY KEY REFERENCES projects(id),active TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS project_styles(id TEXT PRIMARY KEY REFERENCES projects(id),icon TEXT NOT NULL,tone TEXT NOT NULL)`)
 }
-export function organize(db: Database, id: string, action: LibraryAction) {
+export function organize(
+  db: Database,
+  id: string,
+  action: Exclude<LibraryAction, { kind: 'deleteSession' }>
+) {
   return transaction(db, () => {
     const root = db.prepare('SELECT path FROM workspaces WHERE id=? AND projectId=id').get(id)
     if (!root) {

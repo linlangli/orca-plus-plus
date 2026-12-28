@@ -31,7 +31,7 @@ export function WorkspaceRow({
   openWorkspace: (id: string) => void
   choose: (id: string) => void
   rename: Rename
-  sessionActions: (id: string, session: string) => Action[]
+  sessionActions: (id: string, session: Session) => Action[]
   archive: Action[]
   merge: (s: Session) => void
 }) {
@@ -78,22 +78,22 @@ export function WorkspaceRow({
           ...archive
         ]}
       >
-        <div className="flex items-center pl-3">
+        <div className="ml-3 flex items-center">
           <Button
             variant="ghost"
             size="icon-sm"
-            className="size-5 text-muted-foreground"
+            className="h-7 w-8 shrink-0 text-muted-foreground"
             aria-label={`${expanded ? '收起' : '展开'}会话 · ${name}`}
             aria-expanded={expanded}
             onClick={() => toggle(!expanded)}
           >
-            <Chevron />
+            <Chevron className="size-3.5" />
           </Button>
           <Button
             variant="ghost"
             title={w.path}
-            className={row}
-            data-current={session?.workspaceId === w.id}
+            className={`${row} h-7 pl-0.5 text-xs font-medium text-muted-foreground`}
+            data-current={session?.workspaceId === w.id && !expanded}
             onClick={() =>
               pin && items.some((s) => s.id === pin)
                 ? choose(pin)
@@ -136,23 +136,25 @@ export function WorkspaceRow({
                 },
                 renameAction(rename, 'session', s.id, s.title),
                 combine(s),
-                ...sessionActions(w.projectId ?? w.id, s.id)
+                ...sessionActions(w.projectId ?? w.id, s)
               ]}
             >
-              <Button
-                variant="ghost"
-                className={`${row} w-full pl-10`}
-                data-current={s.id === session?.id}
-                onClick={() => choose(s.id)}
-                title={s.title}
-              >
-                <MessageSquare className="size-3.5 text-muted-foreground" />
-                <span className="truncate">
-                  {pin === s.id ? '★ ' : ''}
-                  {s.title}
-                </span>
-                <Activity items={[s]} />
-              </Button>
+              <div className="ml-3 flex">
+                <Button
+                  variant="ghost"
+                  className={`${row} has-[>svg]:pl-2.5`}
+                  data-current={s.id === session?.id}
+                  onClick={() => choose(s.id)}
+                  title={s.title}
+                >
+                  <MessageSquare className="size-4 text-muted-foreground" />
+                  <span className="truncate">
+                    {pin === s.id ? '★ ' : ''}
+                    {s.title}
+                  </span>
+                  <Activity items={[s]} />
+                </Button>
+              </div>
             </Actions>
           ))}
     </>
