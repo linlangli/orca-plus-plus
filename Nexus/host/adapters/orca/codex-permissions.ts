@@ -2,11 +2,13 @@ import { codexStructuredPermissionPolicy } from '../../../core/shared/agent-laun
 
 export function codexPermissions(input: {
   chat: boolean
+  nativeProject?: boolean
   tool?: unknown
   readOnly?: boolean
   fullAccess?: boolean
 }) {
-  const full = !!input.fullAccess && !!input.tool && !input.chat && !input.readOnly
+  const full =
+    !!input.fullAccess && (!!input.nativeProject || !!input.tool) && !input.chat && !input.readOnly
   const { sandbox, ...approval } = full
     ? codexStructuredPermissionPolicy('full-access')
     : { sandbox: 'read-only', approvalPolicy: 'untrusted', approvalsReviewer: 'user' }

@@ -57,8 +57,30 @@ export async function dispatchTurn(
     !choice.readOnly && ['Claude Code', 'Codex'].includes(agent)
   )
   const nativeProject =
-    !target.chat && editable && !choice.readOnly && !!choice.fullAccess && agent === 'Claude Code'
-  const toolScope = agent === 'Claude Code' ? (nativeProject ? 'native' : 'managed') : undefined
+    !target.chat &&
+    editable &&
+    !choice.readOnly &&
+    !!choice.fullAccess &&
+    ['Claude Code', 'Codex'].includes(agent)
+  const toolScope =
+    agent === 'Codex'
+      ? [
+          chat
+            ? 'chat'
+            : nativeProject
+              ? 'native'
+              : choice.readOnly
+                ? 'read'
+                : editable
+                  ? 'managed'
+                  : 'legacy',
+          extensions.invoke ? 'extensions' : 'base'
+        ].join('/')
+      : agent === 'Claude Code'
+        ? nativeProject
+          ? 'native'
+          : 'managed'
+        : undefined
   const request = target.context + extensions.prefix + prompt
   const {
     threadId: previous,

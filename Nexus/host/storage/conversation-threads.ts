@@ -99,16 +99,24 @@ export class ConversationThreads {
       original: !through,
       prepareContext: (prompt: string, images: number, toolScope?: string) => {
         const changed =
-          !!row && toolScope !== undefined && (row.toolScope ?? 'managed') !== toolScope
+          !!row &&
+          toolScope !== undefined &&
+          (row.toolScope ??
+            (agent === 'Codex'
+              ? row.editTools
+                ? 'managed/extensions'
+                : 'chat/extensions'
+              : 'managed')) !== toolScope
         const window = windowTokens && Math.max(1, windowTokens - images * 1024)
         const rebuild = () => handoff(this.db, session, 0, through, prompt, window)
         const recent = handoff(this.db, session, after, through, prompt, window, usedTokens)
+        const nativeWindow = agent === 'Codex' && through === after
         const compacted =
           !changed &&
           !!window &&
           usedTokens > 0 &&
           usedTokens + tokens(prompt) + tokens(historyPrompt(recent)) >=
-            Math.min(window * 0.8, window - 2048)
+            (nativeWindow ? window : Math.min(window * 0.8, window - 2048))
         const history = changed || compacted ? rebuild() : recent
         if ((changed || compacted) && !history.length) {
           throw new Error('没有足够空间保留会话上下文，请缩短消息或减少附件')

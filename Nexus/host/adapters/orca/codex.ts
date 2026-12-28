@@ -12,7 +12,6 @@ import { acquireCodex } from './codex-pool'
 import { ExpiredLogin, expiredLogin } from './codex-stdio'
 import { createSteer } from './codex-steer'
 import { planTrace, toolTrace } from './codex-tool-trace'
-import { resumeChatTools } from './codex-chat-tools'
 import { extensionTool } from '../../domains/integration-catalog'
 
 type Frame = Record<string, unknown>
@@ -20,7 +19,6 @@ import type { AgentInput } from './agent-input'
 export type { AgentInput } from './agent-input'
 export async function runCodex(input: AgentInput, relayUrl?: string): Promise<void> {
   input.signal.throwIfAborted()
-  input = resumeChatTools(input)
   const policy = codexPermissions(input)
   const cwd = realpathSync.native(input.cwd)
   const home = realpathSync.native(input.home)
@@ -73,11 +71,7 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
     )
   }
 
-  let context: string | undefined
   function finish(turn: Frame) {
-    if (context) {
-      input.onEvent('notice', context)
-    }
     if (!input.key && expiredLogin(turn.error)) {
       return rpc.settle(new ExpiredLogin())
     }
@@ -191,10 +185,6 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
       if (used?.kind === 'report') {
         input.onContext({ usedTokens: used.usedTokens, windowTokens: used.windowTokens })
       }
-      context =
-        used?.kind === 'report'
-          ? `上下文 · ${used.usedTokens} / ${used.windowTokens} Tokens · 剩余 ${Math.max(0, 100 - used.percentage)}%`
-          : undefined
       return
     }
     if (params.turnId !== turnId) {
@@ -254,7 +244,6 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
   }
   try {
     if (reused) {
-      input.onEvent('notice', '已复用 Codex 执行进程')
       readAccount()
     } else {
       rpc.request(

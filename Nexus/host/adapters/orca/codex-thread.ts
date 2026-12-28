@@ -46,7 +46,10 @@ export function openCodexThread(
     })
   }
   function fresh() {
-    const dynamicTools = [...(input.tool ? projectTools : []), extensionTool]
+    const files = input.tool
+      ? projectTools.filter((t) => !input.readOnly || t.name === 'nexus_read_file')
+      : []
+    const dynamicTools = input.extension && !input.readOnly ? [...files, extensionTool] : files
     rpc.request('thread/start', { ...params, dynamicTools }, startTurn)
   }
   if (input.threadId) {
