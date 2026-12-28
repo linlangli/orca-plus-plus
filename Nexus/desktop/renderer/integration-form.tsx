@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { FolderOpen } from 'lucide-react'
+import { FolderOpen, RefreshCw, Trash2 } from 'lucide-react'
 import type { Integration, IntegrationView, Permission } from '../../protocol/integrations'
 import type { useIntegrations } from './tool-selection'
 import { explain } from './session-state'
@@ -44,11 +44,19 @@ function Contents({
 }) {
   return entry.kind === 'skill' ? (
     <>
-      <div className="font-medium">SKILL.md</div>
-      <pre className="max-h-60 overflow-auto rounded-lg bg-muted p-3 font-mono text-xs leading-5 whitespace-pre-wrap break-all select-text">
+      <div className="flex shrink-0 items-center justify-between gap-3">
+        <span className="font-medium">SKILL.md</span>
+        {entry.files.length > 0 && (
+          <span className="truncate text-2xs text-muted-foreground" title={entry.files.join('、')}>
+            源目录 · {entry.files.length} 项
+          </span>
+        )}
+      </div>
+      <pre
+        className={`${change ? 'min-h-32 flex-1' : 'max-h-60'} scrollbar-sleek overflow-auto rounded-lg bg-foreground/5 p-3 font-mono text-xs font-normal leading-5 whitespace-pre-wrap [overflow-wrap:anywhere] select-text`}
+      >
         {entry.description}
       </pre>
-      <p className="break-all text-muted-foreground">源目录 · {entry.files.join('、')}</p>
     </>
   ) : (
     <div className="divide-y divide-border">
@@ -270,15 +278,24 @@ export function IntegrationDetail({
   const [updated, mark] = useState(false)
   const { view, run, pending } = data
   return (
-    <fieldset disabled={pending} className="min-w-0 space-y-4">
-      <p className="break-all text-muted-foreground select-text">{source}</p>
+    <fieldset
+      disabled={pending}
+      className={
+        kind === 'skill'
+          ? 'flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 [&>*:not(pre)]:shrink-0'
+          : 'min-w-0 space-y-4'
+      }
+    >
+      <p className="truncate font-normal text-muted-foreground select-text" title={source}>
+        {source}
+      </p>
       <Scope
         value={entry.scope}
         targets={view.targets}
         set={(scope) => void run({ kind: 'configure', id, scope })}
       />
-      <p className="text-muted-foreground">
-        全局可用于项目与临时聊天。机器人需单独分配，指定机器人时自动分配。
+      <p className="font-normal text-muted-foreground">
+        全局适用于项目和临时聊天，机器人需单独分配。
       </p>
       <Contents
         entry={entry}
@@ -294,23 +311,40 @@ export function IntegrationDetail({
           onChange={(e) => secret(e.target.value)}
         />
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex items-center justify-end gap-2">
+        <span role="status" className="mr-auto text-xs font-medium text-status-success">
+          {updated && !confirm && (kind === 'skill' ? '已更新' : '已连接')}
+        </span>
+        {confirm ? (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 px-2 text-xs"
+            onClick={() => ask(false)}
+          >
+            取消
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 gap-1.5 bg-foreground/10 text-xs has-[>svg]:px-2.5 hover:bg-foreground/15"
+            onClick={async () => {
+              mark(false)
+              if (await run({ kind: 'refresh', id, token: token || undefined })) {
+                secret('')
+                mark(true)
+              }
+            }}
+          >
+            <RefreshCw className="size-3.5" />
+            {kind === 'skill' ? '从来源更新' : '重新连接'}
+          </Button>
+        )}
         <Button
-          size="sm"
-          variant="secondary"
-          onClick={async () => {
-            mark(false)
-            if (await run({ kind: 'refresh', id, token: token || undefined })) {
-              secret('')
-              mark(true)
-            }
-          }}
-        >
-          {kind === 'skill' ? '从来源更新' : '重新连接'}
-        </Button>
-        <Button
-          className="ml-auto text-destructive"
-          variant="ghost"
+          className="h-7 gap-1.5 text-xs has-[>svg]:px-2.5 data-[confirm=false]:bg-destructive/10 data-[confirm=false]:text-destructive data-[confirm=false]:hover:bg-destructive/15"
+          data-confirm={confirm}
+          variant={confirm ? 'destructive' : 'ghost'}
           size="sm"
           onClick={async () => {
             if (!confirm) {
@@ -320,19 +354,10 @@ export function IntegrationDetail({
             }
           }}
         >
+          <Trash2 className="size-3.5" />
           {confirm ? '确认移除' : '移除'}
         </Button>
-        {confirm && (
-          <Button size="sm" variant="ghost" onClick={() => ask(false)}>
-            取消
-          </Button>
-        )}
       </div>
-      {updated && (
-        <p className="text-status-success">
-          {kind === 'skill' ? '技能已更新' : '已连接，工具列表已更新'}
-        </p>
-      )}
     </fieldset>
   )
 }

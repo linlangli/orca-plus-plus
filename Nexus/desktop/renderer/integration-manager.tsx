@@ -269,8 +269,8 @@ export function IntegrationManager({ close }: { close: () => void }) {
               </p>
             </section>
             {current && (
-              <aside className="w-full min-w-0 overflow-y-auto border-l border-border p-5 md:w-80">
-                <div className="mb-4 flex items-center gap-2">
+              <aside className="flex w-full min-w-0 flex-col overflow-y-auto border-l border-border p-5 md:w-80">
+                <div className="mb-3 flex shrink-0 items-center gap-2">
                   <Button
                     size="icon-xs"
                     variant="ghost"
