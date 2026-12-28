@@ -31,7 +31,7 @@ export function Approval({
       <QuestionForm
         key={approvalId}
         questions={session.questions}
-        host={hostName}
+        host={local ? '' : hostName}
         disabled={disabled}
         submit={(value) => decide(approvalId, value)}
       />
