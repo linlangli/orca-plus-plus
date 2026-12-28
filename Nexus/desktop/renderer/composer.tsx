@@ -132,7 +132,7 @@ export function Composer({
         </details>
       )}
       {!active && local && <RouteRecovery session={session} routing={routing} />}
-      <MessageQueue {...{ session, disabled, perform, local }} />
+      <MessageQueue key={session.id} {...{ session, disabled, perform, local }} />
       <section
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes('Files')) {

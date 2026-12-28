@@ -10,15 +10,6 @@ import {
 import { imageInputs } from '../../protocol/images'
 import { transaction } from './transaction'
 
-export const queueSchema = `
- CREATE TABLE queue_state(sessionId TEXT PRIMARY KEY REFERENCES sessions(id),version INTEGER NOT NULL,paused TEXT);
- CREATE TABLE message_queue(id TEXT PRIMARY KEY,sessionId TEXT NOT NULL REFERENCES queue_state(sessionId),
-   prompt TEXT NOT NULL,refs TEXT NOT NULL,device TEXT,account TEXT NOT NULL);
- CREATE INDEX messages_by_session ON message_queue(sessionId);
- CREATE TABLE supplements(id TEXT PRIMARY KEY,runId TEXT NOT NULL REFERENCES runs(id),body TEXT NOT NULL);
- PRAGMA user_version=5;
-`
-
 export const emptyQueue: QueueView = { version: 0, paused: null, items: [] }
 
 function changed(): never {
@@ -72,7 +63,7 @@ export class MessageQueue {
     }
     for (const row of this.db
       .prepare(
-        'SELECT m.id,sessionId,prompt,refs,n FROM message_queue m LEFT JOIN queued_images USING(id) ORDER BY m.rowid'
+        'SELECT m.id,sessionId,prompt,refs,n FROM message_queue m LEFT JOIN queued_images USING(id) ORDER BY m.position,m.rowid'
       )
       .iterate()) {
       map.get(String(row.sessionId))?.items.push(item(row))
@@ -91,7 +82,7 @@ export class MessageQueue {
     }
     const items = this.db
       .prepare(
-        'SELECT m.*,n FROM message_queue m LEFT JOIN queued_images USING(id) WHERE sessionId=? ORDER BY m.rowid'
+        'SELECT m.*,n FROM message_queue m LEFT JOIN queued_images USING(id) WHERE sessionId=? ORDER BY m.position,m.rowid'
       )
       .all(sessionId)
       .map((r) => ({
@@ -174,17 +165,12 @@ export class MessageQueue {
           throw new Error(`最多排队 ${maxQueue} 条消息`)
         }
         this.available(id)
+        const refs = JSON.stringify(action.citations)
         this.bump(sessionId, q.paused)
         this.db
-          .prepare('INSERT INTO message_queue VALUES(?,?,?,?,?,?)')
-          .run(
-            id,
-            sessionId,
-            action.prompt,
-            JSON.stringify(action.citations),
-            device ?? null,
-            account
-          )
+          .prepare(`INSERT INTO message_queue(id,sessionId,prompt,refs,device,account,position)
+          SELECT ?,?,?,?,?,?,COALESCE(MAX(position),0)+1 FROM message_queue WHERE sessionId=?`)
+          .run(id, sessionId, action.prompt, refs, device ?? null, account, sessionId)
         if (action.images?.length) {
           this.db
             .prepare('INSERT INTO queued_images VALUES(?,?,?)')
@@ -200,7 +186,21 @@ export class MessageQueue {
         if (device && q.paused === revokedHold) {
           throw new Error('设备授权已撤销，请在执行主机核对')
         }
-        if (action.kind === 'remove') {
+        if (action.kind === 'move') {
+          if (!target || action.to >= q.items.length) {
+            changed()
+          }
+          q.items.splice(q.items.indexOf(target), 1)
+          q.items.splice(action.to, 0, target)
+          const setPosition = this.db.prepare(
+            'UPDATE message_queue SET position=? WHERE sessionId=? AND id=?'
+          )
+          q.items.forEach((item, index) => setPosition.run(index, sessionId, item.id))
+          this.bump(sessionId, q.paused)
+        } else if (action.kind === 'clear') {
+          this.db.prepare('DELETE FROM message_queue WHERE sessionId=?').run(sessionId)
+          this.bump(sessionId, null)
+        } else if (action.kind === 'remove') {
           this.remove(sessionId, id)
         } else if (action.kind === 'pause') {
           if (q.paused) {
@@ -263,7 +263,7 @@ export class MessageQueue {
   admit(sessionId: string, id: string, version?: number) {
     const head = this.db
       .prepare(`SELECT m.id,q.version,q.paused FROM queue_state q JOIN message_queue m ON m.sessionId=q.sessionId
-      WHERE q.sessionId=? ORDER BY m.rowid LIMIT 1`)
+      WHERE q.sessionId=? ORDER BY m.position,m.rowid LIMIT 1`)
       .get(sessionId)
     if (version !== undefined) {
       if (head?.id !== id || head.version !== version || head.paused) {

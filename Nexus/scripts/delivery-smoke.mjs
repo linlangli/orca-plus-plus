@@ -33,11 +33,20 @@ export async function verifyDelivery({
   assert.equal(await deliver(first, peer), 1)
   assert.equal(await deliver(second), 2)
   assert.equal(await deliver({ kind: 'pause', version: 2 }), 3)
+  const move = { kind: 'move', id: second.id, to: 0, version: 3 }
+  assert.equal(await deliver(move), 4)
+  await assert.rejects(deliver({ kind: 'clear', version: 3 }, peer))
+  const ordered = current(await local('snapshot')).queue
+  assert(ordered.paused)
+  assert.deepEqual(
+    ordered.items.map((item) => item.id),
+    [second.id, first.id]
+  )
   const edit = {
     kind: 'update',
     id: second.id,
     prompt: 'edited',
-    version: 3,
+    version: 4,
     resume: true,
     detach: false
   }
@@ -48,7 +57,7 @@ export async function verifyDelivery({
   assert.equal(saves.filter((result) => result.status === 'fulfilled').length, 1)
   const winner = saves[0].status === 'fulfilled' ? 'edited' : 'remote-edited'
   await local('decide', approvalId, 'deny')
-  const idle = await wait((s) => s.status === 'idle' && s.runId === second.id)
+  const idle = await wait((s) => s.status === 'idle' && s.runId === first.id)
   assert.deepEqual(idle.queue.items, [])
   const userMessages = () =>
     inputs.map((raw) => JSON.parse(raw).findLast((m) => m.role === 'user')?.content?.[0]?.text)
@@ -56,9 +65,9 @@ export async function verifyDelivery({
     userMessages().filter((text) =>
       ['queue-first', 'queue-second', 'edited', 'remote-edited'].includes(text)
     ),
-    ['queue-first', winner]
+    [winner, 'queue-first']
   )
-  console.log('PASS  transactional FIFO and concurrent queue edits')
+  console.log('PASS  transactional reordering, stale clear and concurrent queue edits')
 
   const path = 'cite.md'
   const original = 'included-line\nexcluded-line\n'
@@ -117,5 +126,8 @@ export async function verifyDelivery({
   const revoked = await wait((s) => s.status === 'idle')
   assert.equal(revoked.queue.paused, 'revoked')
   assert.equal(revoked.queue.items.length, 1)
-  await deliver({ kind: 'remove', id: revoked.queue.items[0].id, version: revoked.queue.version })
+  await deliver({ kind: 'clear', version: revoked.queue.version })
+  const cleared = current(await local('snapshot')).queue
+  assert.deepEqual(cleared.items, [])
+  assert.equal(cleared.paused, null)
 }

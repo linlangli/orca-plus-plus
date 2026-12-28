@@ -3,7 +3,15 @@ import { randomUUID } from 'node:crypto'
 import type { Database } from '../adapters/orca/runtime'
 import { mergeSchema } from './merge'
 import { changeSchema, fileStateSchema } from './change-log'
-import { queueSchema } from './message-queue'
+
+const queueSchema = `
+ CREATE TABLE queue_state(sessionId TEXT PRIMARY KEY REFERENCES sessions(id),version INTEGER NOT NULL,paused TEXT);
+ CREATE TABLE message_queue(id TEXT PRIMARY KEY,sessionId TEXT NOT NULL REFERENCES queue_state(sessionId),
+   prompt TEXT NOT NULL,refs TEXT NOT NULL,device TEXT,account TEXT NOT NULL);
+ CREATE INDEX messages_by_session ON message_queue(sessionId);
+ CREATE TABLE supplements(id TEXT PRIMARY KEY,runId TEXT NOT NULL REFERENCES runs(id),body TEXT NOT NULL);
+ PRAGMA user_version=5;
+`
 
 export const schema = `
  CREATE TABLE identity(hostId TEXT PRIMARY KEY);
@@ -30,7 +38,7 @@ export const workspaceSchema = `
 
 export function databaseVersion(db: Database) {
   const version = db.pragma('user_version', { simple: true })
-  if (typeof version !== 'number' || version < 0 || version > 8) {
+  if (typeof version !== 'number' || version < 0 || version > 9) {
     throw new Error('数据库版本不兼容，请升级 Nexus')
   }
   return version
@@ -72,6 +80,11 @@ export function migrate(db: Database, version: number) {
     db.exec(`ALTER TABLE events ADD COLUMN toolStep INTEGER;
       ALTER TABLE events ADD COLUMN toolPhase TEXT;
       PRAGMA user_version=8;`)
+  }
+  if (version < 9) {
+    db.exec(`ALTER TABLE message_queue ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+      UPDATE message_queue SET position=rowid;
+      PRAGMA user_version=9;`)
   }
 }
 

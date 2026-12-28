@@ -1,7 +1,18 @@
 import { modelTitle } from './model-label'
 import { shortName } from './account-name'
 import { useState } from 'react'
-import { Clock3, CornerDownRight, Paperclip, Pencil, Play, X } from 'lucide-react'
+import {
+  ChevronUp,
+  ChevronDown,
+  Pause,
+  Trash2,
+  Clock3,
+  CornerDownRight,
+  Paperclip,
+  Pencil,
+  Play,
+  X
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import type { Session } from '../../protocol'
@@ -25,6 +36,8 @@ type Editor = {
 export function MessageQueue({ session, disabled, local, perform }: Props) {
   const [edit, setEdit] = useState<Editor>()
   const { items, paused, version } = session.queue
+  const [clearing, setClearing] = useState<number>()
+  const confirming = clearing === version
   if (!items.length && !edit) {
     return null
   }
@@ -82,18 +95,57 @@ export function MessageQueue({ session, disabled, local, perform }: Props) {
             {hint}
           </span>
         )}
-        {paused && !edit && !restricted && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={disabled}
-            className="h-6 gap-1 px-1.5 text-xs text-foreground"
-            onClick={() => run({ kind: 'resume', version })}
-          >
-            <Play className="size-3" />
-            继续队列
-          </Button>
-        )}
+        {!edit &&
+          !restricted &&
+          (confirming ? (
+            <>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-6 px-1.5 text-xs"
+                disabled={disabled}
+                onClick={() => setClearing(undefined)}
+              >
+                取消
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                className="h-6 px-1.5 text-xs"
+                disabled={disabled}
+                onClick={() => {
+                  setClearing(undefined)
+                  run({ kind: 'clear', version })
+                }}
+              >
+                确认清空 {items.length} 条
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                className="size-6"
+                disabled={disabled}
+                title="清空队列"
+                aria-label="清空队列"
+                onClick={() => setClearing(version)}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={disabled}
+                className="h-6 gap-1 px-1.5 text-xs text-foreground"
+                onClick={() => run({ kind: paused ? 'resume' : 'pause', version })}
+              >
+                {paused ? <Play className="size-3" /> : <Pause className="size-3" />}
+                {paused ? '继续队列' : '暂停队列'}
+              </Button>
+            </>
+          ))}
       </div>
       {edit ? (
         <div className="space-y-1 rounded-lg bg-muted p-2">
@@ -188,6 +240,24 @@ export function MessageQueue({ session, disabled, local, perform }: Props) {
                 )}
                 {!restricted && (
                   <div className="queue-actions flex shrink-0 items-center gap-1">
+                    {items.length > 1 &&
+                      [i - 1, i + 1].map((to) => (
+                        <Button
+                          key={to}
+                          size="icon-sm"
+                          variant="ghost"
+                          className="size-6"
+                          disabled={disabled || to < 0 || to >= items.length}
+                          aria-label={`${to < i ? '上移' : '下移'}第 ${i + 1} 条`}
+                          onClick={() => run({ kind: 'move', version, id, to })}
+                        >
+                          {to < i ? (
+                            <ChevronUp className="size-3.5" />
+                          ) : (
+                            <ChevronDown className="size-3.5" />
+                          )}
+                        </Button>
+                      ))}
                     {!item.imageCount &&
                       !item.target?.different &&
                       session.canSteer &&

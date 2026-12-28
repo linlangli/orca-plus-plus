@@ -35,6 +35,17 @@ export const delivery = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('steer'), ...send }),
   z.strictObject({ kind: z.literal('promote'), version, id, runId: id }),
   z.strictObject({ kind: z.literal('remove'), version, id }),
+  z.strictObject({
+    kind: z.literal('move'),
+    version,
+    id,
+    to: z
+      .number()
+      .int()
+      .min(0)
+      .max(maxQueue - 1)
+  }),
+  z.strictObject({ kind: z.literal('clear'), version }),
   z.strictObject({ kind: z.literal('pause'), version }),
   z.strictObject({ kind: z.literal('resume'), version }),
   z.strictObject({
