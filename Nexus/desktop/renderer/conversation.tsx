@@ -154,7 +154,8 @@ export function Conversation({
                         input.current?.focus()
                       }
                 }
-                active={session.status === 'running'}
+                active={session.status === 'running' && session.runId === events.at(-1)?.runId}
+                previews={session.previews}
                 events={events}
                 review={local ? review : undefined}
               />

@@ -1,3 +1,4 @@
+import { CommandPreviews } from '../adapters/orca/command-previews'
 import type { Steer } from '../adapters/orca/codex-steer'
 import type { Selection } from '../../protocol/routing'
 import type { Decision, Question } from '../../protocol/questions'
@@ -69,6 +70,7 @@ export function dismiss(run: ActiveRun, allow: boolean) {
 }
 
 export type ActiveRun = {
+  previews: CommandPreviews
   controller: AbortController
   sessionId: string
   choice: Selection
@@ -76,4 +78,13 @@ export type ActiveRun = {
   approval?: Approval
   completion?: Promise<void>
   steer?: Steer
+}
+
+export function activeRun(sessionId: string, choice: Selection, changed: () => void): ActiveRun {
+  return {
+    sessionId,
+    choice,
+    controller: new AbortController(),
+    previews: new CommandPreviews(changed)
+  }
 }

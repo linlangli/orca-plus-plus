@@ -1,5 +1,5 @@
 import { tokenQuery, type TokenQuery, type TokenReport } from './token-report'
-import { eventTypes } from './event-types'
+import { commandPreviews, eventTypes } from './event-types'
 import { questions, decision, type Decision } from './questions'
 import { networkControl, type NetworkControl, type AccessState, type Computer } from './tailnet'
 import type { TerminalOutput, TerminalRequest } from './terminal'
@@ -190,6 +190,7 @@ export const snapshotSchema = z.object({
       botDisabled: z.boolean().optional(),
       botAvatar: z.string().max(16).optional(),
       canSteer: z.boolean().optional(),
+      previews: commandPreviews,
       questions: questions.optional(),
       nextRoute: z.boolean().optional(),
       canEdit: z.boolean(),

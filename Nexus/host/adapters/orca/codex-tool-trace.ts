@@ -1,3 +1,4 @@
+import type { AgentInput } from './agent-input'
 import {
   readRecord,
   readString,
@@ -121,4 +122,40 @@ export function planTrace(plan: unknown[]) {
         String(s.step ?? '')
     )
   return redactString(['执行计划', ...steps].join('\n'))
+}
+
+export function trackCodexTools(input: AgentInput) {
+  const steps = new Map<string, number>()
+  return {
+    output(params: Item) {
+      const id = readString(params, 'itemId')
+      const step = id && steps.get(id)
+      if (step && typeof params.delta === 'string') {
+        input.previews?.append(step, params.delta)
+      }
+    },
+    item(item: Item, completed: boolean) {
+      const id = readString(item, 'id')
+      const known = id ? steps.get(id) : undefined
+      if (item.type === 'commandExecution' && completed && known) {
+        const buffered = input.previews?.finish(known)
+        if (!item.aggregatedOutput && buffered) {
+          item = { ...item, aggregatedOutput: `[仅有实时输出片段]\n${buffered}` }
+        }
+      }
+      const trace = toolTrace(item, completed)
+      if (!trace) {
+        return
+      }
+      if (!id) {
+        return input.onEvent('tool', trace)
+      }
+      const step = known ?? steps.size + 1
+      steps.set(id, step)
+      if (item.type === 'commandExecution' && !completed) {
+        input.previews?.start(step)
+      }
+      input.onEvent('tool', trace, { step, phase: completed ? 'completed' : 'started' })
+    }
+  }
 }

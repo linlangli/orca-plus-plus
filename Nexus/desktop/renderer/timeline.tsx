@@ -1,3 +1,4 @@
+import { Elapsed, CommandPreview, type Preview } from './command-preview'
 import { BranchButtons } from './branch-dialog'
 import { memo, useId, useMemo, useState } from 'react'
 import { Check, ChevronDown, CircleAlert, Command, FileDiff, Pencil, Loader2 } from 'lucide-react'
@@ -21,7 +22,15 @@ function showLatestOutput(node: HTMLPreElement | null) {
 }
 
 const TraceRow = memo(
-  function TraceRow({ items, active }: { items: Entry[]; active: boolean }) {
+  function TraceRow({
+    items,
+    active,
+    preview
+  }: {
+    items: Entry[]
+    active: boolean
+    preview?: Preview
+  }) {
     const [open, setOpen] = useState(false)
     const id = useId()
     const { Icon, target, verb, failed, duration, declined, completed, status } =
@@ -55,7 +64,7 @@ const TraceRow = memo(
           )}
           <span className="ml-auto shrink-0 text-2xs tabular-nums">
             {failed && exit ? <span className="mr-2 text-destructive">{exit}</span> : null}
-            {duration}
+            {running && preview ? <Elapsed elapsed={preview.elapsed} /> : duration}
           </span>
           {declined ? (
             <span>已拒绝</span>
@@ -68,6 +77,7 @@ const TraceRow = memo(
             className={`size-3.5 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
           />
         </Button>
+        {running && preview && <CommandPreview preview={preview} expanded={open} />}
         <section
           id={id}
           hidden={!open}
@@ -108,11 +118,22 @@ const TraceRow = memo(
   },
   (a, b) =>
     a.active === b.active &&
+    a.preview === b.preview &&
     a.items.length === b.items.length &&
     a.items.every((e, i) => e === b.items[i])
 )
 
-function TraceGroup({ trace, active, live }: { trace: Trace; active: boolean; live: boolean }) {
+function TraceGroup({
+  trace,
+  active,
+  live,
+  previews
+}: {
+  trace: Trace
+  active: boolean
+  live: boolean
+  previews?: Preview[]
+}) {
   const [expanded, expand] = useState(false)
   const { steps } = trace
   const earlier =
@@ -142,6 +163,7 @@ function TraceGroup({ trace, active, live }: { trace: Trace; active: boolean; li
           <TraceRow
             key={items[0].sequence}
             items={items}
+            preview={active ? previews?.find((p) => p.step === items[0].toolStep) : undefined}
             active={items[0].toolPhase === 'started' ? active : live && i === steps.length - 1}
           />
         )
@@ -173,12 +195,14 @@ export const Timeline = memo(function Timeline({
   events,
   review,
   reuse,
-  active = false
+  active = false,
+  previews
 }: {
   events: Entry[]
   reuse?: (text: string) => void
   review?: (target: ReviewTarget) => void
   active?: boolean
+  previews?: Preview[]
 }) {
   const { rows, changes, replies } = useMemo(() => transcript(events), [events])
   return rows.map((row, index) => {
@@ -189,6 +213,7 @@ export const Timeline = memo(function Timeline({
         <TraceGroup
           key={sequence}
           trace={row}
+          previews={previews}
           live={live}
           active={active && events.at(-1)?.runId === runId}
         />

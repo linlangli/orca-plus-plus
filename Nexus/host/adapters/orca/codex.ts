@@ -12,7 +12,7 @@ import {
 import { acquireCodex } from './codex-pool'
 import { ExpiredLogin, expiredLogin } from './codex-stdio'
 import { createSteer } from './codex-steer'
-import { planTrace, toolTrace } from './codex-tool-trace'
+import { planTrace, trackCodexTools } from './codex-tool-trace'
 import { extensionTool } from '../../domains/integration-catalog'
 
 type Frame = Record<string, unknown>
@@ -27,7 +27,7 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
   let turnId: string | undefined
   let approvalId: string | number | undefined
   const streamed = new Set<string>()
-  const steps = new Map<string, number>()
+  const tools = trackCodexTools(input)
   const timing = measureTurn()
   const { rpc, reused, release } = acquireCodex(home, cwd, input, receive, relayUrl)
   let succeeded = false
@@ -224,6 +224,9 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
     if (params.turnId !== turnId) {
       return
     }
+    if (method === 'item/commandExecution/outputDelta') {
+      return tools.output(params)
+    }
     if (method === 'item/agentMessage/delta' && typeof params.delta === 'string') {
       if (typeof params.itemId === 'string') {
         streamed.add(params.itemId)
@@ -242,17 +245,7 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
         timing.delta()
         input.onEvent('delta', item.text)
       } else {
-        const trace = toolTrace(item, completed)
-        if (trace) {
-          const id = readString(item, 'id')
-          if (id) {
-            const step = steps.get(id) ?? steps.size + 1
-            steps.set(id, step)
-            input.onEvent('tool', trace, { step, phase: completed ? 'completed' : 'started' })
-          } else {
-            input.onEvent('tool', trace)
-          }
-        }
+        tools.item(item, completed)
       }
     } else if (method === 'turn/plan/updated' && Array.isArray(params.plan)) {
       if (params.plan.length) {

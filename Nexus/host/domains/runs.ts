@@ -1,5 +1,6 @@
 import type { Decision } from '../../protocol/questions'
 import {
+  activeRun,
   dismiss,
   type ActiveRun,
   type Inquiry,
@@ -48,6 +49,7 @@ export class Runs {
       ['profile', 'model', 'agent', 'effort', 'chatEdit', 'readOnly', 'fullAccess'] as const
     ).some((key) => next[key] !== run.choice[key])
     return {
+      previews: run.previews.snapshot(),
       questions: run.approval?.inquiry?.questions,
       nextRoute: changed || undefined,
       canSteer: !changed && !!run.steer
@@ -93,7 +95,7 @@ export class Runs {
       files
     )
     if (target) {
-      const run: ActiveRun = { controller: new AbortController(), sessionId, choice }
+      const run = activeRun(sessionId, choice, () => this.journal.capabilitiesChanged())
       this.active.set(runId, run)
       run.completion = this.execute(runId, run, target, input, files.images)
     }
@@ -132,6 +134,7 @@ export class Runs {
         prompt,
         images,
         onEvent,
+        previews: run.previews,
         cancel: cancelPending,
         askUser: async (questions) => {
           const inquiry: Inquiry = { questions }

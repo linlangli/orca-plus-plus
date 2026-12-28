@@ -1,3 +1,4 @@
+import type { CommandPreviews } from './command-previews'
 import type { Question } from '../../../protocol/questions'
 import type { ContextReport } from '../../../protocol/routing'
 import type { HistoryMessage } from '../../storage/thread-handoff'
@@ -5,6 +6,7 @@ import type { ProjectTool } from '../../domains/project-tools'
 import type { Steer } from './codex-steer'
 export type ToolCheckpoint = { step: number; phase: 'started' | 'completed' | 'output' }
 export type AgentInput = {
+  previews?: CommandPreviews
   key?: string
   endpoint?: string
   images?: string[]

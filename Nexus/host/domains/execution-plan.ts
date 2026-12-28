@@ -40,7 +40,7 @@ export async function dispatchTurn(
   choice: Selection,
   turn: Pick<
     AgentInput,
-    'onEvent' | 'onReady' | 'approve' | 'askUser' | 'signal' | 'images' | 'prompt'
+    'onEvent' | 'onReady' | 'previews' | 'approve' | 'askUser' | 'signal' | 'images' | 'prompt'
   > & {
     sessionId: string
     runId: string
@@ -121,6 +121,7 @@ export async function dispatchTurn(
       onReady,
       onEvent,
       approve,
+      previews: turn.previews,
       askUser: turn.askUser,
       prompt: inline + request,
       extension: choice.readOnly ? undefined : extensions.invoke,
