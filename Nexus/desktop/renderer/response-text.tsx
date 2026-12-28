@@ -1,5 +1,5 @@
 import { codeFenceLabel } from './code-fence-label'
-import { Fragment, memo, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, memo, useDeferredValue, useEffect, useState, type ReactNode } from 'react'
 import { Lexer, type Token, type Tokens } from 'marked'
 import { Check, CircleAlert, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -161,11 +161,31 @@ function nodes(tokens: Token[], depth = 0) {
   })
 }
 
+const MarkdownBlock = memo(
+  function MarkdownBlock({ token }: { token: Token }) {
+    try {
+      return render(token, 1)
+    } catch {
+      return <p className="whitespace-pre-wrap">{token.raw}</p>
+    }
+  },
+  (a, b) => a.token.type === b.token.type && a.token.raw === b.token.raw
+)
+
 function format(text: string) {
   // Untrusted model text stays in React text nodes, including raw HTML and embedded media.
   if (text.length <= 128 * 1024) {
     try {
-      return nodes(Lexer.lex(text))
+      const tokens = Lexer.lex(text)
+      if (Object.keys(tokens.links).length) {
+        return nodes(tokens)
+      }
+      let offset = 0
+      return tokens.map((token) => {
+        const start = offset
+        offset += token.raw.length
+        return <MarkdownBlock key={start} token={token} />
+      })
     } catch {
       // Preserve the streamed text if the parser cannot recover from an unfinished block.
     }
@@ -173,6 +193,16 @@ function format(text: string) {
   return <p className="whitespace-pre-wrap">{text}</p>
 }
 
-export const ResponseText = memo(function ResponseText({ text }: { text: string }) {
+const MarkdownBody = memo(function MarkdownBody({ text }: { text: string }) {
   return <div className="space-y-2.5 leading-relaxed wrap-anywhere select-text">{format(text)}</div>
+})
+export const ResponseText = memo(function ResponseText({
+  text,
+  live = false
+}: {
+  text: string
+  live?: boolean
+}) {
+  const deferred = useDeferredValue(text)
+  return <MarkdownBody text={live ? deferred : text} />
 })

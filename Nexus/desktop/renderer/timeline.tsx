@@ -225,7 +225,7 @@ export const Timeline = memo(function Timeline({
     if (type === 'delta') {
       return (
         <div key={sequence} data-sequence={sequence} className="group my-3">
-          <ResponseText text={text} />
+          <ResponseText text={text} live={live} />
           {!live && (
             <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
               <BranchButtons event={row} />

@@ -1,9 +1,10 @@
+import { useConversationScroll } from './conversation-scroll'
 import { sessionEvents } from './event-pages'
 import { useDraftReceiver } from './tool-draft'
 import { BranchContext, BranchDialog, type Branch } from './branch-dialog'
 import { BotPicture } from './bot-picture'
 import { codexBotId } from '../../protocol/bots'
-import { lazy, Suspense, useCallback, useState, useEffect, useRef, useLayoutEffect } from 'react'
+import { lazy, Suspense, useCallback, useState, useEffect, useRef } from 'react'
 import { LoaderCircle, Combine, MessageSquare, Layers, ArrowDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Composer } from './composer'
@@ -58,36 +59,16 @@ export function Conversation({
   useEffect(() => {
     localStorage.removeItem(failedKey)
   }, [failedKey])
-  const scroll = useRef<HTMLDivElement>(null)
-  const follow = useRef(true)
-  const [scrolled, setScrolled] = useState(false)
   const events = sessionEvents(snapshot.events, session.id)
   const workspace = snapshot.workspaces.find((w) => w.id === session.workspaceId)
   const chat = workspace?.kind === 'chat'
   const bot = session.id === codexBotId || session.botAvatar !== undefined
   const position = `scroll.${snapshot.hostId}.${session.id}`
-  useLayoutEffect(() => {
-    const el = scroll.current
-    const saved = localStorage.getItem(position)
-    if (!el || saved === null || snapshot.hasMore) {
-      return
-    }
-    el.scrollTop = Number(saved)
-    follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64
-    setScrolled(!follow.current)
-  }, [position, snapshot.hasMore])
-  useLayoutEffect(() => {
-    if (!jump) {
-      return
-    }
-    const node = scroll.current?.querySelector<HTMLElement>(`[data-sequence="${jump.sequence}"]`)
-    if (node) {
-      follow.current = false
-      node.scrollIntoView({ block: 'center' })
-      node.classList.add('located')
-      return () => node.classList.remove('located')
-    }
-  }, [jump])
+  const { scroll, content, scrolled, latest } = useConversationScroll(
+    position,
+    snapshot.hasMore,
+    jump
+  )
   useDraftReceiver(primary, (value) => {
     if (pending || !online) {
       return '暂不可插入'
@@ -112,11 +93,6 @@ export function Conversation({
       localStorage.removeItem(key)
     }
   }
-  useEffect(() => {
-    if (follow.current && scroll.current) {
-      scroll.current.scrollTop = scroll.current.scrollHeight
-    }
-  }, [events.length, session.status])
   async function perform(action: () => Promise<void>) {
     if (pending || !online) {
       return
@@ -133,13 +109,6 @@ export function Conversation({
       setPending(false)
     }
   }
-  function latest() {
-    follow.current = true
-    setScrolled(false)
-    if (scroll.current) {
-      scroll.current.scrollTop = scroll.current.scrollHeight
-    }
-  }
   return (
     <BranchContext.Provider
       value={local && online && !pending && !snapshot.hasMore ? setBranch : undefined}
@@ -150,28 +119,11 @@ export function Conversation({
           close={() => setBranch(undefined)}
         />
       )}
-      <div
-        ref={scroll}
-        className="min-h-0 flex-1 overflow-auto"
-        onScroll={(e) => {
-          const el = e.currentTarget
-          follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64
-          setScrolled(!follow.current)
-          if (snapshot.hasMore) {
-            return
-          }
-          if (follow.current) {
-            localStorage.removeItem(position)
-          } else {
-            try {
-              localStorage.setItem(position, String(el.scrollTop))
-            } catch {
-              // Scroll restoration is optional when draft storage is full.
-            }
-          }
-        }}
-      >
-        <div className="mx-auto flex min-h-full max-w-3xl flex-col px-7 pb-6 text-sm wrap-anywhere">
+      <div ref={scroll} className="min-h-0 flex-1 overflow-auto">
+        <div
+          ref={content}
+          className="mx-auto flex min-h-full max-w-3xl flex-col px-7 pb-6 text-sm wrap-anywhere"
+        >
           {session.sources.length > 0 && (
             <div className="mt-4 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
               <Combine className="mr-1 size-3.5" />
