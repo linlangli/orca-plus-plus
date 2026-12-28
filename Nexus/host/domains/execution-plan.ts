@@ -1,3 +1,4 @@
+import { prepareTokenEstimate } from '../../core/shared/text/token-estimate'
 import { historyPrompt } from '../storage/thread-handoff'
 import { projectTool } from './project-tools'
 import type { Journal } from '../storage/journal'
@@ -48,6 +49,8 @@ export async function dispatchTurn(
   }
 ) {
   const { sessionId, runId, signal, prompt, onEvent, approve, onReady, images } = turn
+  await prepareTokenEstimate()
+  signal.throwIfAborted()
   const profile = routing.registry.get(choice.profile)
   const agent = engine(profile.provider, choice)
   const { editable, runAgent, chat } = executionPlan(profile, choice, target)
