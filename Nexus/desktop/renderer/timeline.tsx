@@ -1,155 +1,18 @@
 import { BranchButtons } from './branch-dialog'
 import { memo, useId, useMemo, useState } from 'react'
-import {
-  Check,
-  ChevronDown,
-  CircleAlert,
-  Command,
-  FileDiff,
-  FileText,
-  Pencil,
-  Globe,
-  ListChecks,
-  Loader2,
-  Search,
-  ShieldCheck,
-  Terminal,
-  Wrench
-} from 'lucide-react'
+import { Check, ChevronDown, CircleAlert, Command, FileDiff, Pencil, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ReviewTarget } from '../../protocol/edits'
-import type { Snapshot } from '../../protocol'
-import { mergeSessionDeltas } from './search-snapshot'
+import {
+  type Entry,
+  type Trace,
+  traceSummary,
+  traceDetails,
+  title,
+  transcript,
+  icons
+} from './execution-trace'
 import { CopyText, ResponseText } from './response-text'
-
-type Entry = Snapshot['events'][number]
-type Trace = { type: 'trace'; sequence: number; runId: string; steps: Entry[][] }
-const icons = new Map([
-  ['修改文件', FileDiff],
-  ['创建文件', FileDiff],
-  ['删除文件', FileDiff],
-  ['读取', FileText],
-  ['读取文件', FileText],
-  ['执行命令', Terminal],
-  ['搜索', Search],
-  ['列出文件', ListChecks],
-  ['执行计划', ListChecks],
-  ['文件变更', FileDiff],
-  ['网页搜索', Globe],
-  ['技能', Wrench],
-  ['项目工具', Wrench],
-  ['MCP', Wrench]
-])
-const traces = new Set(['tool', 'approval', 'edit', 'decision', 'change'])
-
-function transcript(events: Entry[]) {
-  const rows: (Entry | Trace)[] = []
-  const changes = new Set<string>()
-  const tools = new Map<string, Entry[]>()
-  const replies = new Map<string, string>()
-  for (const entry of mergeSessionDeltas(events)) {
-    const { type, runId, sequence, text } = entry
-    if (type === 'change') {
-      changes.add(runId)
-    }
-    if (type === 'delta') {
-      const prior = replies.get(runId)
-      replies.set(runId, prior ? `${prior}\n\n${text}` : text)
-    }
-    if (type === 'tool' && entry.toolStep) {
-      const key = `${runId}/${entry.toolStep}`
-      const existing = tools.get(key)
-      if (existing) {
-        existing.push(entry)
-        continue
-      }
-      const step = [entry]
-      tools.set(key, step)
-      const row = rows.at(-1)
-      if (row?.type === 'trace' && row.runId === runId) {
-        row.steps.push(step)
-      } else {
-        rows.push({ type: 'trace', sequence, runId, steps: [step] })
-      }
-    } else if (traces.has(type)) {
-      const row = rows.at(-1)
-      if (row?.type !== 'trace' || row.runId !== runId) {
-        rows.push({ type: 'trace', sequence, runId, steps: [[entry]] })
-        continue
-      }
-      const step = row.steps.at(-1)
-      if (
-        !step ||
-        type === 'edit' ||
-        (type === 'change' && step[0].type !== 'edit') ||
-        (type === 'tool' && icons.has(title(entry).split(' · ', 1)[0]))
-      ) {
-        row.steps.push([entry])
-      } else {
-        step.push(entry)
-      }
-    } else {
-      rows.push(entry)
-    }
-  }
-  return { rows, changes, replies }
-}
-
-function title(entry: Entry) {
-  return entry.text.split('\n', 1)[0]
-}
-
-function traceDetails(items: Entry[]) {
-  return items
-    .map((item, index) => {
-      const previous = items[index - 1]
-      if (item.type === 'approval' && previous?.type === 'tool') {
-        const [request, cwd, command, ...more] = item.text.split('\n')
-        if (
-          command &&
-          !more.length &&
-          previous.text === `执行命令 · ${command}\n工作目录 · ${cwd}`
-        ) {
-          return request
-        }
-      }
-      return item.text
-    })
-    .join('\n')
-}
-
-function traceSummary(items: Entry[]) {
-  const first = items[0]
-  const label = title(first).replace(
-    /^(执行命令 · )(?:\/bin\/|\/usr\/bin\/)?(?:zsh|bash|sh) -l?c '([^']+)'$/,
-    '$1$2'
-  )
-  const [verb, ...parts] = label.split(' · ')
-  const status = items.findLast(
-    (e) =>
-      e.type === 'tool' &&
-      e.toolPhase !== 'output' &&
-      /^(?:完成|失败|已拒绝|结束)(?: · |$)/.test(title(e))
-  )
-  const failed = items.some(
-    (e) => e.type === 'tool' && e.toolPhase !== 'output' && /^失败(?: · |$)/.test(title(e))
-  )
-  const declined =
-    items.some((e) => e.type === 'decision' && e.text.includes('拒绝')) ||
-    (!!status && title(status).startsWith('已拒绝'))
-  const duration = status && title(status).match(/\d+(?:\.\d+)? (?:m?s)$/)?.[0]
-  const Icon =
-    icons.get(verb) ??
-    (first.type === 'tool'
-      ? Terminal
-      : first.type === 'change' || first.type === 'edit'
-        ? FileDiff
-        : ShieldCheck)
-  const completed = status
-    ? title(status).startsWith('完成')
-    : items.some((e) => e.type === 'change')
-  return { Icon, target: parts.join(' · '), verb, failed, declined, duration, completed, status }
-}
 
 function showLatestOutput(node: HTMLPreElement | null) {
   if (node) {
@@ -165,17 +28,15 @@ const TraceRow = memo(
       traceSummary(items)
     const details = open ? traceDetails(items) : ''
     const output =
-      open && verb === '执行命令' && status
-        ? status.text.split('\n').slice(1).join('\n').trimEnd()
-        : ''
+      open && verb === '执行命令' && status ? status.text.split('\n').slice(1).join('\n') : ''
     const exit = status && title(status).match(/退出码 \S+/)?.[0]
-    const running = active && !status && !completed && !declined
+    const running = active && !status && !completed && !declined && verb !== '执行计划'
     return (
       <div>
         <Button
           variant="ghost-inset"
           size="sm"
-          className="h-9 w-full justify-start gap-2.5 rounded-none px-3 text-xs font-normal text-muted-foreground"
+          className="h-8 w-full justify-start gap-2.5 rounded-none px-3 text-xs font-normal text-muted-foreground"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen(!open)}
@@ -192,7 +53,10 @@ const TraceRow = memo(
           {target && (
             <span className="truncate font-mono text-chat-code text-foreground">{target}</span>
           )}
-          <span className="ml-auto shrink-0 text-2xs tabular-nums">{duration}</span>
+          <span className="ml-auto shrink-0 text-2xs tabular-nums">
+            {failed && exit ? <span className="mr-2 text-destructive">{exit}</span> : null}
+            {duration}
+          </span>
           {declined ? (
             <span>已拒绝</span>
           ) : failed ? (
@@ -248,6 +112,43 @@ const TraceRow = memo(
     a.items.every((e, i) => e === b.items[i])
 )
 
+function TraceGroup({ trace, active, live }: { trace: Trace; active: boolean; live: boolean }) {
+  const [expanded, expand] = useState(false)
+  const { steps } = trace
+  const earlier =
+    !active && steps.length > 4
+      ? steps.slice(0, -3).filter((items) => {
+          const { completed, failed, declined } = traceSummary(items)
+          return completed && !failed && !declined && !!items[0].toolStep
+        })
+      : []
+  const hidden = new Set(earlier)
+  return (
+    <section aria-label="执行记录" className="my-3 overflow-hidden rounded-lg bg-muted/50">
+      {earlier.length > 0 && (
+        <Button
+          variant="ghost-inset"
+          size="sm"
+          className="h-8 w-full justify-start px-3 text-xs font-normal text-muted-foreground"
+          aria-expanded={expanded}
+          onClick={() => expand(!expanded)}
+        >
+          <ChevronDown className={expanded ? 'rotate-180' : ''} />
+          {expanded ? '收起' : '展开'}较早的 {earlier.length} 项已完成操作
+        </Button>
+      )}
+      {steps.map((items, i) =>
+        !expanded && hidden.has(items) ? null : (
+          <TraceRow
+            key={items[0].sequence}
+            items={items}
+            active={items[0].toolPhase === 'started' ? active : live && i === steps.length - 1}
+          />
+        )
+      )}
+    </section>
+  )
+}
 function Model({ text, live }: { text: string; live: boolean }) {
   const [agent, ...detail] = text.split(' · ')
   return (
@@ -285,19 +186,12 @@ export const Timeline = memo(function Timeline({
     const live = active && index === rows.length - 1
     if (row.type === 'trace') {
       return (
-        <section
+        <TraceGroup
           key={sequence}
-          aria-label="执行记录"
-          className="my-3 divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-muted/50"
-        >
-          {row.steps.map((items, i) => (
-            <TraceRow
-              key={items[0].sequence}
-              items={items}
-              active={live && i === row.steps.length - 1}
-            />
-          ))}
-        </section>
+          trace={row}
+          live={live}
+          active={active && events.at(-1)?.runId === runId}
+        />
       )
     }
     const text = row.text
@@ -346,7 +240,7 @@ export const Timeline = memo(function Timeline({
         </div>
       )
     }
-    if (type === 'notice' && /^(Codex|Claude Code|Antigravity) · /.test(text)) {
+    if (type === 'notice' && /^(Codex|Claude Code|Antigravity|Gemini CLI) · /.test(text)) {
       return <Model key={sequence} text={text} live={live} />
     }
     const Icon = type === 'done' ? Check : type === 'error' ? CircleAlert : Command
