@@ -8,7 +8,8 @@ import {
   readRecord,
   readString
 } from '../../../core/main/codex/app-server/codex-item-field-readers'
-import { ExpiredLogin, expiredLogin, startCodexServer } from './codex-stdio'
+import { acquireCodex } from './codex-pool'
+import { ExpiredLogin, expiredLogin } from './codex-stdio'
 import { createSteer } from './codex-steer'
 import { planTrace, toolTrace } from './codex-tool-trace'
 import { resumeChatTools } from './codex-chat-tools'
@@ -28,7 +29,8 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
   let approvalId: string | number | undefined
   const streamed = new Set<string>()
   const timing = measureTurn()
-  const rpc = startCodexServer(home, receive, input.key, relayUrl)
+  const { rpc, reused, release } = acquireCodex(home, cwd, input, receive, relayUrl)
+  let succeeded = false
 
   function sendPrompt(id: string, prefix: string) {
     threadId = id
@@ -62,7 +64,7 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
               rpc,
               threadId,
               id,
-              () => !input.signal.aborted && approvalId === undefined && id === turnId
+              () => !succeeded && !input.signal.aborted && approvalId === undefined && id === turnId
             )
           )
         }
@@ -236,28 +238,37 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
     rpc.settle(new Error('Codex 已停止'))
   }
   input.signal.addEventListener('abort', abort, { once: true })
-  try {
-    rpc.request(
-      'initialize',
-      {
-        clientInfo: { name: 'nexus_desktop', title: 'Nexus', version: '0.0.1' },
-        capabilities: { experimentalApi: true }
-      },
-      (info) => {
-        if (info.codexHome !== home) {
-          throw new Error('Codex 未使用 Nexus 专用目录')
-        }
-        timing.ready()
-        rpc.send({ method: 'initialized' })
-        rpc.request('account/read', { refreshToken: false }, (account) =>
-          openCodexThread(rpc, input, cwd, policy, account, sendPrompt)
-        )
-      }
+  const readAccount = () => {
+    timing.ready()
+    rpc.request('account/read', { refreshToken: false }, (account) =>
+      openCodexThread(rpc, input, cwd, policy, account, sendPrompt)
     )
+  }
+  try {
+    if (reused) {
+      input.onEvent('notice', '已复用 Codex 执行进程')
+      readAccount()
+    } else {
+      rpc.request(
+        'initialize',
+        {
+          clientInfo: { name: 'nexus_desktop', title: 'Nexus', version: '0.0.1' },
+          capabilities: { experimentalApi: true }
+        },
+        (info) => {
+          if (info.codexHome !== home) {
+            throw new Error('Codex 未使用 Nexus 专用目录')
+          }
+          rpc.send({ method: 'initialized' })
+          readAccount()
+        }
+      )
+    }
     await rpc.done
     timing.finish()
+    succeeded = true
   } finally {
     input.signal.removeEventListener('abort', abort)
-    await rpc.close()
+    await release(succeeded && approvalId === undefined ? threadId : undefined)
   }
 }

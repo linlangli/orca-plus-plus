@@ -1,8 +1,7 @@
 import { engine } from '../../protocol/profiles'
 import type { Snapshot } from '../../protocol'
 import { selection, type Selection } from '../../protocol/routing'
-import { statSync } from 'node:fs'
-import { join } from 'node:path'
+import { profileStamp } from '../adapters/orca/profile-stamp'
 import { citationLabel, type Citation } from '../../protocol/citations'
 import type { Delivery } from '../../protocol/delivery'
 import type { Routing } from './routing'
@@ -107,16 +106,7 @@ export class DeliveryService {
   }
   private stamp(route: Selection) {
     const home = this.routing.directory(route.profile)
-    return [
-      join(home, 'auth.json'),
-      join(home, 'config.toml'),
-      this.routing.registry.secretPath(route.profile)
-    ]
-      .map((name) => {
-        const s = statSync(name, { bigint: true, throwIfNoEntry: false })
-        return s ? [s.dev, s.ino, s.ctimeNs, s.size].join('.') : '-'
-      })
-      .join('/')
+    return profileStamp(home, this.routing.registry.secretPath(route.profile))
   }
   private async resolve(q: SessionState, items: Citation[], device?: string) {
     if (!items.length) {

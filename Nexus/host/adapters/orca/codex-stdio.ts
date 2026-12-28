@@ -1,5 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join, delimiter } from 'node:path'
+import { codexEnvironment } from './codex-environment'
 import { spawnProcess } from '../../../core/packages/process-host/src/run-process'
 import { forceTerminateProcessTree } from '../../../core/packages/process-host/src/process-tree-termination'
 import { createCodexRecordReader } from '../../../core/main/codex/app-server/codex-agent-message-delta-merging'
@@ -22,65 +21,7 @@ export function expiredLogin(error: unknown) {
   )
 }
 
-export function codexEnvironment(home: string): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {}
-  for (const key of [
-    'PATH',
-    'SystemRoot',
-    'PATHEXT',
-    'ComSpec',
-    'TEMP',
-    'TMP',
-    'TMPDIR',
-    'LANG',
-    'LC_ALL',
-    'SHELL',
-    'HTTPS_PROXY',
-    'HTTP_PROXY',
-    'ALL_PROXY',
-    'NO_PROXY',
-    'https_proxy',
-    'http_proxy',
-    'all_proxy',
-    'no_proxy'
-  ]) {
-    if (process.env[key]) {
-      env[key] = process.env[key]
-    }
-  }
-  if (process.platform === 'darwin') {
-    env.PATH = [
-      ...new Set([
-        ...(env.PATH || '/usr/bin:/bin').split(delimiter),
-        '/opt/homebrew/bin',
-        '/usr/local/bin'
-      ])
-    ].join(delimiter)
-  }
-  const file = join(home, '..', 'proxy.json')
-  if (existsSync(file)) {
-    const proxy = new URL(JSON.parse(readFileSync(file, 'utf8')).url)
-    if (
-      !['http:', 'https:', 'socks5:'].includes(proxy.protocol) ||
-      proxy.username ||
-      proxy.password
-    ) {
-      throw new Error('请检查 Nexus 代理地址')
-    }
-    for (const key of ['HTTPS_PROXY', 'HTTP_PROXY', 'ALL_PROXY']) {
-      env[key] = env[key.toLowerCase()] = proxy.href
-    }
-    env.NO_PROXY = env.no_proxy = 'localhost,127.0.0.1,::1'
-  }
-  return {
-    ...env,
-    HOME: home,
-    USERPROFILE: home,
-    APPDATA: home,
-    LOCALAPPDATA: home,
-    CODEX_HOME: home
-  }
-}
+export { codexEnvironment }
 
 export function startCodexServer(
   home: string,
@@ -130,24 +71,34 @@ export function startCodexServer(
     | undefined
   const late = new Set<number>()
   let settle!: (error?: Error) => void
-  const done = new Promise<void>((resolve, reject) => {
-    settle = (error) => {
-      if (closed) {
-        return
+  let reusable = false
+  let disconnected = false
+  function round() {
+    return new Promise<void>((resolve, reject) => {
+      settle = (error) => {
+        if (closed) {
+          return
+        }
+        closed = true
+        reusable = !error && !pending && !late.size
+        onMessage = () => {}
+        clearTimeout(pending?.timer)
+        clearTimeout(retry)
+        pending?.refuse?.(new Error('未收到补充回执，请核对当前会话'))
+        if (error) {
+          reject(error)
+        } else {
+          resolve()
+        }
       }
-      closed = true
-      clearTimeout(pending?.timer)
-      clearTimeout(retry)
-      pending?.refuse?.(new Error('未收到补充回执，请核对当前会话'))
-      if (error) {
-        reject(error)
-      } else {
-        resolve()
-      }
-    }
-  })
+    })
+  }
+  let done = round()
   const exited = new Promise<void>((resolve) => child.once('close', () => resolve()))
-  const disconnected = () => settle(new Error('Codex 连接已中断，请核对本轮结果'))
+  const disconnect = () => {
+    disconnected = true
+    settle(new Error('Codex 连接已中断，请核对本轮结果'))
+  }
   child.once('error', (error) =>
     settle(
       new Error(
@@ -157,11 +108,11 @@ export function startCodexServer(
       )
     )
   )
-  child.once('close', disconnected)
-  child.stdin.on('error', disconnected)
-  child.stdout.on('error', disconnected)
-  child.stdout.once('end', disconnected)
-  child.stderr.on('error', disconnected)
+  child.once('close', disconnect)
+  child.stdin.on('error', disconnect)
+  child.stdout.on('error', disconnect)
+  child.stdout.once('end', disconnect)
+  child.stderr.on('error', disconnect)
   child.stderr.resume()
 
   function send(frame: Frame) {
@@ -274,5 +225,38 @@ export function startCodexServer(
     }
   }
 
-  return { done, settle, send, request, close }
+  function available() {
+    return (
+      reusable &&
+      closed &&
+      !disconnected &&
+      child.stdin.writable &&
+      child.exitCode === null &&
+      !child.signalCode
+    )
+  }
+  function reuse(next: typeof onMessage) {
+    if (!available()) {
+      return false
+    }
+    onMessage = next
+    closed = false
+    reusable = false
+    retriedDiscovery = false
+    done = round()
+    return true
+  }
+  return {
+    get done() {
+      return done
+    },
+    get settle() {
+      return settle
+    },
+    send,
+    request,
+    close,
+    available,
+    reuse
+  }
 }

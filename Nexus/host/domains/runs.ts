@@ -2,6 +2,7 @@ import type { Selection } from '../../protocol/routing'
 import { dispatchTurn } from './execution-plan'
 import { randomUUID } from 'node:crypto'
 import { folder } from './workspace-folder'
+import { drainCodexPool } from '../adapters/orca/codex-pool'
 import type { Steer } from '../adapters/orca/codex-steer'
 import type { AgentInput } from '../adapters/orca/codex'
 import type { Routing } from './routing'
@@ -304,5 +305,6 @@ export class Runs {
       this.stop(id)
     }
     await Promise.all(pending.map(([, run]) => run.completion).filter((done) => done !== undefined))
+    await drainCodexPool()
   }
 }
