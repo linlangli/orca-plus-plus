@@ -14,20 +14,19 @@ export function useConversationScroll(
   const scroll = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
-  const [from, setFrom] = useState<number | undefined>(
-    () => Number(localStorage.getItem(position)?.split(':')[1]) || undefined
-  )
-  const [located, setLocated] = useState<typeof jump>()
-  const target = jump && jump !== located && !syncing ? jump.sequence : from
+  const [selection, setSelection] = useState<{ from?: number; jump?: typeof jump }>(() => ({
+    from: Number(localStorage.getItem(position)?.split(':')[1]) || undefined
+  }))
+  const target = jump && jump !== selection.jump && !syncing ? jump.sequence : selection.from
   const { visible, previous, next } = useMemo(
     () => transcriptWindow(events, target),
     [events, target]
   )
   const first = visible[0]?.sequence
-  const range = useRef({ first, next })
+  const range = useRef({ first, next, jump })
   const anchor = useRef<{ node: Element; top: number } | undefined>(undefined)
   useLayoutEffect(() => {
-    range.current = { first, next }
+    range.current = { first, next, jump }
     if (anchor.current && scroll.current) {
       const { node, top } = anchor.current
       if (node.isConnected) {
@@ -37,7 +36,7 @@ export function useConversationScroll(
     } else if (follow.current && scroll.current) {
       scroll.current.scrollTop = scroll.current.scrollHeight
     }
-  }, [first, next])
+  }, [first, next, jump])
   const [scrolled, setScrolled] = useState(false)
   useLayoutEffect(() => {
     const el = scroll.current
@@ -92,7 +91,9 @@ export function useConversationScroll(
       if (syncing) {
         return
       }
-      setFrom(follow.current ? undefined : range.current.first)
+      const from = follow.current ? undefined : range.current.first
+      const key = range.current.jump
+      setSelection((prev) => (prev.from === from && prev.jump === key ? prev : { from, jump: key }))
       pending = follow.current ? null : `${el.scrollTop}:${range.current.first ?? ''}`
       window.clearTimeout(timer)
       timer = window.setTimeout(save, 120)
@@ -111,14 +112,12 @@ export function useConversationScroll(
     if (!jump || syncing) {
       return
     }
-    setLocated(jump)
-    const { first, next } = range.current
+    const { next } = range.current
     const node = scroll.current?.querySelector<HTMLElement>(`[data-sequence="${jump.sequence}"]`)
     if (!node) {
       return
     }
     follow.current = false
-    setFrom(first)
     node.scrollIntoView({ block: 'center' })
     node.classList.add('located')
     setScrolled(next !== undefined || (!!scroll.current && !nearEnd(scroll.current)))
@@ -133,10 +132,10 @@ export function useConversationScroll(
     }
     follow.current = false
     setScrolled(true)
-    setFrom(sequence)
+    setSelection({ from: sequence, jump })
   }
   function latest() {
-    setFrom(undefined)
+    setSelection({ jump })
     follow.current = true
     setScrolled(false)
     if (scroll.current) {
