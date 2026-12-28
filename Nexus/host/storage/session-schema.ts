@@ -1,4 +1,4 @@
-import { conversationThreadSchema } from './conversation-threads'
+import { conversationThreadSchema, modelThreadSchema } from './conversation-threads'
 import { randomUUID } from 'node:crypto'
 import type { Database } from '../adapters/orca/runtime'
 import { mergeSchema } from './merge'
@@ -38,7 +38,7 @@ export const workspaceSchema = `
 
 export function databaseVersion(db: Database) {
   const version = db.pragma('user_version', { simple: true })
-  if (typeof version !== 'number' || version < 0 || version > 10) {
+  if (typeof version !== 'number' || version < 0 || version > 11) {
     throw new Error('数据库版本不兼容，请升级 Nexus')
   }
   return version
@@ -89,6 +89,9 @@ export function migrate(db: Database, version: number) {
   if (version < 10) {
     db.exec(`ALTER TABLE conversation_threads ADD COLUMN toolScope TEXT;
       PRAGMA user_version=10;`)
+  }
+  if (version < 11) {
+    db.exec(modelThreadSchema)
   }
 }
 

@@ -11,19 +11,34 @@ export type Thread = Destination & {
   usage?: ContextReport
 }
 
+const threadIndexes = `CREATE INDEX IF NOT EXISTS conversation_pending ON conversation_threads(pending) WHERE pending IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS conversation_requests ON events(sessionId,sequence) WHERE type='user';
+      CREATE INDEX IF NOT EXISTS conversation_tools ON events(sessionId,sequence) WHERE type='tool';
+      CREATE INDEX IF NOT EXISTS conversation_changes ON events(sessionId,sequence) WHERE type='change';
+      CREATE TRIGGER IF NOT EXISTS clear_native_thread AFTER DELETE ON conversation_threads BEGIN
+        UPDATE sessions SET threadId=NULL,editTools=0 WHERE id=OLD.sessionId AND threadId=OLD.threadId;
+      END;`
+
+export const modelThreadSchema = `CREATE TABLE model_threads(
+ sessionId TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+ profile TEXT NOT NULL,agent TEXT NOT NULL,model TEXT NOT NULL DEFAULT '',
+ threadId TEXT NOT NULL UNIQUE,editTools INTEGER NOT NULL,
+ through INTEGER NOT NULL REFERENCES events(sequence) ON DELETE CASCADE,
+ pending TEXT REFERENCES runs(id) ON DELETE CASCADE,usedTokens INTEGER, windowTokens INTEGER, toolScope TEXT,
+ PRIMARY KEY(sessionId,profile,agent,model));
+ INSERT INTO model_threads SELECT sessionId,profile,agent,COALESCE(model,''),threadId,editTools,through,pending,usedTokens,windowTokens,toolScope FROM conversation_threads;
+ DROP TABLE conversation_threads;
+ ALTER TABLE model_threads RENAME TO conversation_threads;
+ ${threadIndexes}
+ PRAGMA user_version=11;`
+
 export const conversationThreadSchema = `CREATE TABLE IF NOT EXISTS conversation_threads(
       sessionId TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
       profile TEXT NOT NULL, agent TEXT NOT NULL, threadId TEXT NOT NULL UNIQUE,
       editTools INTEGER NOT NULL, through INTEGER NOT NULL REFERENCES events(sequence) ON DELETE CASCADE,
       pending TEXT REFERENCES runs(id) ON DELETE CASCADE,
       PRIMARY KEY(sessionId,profile,agent));
-      CREATE INDEX IF NOT EXISTS conversation_pending ON conversation_threads(pending) WHERE pending IS NOT NULL;
-      CREATE INDEX IF NOT EXISTS conversation_requests ON events(sessionId,sequence) WHERE type='user';
-      CREATE INDEX IF NOT EXISTS conversation_tools ON events(sessionId,sequence) WHERE type='tool';
-      CREATE INDEX IF NOT EXISTS conversation_changes ON events(sessionId,sequence) WHERE type='change';
-      CREATE TRIGGER IF NOT EXISTS clear_native_thread AFTER DELETE ON conversation_threads BEGIN
-        UPDATE sessions SET threadId=NULL,editTools=0 WHERE id=OLD.sessionId AND threadId=OLD.threadId;
-      END;
+      ${threadIndexes}
       PRAGMA user_version=6;`
 
 export class ConversationThreads {
@@ -58,13 +73,13 @@ export class ConversationThreads {
   }
 
   // Adopt a pre-upgrade thread before the first route change, while its owner is still known.
-  adopt(session: string, { profile, agent }: Destination) {
+  adopt(session: string, { profile, agent, model }: Destination) {
     this.db
-      .prepare(`INSERT INTO conversation_threads(sessionId,profile,agent,threadId,editTools,through)
-      SELECT id,?,?,threadId,editTools,(SELECT MAX(sequence) FROM events WHERE sessionId=s.id)
+      .prepare(`INSERT INTO conversation_threads(sessionId,profile,agent,model,threadId,editTools,through)
+      SELECT id,?,?,?,threadId,editTools,(SELECT MAX(sequence) FROM events WHERE sessionId=s.id)
       FROM sessions s WHERE id=? AND threadId IS NOT NULL
       AND NOT EXISTS(SELECT 1 FROM conversation_threads WHERE sessionId=s.id)`)
-      .run(profile, agent, session)
+      .run(profile, agent, model ?? '', session)
   }
 
   views(onlySession?: string) {
@@ -74,14 +89,17 @@ export class ConversationThreads {
       )
       .all(...(onlySession ? [onlySession] : []))
     const threads = new Map(
-      rows.map((r) => [`${String(r.sessionId)}/${String(r.profile)}/${String(r.agent)}`, r])
+      rows.map((r) => [
+        `${String(r.sessionId)}/${String(r.profile)}/${String(r.agent)}/${String(r.model)}`,
+        r
+      ])
     )
     const bound = new Set(rows.map((r) => r.sessionId))
     return (session: string, { profile, agent, model }: Destination, legacyCanEdit: boolean) => {
-      const row = threads.get(`${session}/${profile}/${agent}`)
+      const row = threads.get(`${session}/${profile}/${agent}/${model ?? ''}`)
       const editable = row ? !!row.editTools : bound.has(session) || legacyCanEdit
       const usage =
-        row && row.model === (model ?? null) && typeof row.usedTokens === 'number'
+        row && typeof row.usedTokens === 'number'
           ? {
               usedTokens: row.usedTokens,
               windowTokens: typeof row.windowTokens === 'number' ? row.windowTokens : undefined
@@ -99,17 +117,14 @@ export class ConversationThreads {
     const { profile, agent } = destination
     const row = this.db
       .prepare(`SELECT threadId,editTools,through,toolScope,model,usedTokens,windowTokens FROM conversation_threads
-      WHERE sessionId=? AND profile=? AND agent=?`)
-      .get(session, profile, agent)
+      WHERE sessionId=? AND profile=? AND agent=? AND model=?`)
+      .get(session, profile, agent, destination.model ?? '')
     const through = Number(
       this.db.prepare('SELECT MAX(sequence) AS n FROM events WHERE sessionId=?').get(session)?.n ??
         0
     )
     const after = Number(row?.through ?? 0)
-    const windowTokens =
-      row?.model === (destination.model ?? null) && typeof row.windowTokens === 'number'
-        ? row.windowTokens
-        : undefined
+    const windowTokens = typeof row?.windowTokens === 'number' ? row.windowTokens : undefined
     const usedTokens = windowTokens && typeof row?.usedTokens === 'number' ? row.usedTokens : 0
     const markPending = () => {
       if (row) {
@@ -133,7 +148,9 @@ export class ConversationThreads {
               : 'managed')) !== toolScope
         const window = windowTokens && Math.max(1, windowTokens - images * 1024)
         const rebuild = () => handoff(this.db, session, 0, through, prompt, window)
-        const recent = handoff(this.db, session, after, through, prompt, window, usedTokens)
+        const recent = changed
+          ? []
+          : handoff(this.db, session, after, through, prompt, window, usedTokens)
         const nativeWindow = (agent === 'Codex' || agent === 'Antigravity') && through === after
         const compacted =
           !changed &&
@@ -170,7 +187,7 @@ export class ConversationThreads {
     this.db
       .prepare(`INSERT INTO conversation_threads(sessionId,profile,agent,threadId,editTools,through,model,usedTokens,windowTokens,toolScope)
       VALUES(?,?,?,?,?,(SELECT MAX(sequence) FROM events WHERE sessionId=?),?,?,?,?)
-      ON CONFLICT(sessionId,profile,agent) DO UPDATE SET threadId=excluded.threadId,
+      ON CONFLICT(sessionId,profile,agent,model) DO UPDATE SET threadId=excluded.threadId,
       editTools=excluded.editTools,through=excluded.through,pending=NULL,
       model=excluded.model, usedTokens=excluded.usedTokens,windowTokens=excluded.windowTokens,toolScope=excluded.toolScope`)
       .run(
@@ -180,7 +197,7 @@ export class ConversationThreads {
         id,
         Number(editTools),
         session,
-        model ?? null,
+        model ?? '',
         usage?.usedTokens ?? null,
         usage?.windowTokens ?? null,
         thread.toolScope ?? null

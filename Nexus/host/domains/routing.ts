@@ -249,8 +249,11 @@ export class Routing {
       this.registry.list().find((p) => p.id === current.profile)?.provider,
       current
     )
-    if (current.profile !== choice.profile || agent !== engine(profile.provider, choice)) {
-      journal.threads.adopt(id, { profile: current.profile, agent })
+    const changed = current.profile !== choice.profile || agent !== engine(profile.provider, choice)
+    if (changed || current.model !== choice.model) {
+      journal.threads.adopt(id, { profile: current.profile, agent, model: current.model })
+    }
+    if (changed) {
       // A new execution destination needs its own explicit full-access grant.
       if (!journal.links.unused(id) && choice.fullAccess) {
         choice = { ...choice, fullAccess: false }
