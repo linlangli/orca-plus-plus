@@ -1,7 +1,8 @@
+import { detailLimit, type TokenReport } from '../../protocol/token-report'
 import { useContext, useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronDown, ChevronRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { sourceOf, type TokenRecord } from '../../protocol/profiles'
+import { sourceOf } from '../../protocol/profiles'
 import { AccountData } from './account-data'
 import { accountName } from './account-name'
 import { iconOf, profileIcons } from './profile-icons'
@@ -40,15 +41,6 @@ function bins(now: number, period: number) {
     return { at, label, range: week ? label : `${label}–${date(day.setDate(day.getDate() + 4))}` }
   })
 }
-function sum(rows: TokenRecord[]) {
-  let input = 0,
-    output = 0
-  for (const row of rows) {
-    input += row.input
-    output += row.output
-  }
-  return { input, output, total: input + output }
-}
 function Split({ input, output }: { input: number; output: number }) {
   return (
     <div className="mt-1 flex gap-4 text-xs text-muted-foreground">
@@ -63,19 +55,17 @@ function Split({ input, output }: { input: number; output: number }) {
     </div>
   )
 }
-function Breakdown({ rows }: { rows: TokenRecord[] }) {
+function Breakdown({ report, total }: { report: TokenReport; total: number }) {
   const [by, setBy] = useState<'profile' | 'model' | 'project'>('model')
   const data = useContext(AccountData)
-  const groups = Array.from(
-    Map.groupBy(rows, (r) => r[by] ?? '独立聊天'),
-    ([name, list]) => ({
-      name:
-        by === 'profile' ? (data?.profiles.find((p) => p.id === name)?.name ?? '已删除账户') : name,
-      ...sum(list),
-      key: name
-    })
-  ).sort((a, b) => b.total - a.total)
-  const total = sum(rows).total
+  const groups = report.groups[by].map(({ key, total }) => ({
+    key: JSON.stringify([key]),
+    total,
+    name:
+      by === 'profile'
+        ? (data?.profiles.find((p) => p.id === key)?.name ?? '已删除账户')
+        : (key ?? '独立聊天')
+  }))
   return (
     <section className="my-3">
       <div className="mb-2 flex gap-1">
@@ -113,7 +103,7 @@ function Breakdown({ rows }: { rows: TokenRecord[] }) {
 }
 export function Consumption({ close }: { close: () => void }) {
   const data = useContext(AccountData)
-  const [history, setHistory] = useState<{ rows: TokenRecord[]; now: number }>()
+  const [history, setHistory] = useState<{ report: TokenReport; now: number; filter: string }>()
   const [failed, fail] = useState(false)
   const [account, setAccount] = useState('')
   const [period, setPeriod] = useState(1)
@@ -121,19 +111,40 @@ export function Consumption({ close }: { close: () => void }) {
   const [full, expand] = useState(false)
   const [limit, show] = useState(30)
   const [retry, reload] = useState(0)
+  const filter = JSON.stringify([account, period, bucket])
   useEffect(() => {
     let active = true
+    let loading = false
     async function update() {
+      if (loading) {
+        return
+      }
+      loading = true
       try {
-        const rows = await window.nexus.tokenHistory()
+        const now = Date.now()
+        const starts = bins(now, period).map((b) => b.at)
+        if (bucket >= starts.length) {
+          select(-1)
+          return
+        }
+        const report = await window.nexus.tokenHistory({
+          starts,
+          end: now + 1,
+          profile: account || undefined,
+          bucket,
+          limit,
+          breakdown: full
+        })
         if (active) {
-          setHistory({ rows, now: Date.now() })
+          setHistory({ report, now, filter })
           fail(false)
         }
       } catch {
         if (active) {
           fail(true)
         }
+      } finally {
+        loading = false
       }
     }
     void update()
@@ -146,25 +157,31 @@ export function Consumption({ close }: { close: () => void }) {
       active = false
       clearInterval(timer)
     }
-  }, [retry])
+  }, [retry, filter, account, period, bucket, limit, full])
   const profile = (id: string) => data?.profiles.find((p) => p.id === id)
   const name = (id: string) => {
     const p = profile(id)
     return p ? accountName(p, data?.accounts[sourceOf(id)]) : '已删除账户'
   }
-  const all = history?.rows ?? []
+  const report = history?.filter === filter ? history.report : undefined
   const now = history?.now ?? 0
-  const times = bins(now, period)
-  const filtered = all
-    .slice(0, 2000)
-    .filter((r) => (!account || account === r.profile) && r.at >= times[0].at)
-  const bars = times.map(({ at, ...rest }, i) => {
-    const items = filtered.filter((r) => r.at >= at && r.at < (times[i + 1]?.at ?? Infinity))
-    return { ...rest, items, ...sum(items) }
+  const bars = bins(now, period).map((time, index) => {
+    const { input, output, count } = report?.bars[index] ?? { input: 0, output: 0, count: 0 }
+    return { ...time, input, output, count, total: input + output }
   })
   const peak = Math.max(1, ...bars.map((b) => b.total))
-  const rows = bars[bucket]?.items ?? filtered
-  const totals = sum(rows)
+  const rows = report?.rows ?? []
+  const totals =
+    bars[bucket] ??
+    bars.reduce(
+      (a, b) => ({
+        input: a.input + b.input,
+        output: a.output + b.output,
+        total: a.total + b.total,
+        count: a.count + b.count
+      }),
+      { input: 0, output: 0, count: 0, total: 0 }
+    )
   function reset() {
     select(-1)
     show(30)
@@ -187,7 +204,10 @@ export function Consumption({ close }: { close: () => void }) {
           >
             <option value="">全部账户</option>
             {Array.from(
-              new Set([...(data?.profiles.map((p) => p.id) ?? []), ...all.map((r) => r.profile)])
+              new Set([
+                ...(data?.profiles.map((p) => p.id) ?? []),
+                ...(history?.report.profiles ?? [])
+              ])
             ).map((id) => (
               <option key={id} value={id}>
                 {name(id)}
@@ -221,11 +241,10 @@ export function Consumption({ close }: { close: () => void }) {
           用量读取失败，点击重试
         </Button>
       )}
-      {!history && !failed && <p role="status">正在读取用量…</p>}
-      {history && (
+      {!report && !failed && <p role="status">正在读取用量…</p>}
+      {report && (
         <>
-          {all.length > 2000 && <p>仅统计最近 2,000 笔记录</p>}
-          {filtered.length ? (
+          {bars.some((b) => b.count) ? (
             <>
               <div className="flex items-baseline gap-1.5 text-muted-foreground">
                 <strong className="text-2xl font-semibold tracking-tight text-foreground">
@@ -239,7 +258,7 @@ export function Consumption({ close }: { close: () => void }) {
                       <X />
                     </Button>
                   ) : (
-                    `${rows.length} 笔`
+                    `${number.format(totals.count)} 笔`
                   )}
                 </span>
               </div>
@@ -249,7 +268,7 @@ export function Consumption({ close }: { close: () => void }) {
                   const tip = `${b.range} · ${number.format(b.total)} Tokens`
                   return (
                     <button
-                      key={b.label}
+                      key={b.at}
                       title={tip}
                       aria-label={tip}
                       aria-pressed={i === bucket}
@@ -277,9 +296,13 @@ export function Consumption({ close }: { close: () => void }) {
                   )
                 })}
               </div>
-              {full && <Breakdown rows={rows} />}
+              {full && <Breakdown report={report} total={totals.total} />}
               <div className="mb-1 flex justify-between pr-5 text-muted-foreground">
-                <span>消费记录</span>Tokens
+                <span>
+                  消费记录
+                  {totals.count > detailLimit && ` · 仅列最近 ${number.format(detailLimit)} 笔`}
+                </span>
+                Tokens
               </div>
               <div className="scrollbar-sleek -mx-1.5 max-h-48 overflow-y-auto overscroll-contain">
                 {rows.slice(0, limit).map((r) => {
@@ -322,8 +345,12 @@ export function Consumption({ close }: { close: () => void }) {
                     </details>
                   )
                 })}
-                {rows.length > limit && (
-                  <Button variant="ghost" size="sm" onClick={() => show(limit + 30)}>
+                {rows.length < Math.min(totals.count, detailLimit) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => show(Math.min(limit + 30, detailLimit))}
+                  >
                     加载更多
                   </Button>
                 )}

@@ -138,7 +138,7 @@ async function serve() {
       case 'probeProvider':
         return probeProvider(routing.registry, c.input)
       case 'tokenHistory':
-        return journal.threads.history()
+        return journal.threads.history(c.query)
       case 'accountOverview':
         return routing.overview()
       case 'importOrca': {

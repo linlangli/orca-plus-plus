@@ -1,3 +1,5 @@
+import { tokenHistory } from './token-report'
+import type { TokenQuery } from '../../protocol/token-report'
 import type { ContextReport } from '../../protocol/routing'
 import type { Database } from '../adapters/orca/runtime'
 import { tokens } from '../../core/shared/native-chat/transcript/agent-session-handoff-context'
@@ -55,13 +57,8 @@ export class ConversationThreads {
       .run(runId, route.profile, route.agent, route.model ?? route.agent, Date.now(), input, output)
   }
 
-  history() {
-    return this.db
-      .prepare(`SELECT t.*,s.title,p.name AS project FROM token_spend t
-      JOIN runs r ON r.id=t.runId JOIN sessions s ON s.id=r.sessionId
-      JOIN workspaces w ON w.id=s.workspaceId LEFT JOIN projects p ON p.id=w.projectId
-      WHERE t.at>=? ORDER BY t.at DESC LIMIT 2001`)
-      .all(Date.now() - 31 * 86400000)
+  history(query: TokenQuery) {
+    return tokenHistory(this.db, query)
   }
 
   recover() {

@@ -1,3 +1,4 @@
+import { tokenQuery, type TokenQuery, type TokenReport } from './token-report'
 import { eventTypes } from './event-types'
 import { questions, decision, type Decision } from './questions'
 import { networkControl, type NetworkControl, type AccessState, type Computer } from './tailnet'
@@ -36,7 +37,7 @@ const local = [
   z.strictObject({ method: z.literal('bot'), action: botAction }),
   z.strictObject({ method: z.literal('impact'), profile: profiles.profileId }),
   z.strictObject({ method: z.literal('probeProvider'), input: profiles.providerProbe }),
-  z.strictObject({ method: z.literal('tokenHistory') }),
+  z.strictObject({ method: z.literal('tokenHistory'), query: tokenQuery }),
   z.strictObject({ method: z.literal('accountOverview') }),
   z.strictObject({ method: z.literal('importOrca'), renew: profiles.profileId.optional() }),
   z.strictObject({ method: z.literal('profiles'), action: profiles.profileAction }),
@@ -229,7 +230,7 @@ export type NexusBridge = {
   impact(profile: string): Promise<z.infer<typeof impact>>
   probeProvider(input: profiles.ProviderProbe): Promise<string[]>
   proxy(action: profiles.ProxyAction): Promise<string>
-  tokenHistory(): Promise<profiles.TokenRecord[]>
+  tokenHistory(query: TokenQuery): Promise<TokenReport>
   accountOverview(): Promise<profiles.AccountOverview>
   importOrca(renew?: string): Promise<z.infer<typeof profiles.importSummary>>
   profiles(action: profiles.ProfileAction): Promise<profiles.ProfileInfo[]>
