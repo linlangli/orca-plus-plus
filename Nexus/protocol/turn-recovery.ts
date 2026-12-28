@@ -17,13 +17,13 @@ export function toolEvidence(text: string) {
     const totals = text.match(/\b\d{1,8} (?:passed|failed|skipped)\b/gi)
     return ['工具结果', state[0], ...new Set(totals?.slice(0, 6))].join(' · ')
   }
-  if (line.startsWith('执行命令 · ')) {
+  if (line === '执行命令' || line.startsWith('执行命令 · ')) {
     return /\b(test|vitest|jest|pytest|mocha|playwright|testing|unittest)\b/i.test(line)
       ? '执行测试'
       : '执行命令'
   }
   const tool = line.match(
-    /^(项目工具|MCP|读取文件|读取|列出文件|搜索|文件变更|网页搜索|SKILL)(?: · |$)/u
+    /^(项目工具|MCP|读取文件|读取|列出文件|搜索|文件变更|网页搜索|SKILL|技能|修改文件|编辑文件|写入文件|创建文件|删除文件|Antigravity)(?: · |$)/u
   )
   return tool?.[1]
 }
@@ -51,7 +51,8 @@ export function recoverySteps(current: Snapshot['events']) {
     if (toolPhase === 'started') {
       step.label = toolEvidence(text.split('\n', 1)[0]) ?? step.label
     } else if (toolPhase === 'completed') {
-      step.outcome = toolEvidence(text)?.replace(/^工具结果 · /u, '')
+      const result = toolEvidence(text)?.replace(/^工具结果 · /u, '')
+      step.outcome = result && /^(完成|失败|已拒绝)(?: · |$)/u.test(result) ? result : undefined
       steps.delete(toolStep)
     }
     steps.set(toolStep, step)

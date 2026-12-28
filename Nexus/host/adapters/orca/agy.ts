@@ -1,6 +1,6 @@
 import { agyQuestion } from './agy-question'
 import { historyPrompt } from '../../storage/thread-handoff'
-import { agyProgress, agyTrace } from './agy-trace'
+import { agyProgress, trackAgyTools } from './agy-trace'
 import { AgyEdits } from './agy-edits'
 import type { TextChange } from '../../storage/change-log'
 import { spawnProcess } from '../../../core/packages/process-host/src/run-process'
@@ -43,7 +43,7 @@ export async function agySession(
     stdio: 'pipe',
     detached: process.platform !== 'win32'
   })
-  const calls = new Map<string, number>()
+  const emitTool = input && trackAgyTools(input)
   let sequence = 0
   let sessionId = ''
   let providerError: string | undefined
@@ -202,10 +202,7 @@ export async function agySession(
     }
     if (u.sessionUpdate === 'tool_call' || u.sessionUpdate === 'tool_call_update') {
       void edits?.update(u)
-      const trace = agyTrace(u, calls, input.cwd)
-      if (trace) {
-        input.onEvent('tool', trace)
-      }
+      emitTool?.(u)
     }
   }
   createProviderRecordReader({

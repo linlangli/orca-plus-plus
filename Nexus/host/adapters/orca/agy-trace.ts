@@ -3,15 +3,32 @@ import type { AgentInput } from './agent-input'
 import { readRecord } from '../../../core/main/codex/app-server/codex-item-field-readers'
 import { redactString } from '../../../core/shared/observability/redactor'
 
-export function agyTrace(u: Record<string, unknown>, calls: Map<string, number>, cwd: string) {
-  const id = typeof u.toolCallId === 'string' ? u.toolCallId : ''
-  const start = calls.get(id)
-  const done = u.status === 'completed' || u.status === 'failed'
-  if (done) {
-    calls.delete(id)
-  } else if (id && !start) {
-    calls.set(id, Date.now())
+export function trackAgyTools(input: AgentInput) {
+  const calls = new Map<string, { step: number; start: number }>()
+  let next = 0
+  return (u: Record<string, unknown>) => {
+    const id = typeof u.toolCallId === 'string' ? u.toolCallId : ''
+    const prior = calls.get(id)
+    const done = u.status === 'completed' || u.status === 'failed'
+    const text = agyTrace(u, input.cwd, done, prior?.start)
+    if (!text) {
+      return
+    }
+    if (!id) {
+      return input.onEvent('tool', text)
+    }
+    const call = prior ?? { step: ++next, start: Date.now() }
+    if (done) {
+      calls.delete(id)
+    } else if (!prior) {
+      calls.set(id, call)
+    }
+    const phase = done ? 'completed' : prior ? 'output' : 'started'
+    input.onEvent('tool', phase === 'output' ? `\n${text}` : text, { step: call.step, phase })
   }
+}
+
+function agyTrace(u: Record<string, unknown>, cwd: string, done: boolean, start?: number) {
   const raw = readRecord(u.rawInput)
   const result = readRecord(u.rawOutput)
   const command = raw.CommandLine ?? raw.command_line ?? raw.commandLine ?? raw.command
@@ -29,9 +46,9 @@ export function agyTrace(u: Record<string, unknown>, calls: Map<string, number>,
             : 'Antigravity'
   const head = done
     ? [
-        u.status === 'failed' ? '失败' : '完成',
-        u.title,
+        u.status === 'failed' || (typeof exitCode === 'number' && exitCode !== 0) ? '失败' : '完成',
         typeof exitCode === 'number' ? `退出码 ${exitCode}` : null,
+        u.title,
         start ? `${Date.now() - start} ms` : null
       ]
     : [verb, u.title]
@@ -40,7 +57,7 @@ export function agyTrace(u: Record<string, unknown>, calls: Map<string, number>,
         .map((v) => readRecord(readRecord(v).content).text)
         .filter((v) => typeof v === 'string')
     : []
-  if (!done && !u.title && !body.length && !command) {
+  if (!done && !u.title && !body.length && !command && !u.kind) {
     return
   }
   const lines = [
