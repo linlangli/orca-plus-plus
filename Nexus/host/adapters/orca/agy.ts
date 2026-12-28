@@ -1,7 +1,6 @@
 import { agyQuestion } from './agy-question'
-import { agyProgress } from './agy-trace'
 import { historyPrompt } from '../../storage/thread-handoff'
-import { agyTrace } from './agy-trace'
+import { agyProgress, agyTrace } from './agy-trace'
 import { AgyEdits } from './agy-edits'
 import type { TextChange } from '../../storage/change-log'
 import { spawnProcess } from '../../../core/packages/process-host/src/run-process'
