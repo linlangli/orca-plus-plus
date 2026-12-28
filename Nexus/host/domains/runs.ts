@@ -122,12 +122,13 @@ export class Runs {
       }
       const { choice } = run
       const cancelPending = () => !run.approval?.writing && this.dismiss(run, false)
-      const onEvent: AgentInput['onEvent'] = (type, text) => {
+      const onEvent: AgentInput['onEvent'] = (type, text, checkpoint) => {
         if (signal.aborted || !text || this.active.get(runId) !== run) {
           return
         }
         for (const part of text.match(/.{1,8192}/gsu) ?? []) {
-          this.journal.event(sessionId, runId, type, part)
+          this.journal.event(sessionId, runId, type, part, checkpoint)
+          checkpoint &&= { step: checkpoint.step, phase: 'output' }
         }
       }
       const thread = await dispatchTurn(this.journal, this.routing, target, choice, {

@@ -1,3 +1,4 @@
+import type { ToolCheckpoint } from '../adapters/orca/agent-input'
 import { existsSync, lstatSync } from 'node:fs'
 import type { Citation } from '../../protocol/citations'
 import { SessionLinks } from './session-links'
@@ -227,16 +228,7 @@ export class Journal {
     { images = [], refs = [] }: MessageAttachments = {}
   ) {
     return transaction(this.db, () => {
-      const previous = this.db.prepare('SELECT sessionId,prompt FROM runs WHERE id=?').get(runId)
-      if (previous) {
-        if (
-          previous.sessionId !== sessionId ||
-          previous.prompt !== prompt ||
-          JSON.stringify(this.links.references(sessionId, runId)) !== JSON.stringify(refs) ||
-          JSON.stringify(this.links.images(sessionId, runId)) !== JSON.stringify(images)
-        ) {
-          throw new Error('请求标识已用于其他内容')
-        }
+      if (this.links.isReplay(sessionId, runId, prompt, refs, images)) {
         return null
       }
       const row = this.db
@@ -257,12 +249,7 @@ export class Journal {
           `UPDATE sessions SET status='running',title=CASE WHEN runId IS NULL AND customTitle=0 THEN ? ELSE title END,runId=? WHERE id=?`
         )
         .run([...prompt.split('\n')[0]].slice(0, 30).join(''), runId, sessionId)
-      if (refs.length) {
-        this.links.saveReferences(runId, refs)
-      }
-      if (images.length) {
-        this.links.saveImages(runId, images)
-      }
+      this.links.save(runId, refs, images)
       const thread = this.threads.open(sessionId, runId, destination)
       this.event(sessionId, runId, 'user', prompt)
       return {
@@ -281,10 +268,18 @@ export class Journal {
     })
   }
 
-  event(sessionId: string, runId: string, type: EventType, text: string) {
+  event(
+    sessionId: string,
+    runId: string,
+    type: EventType,
+    text: string,
+    checkpoint?: ToolCheckpoint
+  ) {
     this.db
-      .prepare('INSERT INTO events(sessionId,runId,type,text) VALUES (?,?,?,?)')
-      .run(sessionId, runId, type, text)
+      .prepare(
+        'INSERT INTO events(sessionId,runId,type,text,toolStep,toolPhase) VALUES (?,?,?,?,?,?)'
+      )
+      .run(sessionId, runId, type, text, checkpoint?.step ?? null, checkpoint?.phase ?? null)
   }
 
   transition(

@@ -58,7 +58,7 @@ export function readSnapshot(
     }))
   const events = db
     .prepare(
-      'SELECT sequence,sessionId,runId,type,text FROM events WHERE sequence>? ORDER BY sequence LIMIT 65'
+      'SELECT sequence,sessionId,runId,type,text,toolStep,toolPhase FROM events WHERE sequence>? ORDER BY sequence LIMIT 65'
     )
     .all(after)
   return snapshotSchema.parse({

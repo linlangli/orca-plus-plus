@@ -13,6 +13,30 @@ export class SessionLinks {
 
  CREATE TABLE IF NOT EXISTS branch_roles(sessionId TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE, name TEXT NOT NULL,instructions TEXT NOT NULL)`)
   }
+  isReplay(sessionId: string, runId: string, prompt: string, refs: Citation[], images: string[]) {
+    const previous = this.db.prepare('SELECT sessionId,prompt FROM runs WHERE id=?').get(runId)
+    if (previous) {
+      if (
+        previous.sessionId !== sessionId ||
+        previous.prompt !== prompt ||
+        JSON.stringify(this.references(sessionId, runId)) !== JSON.stringify(refs) ||
+        JSON.stringify(this.images(sessionId, runId)) !== JSON.stringify(images)
+      ) {
+        throw new Error('请求标识已用于其他内容')
+      }
+      return true
+    }
+
+    return false
+  }
+  save(runId: string, refs: Citation[], images: string[]) {
+    if (refs.length) {
+      this.saveReferences(runId, refs)
+    }
+    if (images.length) {
+      this.saveImages(runId, images)
+    }
+  }
   references(id: string, runId: string) {
     const data = this.db
       .prepare(

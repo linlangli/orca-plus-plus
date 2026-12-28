@@ -37,6 +37,7 @@ const icons = new Map([
   ['文件变更', FileDiff],
   ['网页搜索', Globe],
   ['技能', Wrench],
+  ['项目工具', Wrench],
   ['MCP', Wrench]
 ])
 const traces = new Set(['tool', 'approval', 'edit', 'decision', 'change'])
@@ -44,6 +45,7 @@ const traces = new Set(['tool', 'approval', 'edit', 'decision', 'change'])
 function transcript(events: Entry[]) {
   const rows: (Entry | Trace)[] = []
   const changes = new Set<string>()
+  const tools = new Map<string, Entry[]>()
   const replies = new Map<string, string>()
   for (const entry of mergeSessionDeltas(events)) {
     const { type, runId, sequence, text } = entry
@@ -54,7 +56,22 @@ function transcript(events: Entry[]) {
       const prior = replies.get(runId)
       replies.set(runId, prior ? `${prior}\n\n${text}` : text)
     }
-    if (traces.has(type)) {
+    if (type === 'tool' && entry.toolStep) {
+      const key = `${runId}/${entry.toolStep}`
+      const existing = tools.get(key)
+      if (existing) {
+        existing.push(entry)
+        continue
+      }
+      const step = [entry]
+      tools.set(key, step)
+      const row = rows.at(-1)
+      if (row?.type === 'trace' && row.runId === runId) {
+        row.steps.push(step)
+      } else {
+        rows.push({ type: 'trace', sequence, runId, steps: [step] })
+      }
+    } else if (traces.has(type)) {
       const row = rows.at(-1)
       if (row?.type !== 'trace' || row.runId !== runId) {
         rows.push({ type: 'trace', sequence, runId, steps: [[entry]] })
@@ -109,9 +126,14 @@ function traceSummary(items: Entry[]) {
   )
   const [verb, ...parts] = label.split(' · ')
   const status = items.findLast(
-    (e) => e.type === 'tool' && /^(?:完成|失败|已拒绝|结束)(?: · |$)/.test(title(e))
+    (e) =>
+      e.type === 'tool' &&
+      e.toolPhase !== 'output' &&
+      /^(?:完成|失败|已拒绝|结束)(?: · |$)/.test(title(e))
   )
-  const failed = items.some((e) => e.type === 'tool' && /^失败(?: · |$)/.test(title(e)))
+  const failed = items.some(
+    (e) => e.type === 'tool' && e.toolPhase !== 'output' && /^失败(?: · |$)/.test(title(e))
+  )
   const declined =
     items.some((e) => e.type === 'decision' && e.text.includes('拒绝')) ||
     (!!status && title(status).startsWith('已拒绝'))

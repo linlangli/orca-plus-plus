@@ -81,7 +81,7 @@ export function handoff(
   const range = 'sessionId=? AND sequence>? AND sequence<=?'
   const rows = db
     .prepare(`SELECT sequence,type,text,runId FROM events WHERE ${range}
-    AND type IN ('user','steer','delta','tool','change','error','done') ORDER BY sequence DESC LIMIT 2049`)
+    AND toolPhase IS NOT 'output' AND type IN ('user','steer','delta','tool','change','error','done') ORDER BY sequence DESC LIMIT 2049`)
     .iterate(...bounds)
   const selected = new Map<number, Row>()
   let chars = 0
@@ -103,7 +103,7 @@ export function handoff(
       [`type='user' AND ${completed}`, 'ASC'],
       [`type='user' AND ${completed}`, 'DESC'],
       [`type='steer' AND ${completed}`, 'DESC'],
-      ["type='tool' AND substr(text,1,5)='执行计划'||char(10)", 'DESC']
+      ["type='tool' AND toolPhase IS NULL AND substr(text,1,5)='执行计划'||char(10)", 'DESC']
     ]
     for (const [where, order] of anchors) {
       const item = db
@@ -129,7 +129,7 @@ export function handoff(
     for (const type of ['change', 'tool']) {
       const evidence = db
         .prepare(`SELECT sequence,type,text,runId FROM events WHERE ${range}
-        AND type=? ORDER BY sequence DESC LIMIT 16`)
+        AND type=? AND toolPhase IS NOT 'output' ORDER BY sequence DESC LIMIT 16`)
         .iterate(...bounds, type)
       for (const item of evidence) {
         const row = journalRow(item)

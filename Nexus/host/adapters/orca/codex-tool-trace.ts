@@ -44,7 +44,9 @@ function result(item: Item, completed: boolean) {
   const status =
     item.status === 'declined'
       ? '已拒绝'
-      : item.status === 'failed' || (typeof item.exitCode === 'number' && item.exitCode !== 0)
+      : item.status === 'failed' ||
+          item.success === false ||
+          (typeof item.exitCode === 'number' && item.exitCode !== 0)
         ? '失败'
         : item.status === 'completed'
           ? '完成'
@@ -69,6 +71,9 @@ export function toolTrace(item: Item, completed: boolean) {
   const state = result(item, completed)
   let parts: unknown[]
   switch (item.type) {
+    case 'dynamicToolCall':
+      parts = completed ? [state] : ['项目工具']
+      break
     case 'commandExecution': {
       parts = completed ? [state, readString(item, 'aggregatedOutput')] : describeCommand(item)
       break

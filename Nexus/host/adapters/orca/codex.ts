@@ -28,6 +28,7 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
   let turnId: string | undefined
   let approvalId: string | number | undefined
   const streamed = new Set<string>()
+  const steps = new Map<string, number>()
   const timing = measureTurn()
   const { rpc, reused, release } = acquireCodex(home, cwd, input, receive, relayUrl)
   let succeeded = false
@@ -219,7 +220,14 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
       } else {
         const trace = toolTrace(item, completed)
         if (trace) {
-          input.onEvent('tool', trace)
+          const id = readString(item, 'id')
+          if (id) {
+            const step = steps.get(id) ?? steps.size + 1
+            steps.set(id, step)
+            input.onEvent('tool', trace, { step, phase: completed ? 'completed' : 'started' })
+          } else {
+            input.onEvent('tool', trace)
+          }
         }
       }
     } else if (method === 'turn/plan/updated' && Array.isArray(params.plan)) {

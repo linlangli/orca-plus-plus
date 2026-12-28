@@ -2,6 +2,7 @@ import type { ContextReport } from '../../../protocol/routing'
 import type { HistoryMessage } from '../../storage/thread-handoff'
 import type { ProjectTool } from '../../domains/project-tools'
 import type { Steer } from './codex-steer'
+export type ToolCheckpoint = { step: number; phase: 'started' | 'completed' | 'output' }
 export type AgentInput = {
   key?: string
   endpoint?: string
@@ -25,6 +26,6 @@ export type AgentInput = {
   onContext: (report: ContextReport) => void
   onThread: (id: string) => void
   onReady: (steer: Steer) => void
-  onEvent: (type: 'delta' | 'tool' | 'notice', text: string) => void
+  onEvent: (type: 'delta' | 'tool' | 'notice', text: string, checkpoint?: ToolCheckpoint) => void
   approve: (summary: string) => Promise<boolean>
 }

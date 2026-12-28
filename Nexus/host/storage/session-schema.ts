@@ -30,7 +30,7 @@ export const workspaceSchema = `
 
 export function databaseVersion(db: Database) {
   const version = db.pragma('user_version', { simple: true })
-  if (typeof version !== 'number' || version < 0 || version > 7) {
+  if (typeof version !== 'number' || version < 0 || version > 8) {
     throw new Error('数据库版本不兼容，请升级 Nexus')
   }
   return version
@@ -67,6 +67,11 @@ export function migrate(db: Database, version: number) {
       CREATE INDEX IF NOT EXISTS conversation_steer ON events(sessionId,sequence) WHERE type='steer';
       CREATE INDEX IF NOT EXISTS conversation_plans ON events(sessionId,sequence) WHERE type='tool' AND substr(text,1,5)='执行计划'||char(10);
       PRAGMA user_version=7;`)
+  }
+  if (version < 8) {
+    db.exec(`ALTER TABLE events ADD COLUMN toolStep INTEGER;
+      ALTER TABLE events ADD COLUMN toolPhase TEXT;
+      PRAGMA user_version=8;`)
   }
 }
 

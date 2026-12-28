@@ -215,6 +215,8 @@ export const snapshotSchema = z.object({
       sessionId: id,
       runId: id,
       type: z.enum(eventTypes),
+      toolStep: z.number().int().positive().nullish(),
+      toolPhase: z.enum(['started', 'completed', 'output']).nullish(),
       text: z.string()
     })
   )

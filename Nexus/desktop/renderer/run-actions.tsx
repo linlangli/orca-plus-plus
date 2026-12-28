@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { FileDiff, ShieldCheck, RotateCcw } from 'lucide-react'
 import type { Session, Snapshot } from '../../protocol'
 import type { ReviewTarget } from '../../protocol/edits'
-import { recoveryDraft } from '../../protocol/turn-recovery'
+import { recoveryDraft, recoverySteps } from '../../protocol/turn-recovery'
 import { busy } from './session-state'
 
 export function Approval({
@@ -76,14 +76,18 @@ export function Recovery({
   if (!sent) {
     return null
   }
+  const { unknown, recorded } = recoverySteps(current)
+  const checkpoint = unknown.length
+    ? `${unknown.length} 项待核对 · ${unknown.at(-1)}`
+    : recorded.at(-1)
   const step = current.findLast(
     (e) => e.type === 'change' || e.type === 'decision' || e.type === 'tool'
   )
   const resume = step || current.some((e) => e.type === 'delta' || e.type === 'steer')
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-      <span className="max-w-full truncate" title={step?.text}>
-        {step ? `最后记录 · ${step.text.split('\n')[0]}` : '尚无工具执行记录'}
+      <span className="max-w-full truncate" title={checkpoint ?? step?.text}>
+        {checkpoint ?? (step ? `最后记录 · ${step.text.split('\n')[0]}` : '尚无工具执行记录')}
       </span>
       <Button
         variant="secondary"
