@@ -62,10 +62,13 @@ export async function startBridge(relay: Relay, agent: 'codex' | 'gemini', abort
         res.writeHead(404).end()
         return
       }
+      const body = await readBody(req)
+      delete body.tools
+      delete body.toolConfig
       const response = await post(
         relay,
         base + method + (method === 'streamGenerateContent' ? '?alt=sse' : ''),
-        await readBody(req),
+        body,
         signal,
         { 'x-goog-api-key': relay.key }
       )

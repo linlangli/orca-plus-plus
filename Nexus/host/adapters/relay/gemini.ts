@@ -28,6 +28,7 @@ export async function runGemini(input: AgentInput) {
     JSON.stringify({
       security: { auth: { selectedType: 'gemini-api-key' } },
       general: { enableAutoUpdate: false },
+      tools: { core: [] },
       telemetry: { enabled: false }
     }),
     { mode: 0o600 }
@@ -43,6 +44,13 @@ export async function runGemini(input: AgentInput) {
     'gemini.js'
   )
   const managed = existsSync(cli)
+  // Only the bridge connects to the upstream provider.
+  const env = codexEnvironment(dir)
+  for (const name of Object.keys(env)) {
+    if (/^(https?|all)_proxy$/i.test(name)) {
+      delete env[name]
+    }
+  }
   input.markPending()
   const child = spawnProcess({
     program: managed ? process.execPath : 'gemini',
@@ -54,12 +62,12 @@ export async function runGemini(input: AgentInput) {
       'Respond to the preceding user message without using tools.',
       '--output-format',
       'stream-json',
-      '--admin-policy',
+      '--policy',
       policy,
       ...(input.threadId ? ['--resume', z.uuid().parse(input.threadId)] : [])
     ],
     env: {
-      ...codexEnvironment(dir),
+      ...env,
       GEMINI_CLI_HOME: dir,
       GEMINI_CLI_TRUST_WORKSPACE: 'true',
       GEMINI_CLI_NO_RELAUNCH: 'true',
@@ -70,20 +78,34 @@ export async function runGemini(input: AgentInput) {
     stdio: 'pipe',
     detached: process.platform !== 'win32'
   })
+  let incompatible = false
   let session: string | undefined
   let ok = false
   let text = false
   const done = Promise.withResolvers<void>()
   function fail() {
-    done.reject(new Error('Gemini CLI 未完成回复，请检查安装、模型和中转站 Gemini 接口'))
+    done.reject(
+      new Error(
+        incompatible
+          ? 'Gemini CLI 不支持当前只读策略，请升级后重试'
+          : 'Gemini CLI 未完成回复，请检查安装、模型和中转站 Gemini 接口'
+      )
+    )
     void forceTerminateProcessTree(child).catch(() => {})
   }
+  const startup = setTimeout(fail, 30000)
   input.signal.addEventListener('abort', fail, { once: true })
   child.once('error', fail)
   child.stdin.once('error', fail)
   child.stdout.once('error', fail)
   child.stderr.once('error', fail)
-  child.stderr.resume()
+  child.stderr.setEncoding('utf8')
+  child.stderr.on('data', (text: string) => {
+    if (/unknown arguments?.*policy|error loading policy|invalid policy/i.test(text)) {
+      incompatible = true
+      fail()
+    }
+  })
   child.once('close', (code) => {
     if (code === 0 && session && ok && text) {
       done.resolve()
@@ -106,6 +128,7 @@ export async function runGemini(input: AgentInput) {
         ) {
           return fail()
         }
+        clearTimeout(startup)
         session = id.data
         input.onEvent('notice', `Gemini CLI · ${input.model} · 仅聊天`)
       } else if (
@@ -135,6 +158,7 @@ export async function runGemini(input: AgentInput) {
       input.onThread(session)
     }
   } finally {
+    clearTimeout(startup)
     input.signal.removeEventListener('abort', fail)
   }
 }
