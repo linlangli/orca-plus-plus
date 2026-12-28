@@ -55,6 +55,16 @@ function Split({ input, output }: { input: number; output: number }) {
     </div>
   )
 }
+function share(amount: number, total: number) {
+  const value = (amount / total) * 100
+  if (value > 0 && value < 0.1) {
+    return '<0.1%'
+  }
+  if (value > 99.9 && value < 100) {
+    return '>99.9%'
+  }
+  return `${Number(value.toFixed(1))}%`
+}
 function Breakdown({ report, total }: { report: TokenReport; total: number }) {
   const [by, setBy] = useState<'profile' | 'model' | 'project'>('model')
   const data = useContext(AccountData)
@@ -86,7 +96,7 @@ function Breakdown({ report, total }: { report: TokenReport; total: number }) {
             <div className="flex justify-between gap-2">
               <span className="truncate">{g.name}</span>
               <span>
-                {number.format(g.total)} · {Math.round((g.total / total) * 100)}%
+                {number.format(g.total)} · {share(g.total, total)}
               </span>
             </div>
             <div className="mt-1 h-1 rounded-full bg-foreground/10">

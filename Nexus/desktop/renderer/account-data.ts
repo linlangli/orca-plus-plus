@@ -26,13 +26,13 @@ export function useAccountData(hostId?: string) {
       if (prev.hostId === hostId && (prev.pending || (!force && Date.now() < prev.expires))) {
         return
       }
-      const task = { hostId, expires: 0, pending: true }
+      const task = { hostId, expires: Date.now() + lifetime, pending: true }
       request.current = task
       setData((last) => ({
         hostId,
         accounts: last.hostId === hostId ? last.accounts : {},
         pending: true,
-        failed: []
+        failed: last.hostId === hostId ? last.failed : []
       }))
       const load = async (source: Source, agy: boolean) => {
         const state = await window.nexus
@@ -40,6 +40,16 @@ export function useAccountData(hostId?: string) {
           .catch((): AccountState => ({ status: 'unavailable', label: '查询失败' }))
         if (request.current !== task) {
           return
+        }
+        const now = Date.now()
+        if (state.status === 'signedIn') {
+          for (const window of state.limits ?? []) {
+            if (window.reset && window.reset * 1000 > now) {
+              task.expires = Math.min(task.expires, window.reset * 1000)
+            }
+          }
+        } else if (state.status === 'unavailable') {
+          task.expires = Math.min(task.expires, now + 60_000)
         }
         if (agy) {
           setRevision((v) => v + 1)
@@ -49,7 +59,9 @@ export function useAccountData(hostId?: string) {
           const keep = failed && last.accounts[source]?.status === 'signedIn'
           return {
             ...last,
-            failed: failed ? [...last.failed, source] : last.failed,
+            failed: failed
+              ? [...new Set([...last.failed, source])]
+              : last.failed.filter((id) => id !== source),
             accounts: keep ? last.accounts : { ...last.accounts, [source]: state }
           }
         })
@@ -64,6 +76,10 @@ export function useAccountData(hostId?: string) {
         }
         setPreferred(overview?.preferred ?? 'default')
         setProfiles(list)
+        setData((last) => ({
+          ...last,
+          failed: last.failed.filter((id) => list.some((p) => sourceOf(p.id) === id))
+        }))
         const queue = [...list]
         const worker = async () => {
           while (queue.length && request.current === task) {
@@ -75,7 +91,11 @@ export function useAccountData(hostId?: string) {
       })()
         .catch(() => {
           if (request.current === task) {
-            setData((last) => ({ ...last, failed: ['usage'] }))
+            task.expires = Date.now() + 60_000
+            setData((last) => ({
+              ...last,
+              failed: [...new Set(['usage', ...Object.keys(last.accounts)])]
+            }))
           }
         })
         .then(() => {
@@ -83,7 +103,6 @@ export function useAccountData(hostId?: string) {
             return
           }
           task.pending = false
-          task.expires = Date.now() + lifetime
           setData((last) => ({ ...last, pending: false }))
         })
     },
@@ -95,7 +114,7 @@ export function useAccountData(hostId?: string) {
       hostId,
       accounts: { ...last.accounts, [source]: state },
       pending: false,
-      failed: []
+      failed: last.failed.filter((id) => id !== source)
     }))
     if (state.status === 'signedIn') {
       setRevision((v) => v + 1)

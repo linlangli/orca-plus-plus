@@ -94,6 +94,7 @@ export function useRouting(session: Session, local: boolean) {
     route,
     provider,
     agent: engine(provider, route?.current),
+    stale: data?.stale ?? [],
     inactive: data?.profiles.find((p) => p.id === profile)?.disabled,
     usage,
     error,
@@ -317,7 +318,11 @@ export function ModelPicker({
             {preferred ? '新会话默认' : '设为默认'}
           </Button>
           {quotas[sourceOf(choice.profile)]?.status !== 'external' && (
-            <QuotaBadge compact usage={quotas[sourceOf(choice.profile)]} />
+            <QuotaBadge
+              compact
+              stale={routing.stale.includes(sourceOf(choice.profile))}
+              usage={quotas[sourceOf(choice.profile)]}
+            />
           )}
           {!deferred && (
             <span className="ml-auto text-2xs text-muted-foreground">

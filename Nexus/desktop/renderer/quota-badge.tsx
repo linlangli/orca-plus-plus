@@ -10,13 +10,28 @@ export function windowLabel(minutes?: number) {
 }
 export function QuotaBadge({
   usage,
+  stale = false,
   compact = false
 }: {
   usage?: AccountState
+  stale?: boolean
   compact?: boolean
 }) {
+  if (stale) {
+    return (
+      <span
+        className="shrink-0 rounded-md bg-foreground/10 px-2 py-0.5 text-muted-foreground"
+        title="上次刷新失败，稍后自动重试"
+      >
+        额度待更新
+      </span>
+    )
+  }
   const valid = usage?.status === 'signedIn'
-  const remaining = valid ? usage.remaining : undefined
+  const limiting = valid
+    ? usage.limits?.toSorted((a, b) => a.remaining - b.remaining)[0]
+    : undefined
+  const remaining = valid ? (limiting?.remaining ?? usage.remaining) : undefined
   const text =
     remaining !== undefined
       ? `剩余 ${remaining}%`
@@ -31,7 +46,7 @@ export function QuotaBadge({
               : usage.status === 'pending'
                 ? '等待授权'
                 : '额度查询失败'
-  const period = valid ? windowLabel(usage.minutes) : ''
+  const period = valid ? windowLabel(limiting?.minutes ?? usage.minutes) : ''
   const summary = valid
     ? usage.limits
         ?.map(
@@ -55,9 +70,11 @@ export function QuotaBadge({
       }
       className={`shrink-0 rounded-md px-2 py-0.5 ${
         remaining !== undefined
-          ? compact
-            ? 'bg-theme-accent/10 text-theme-accent'
-            : 'bg-status-success/10 text-status-success'
+          ? remaining < 20
+            ? 'bg-status-warning-background text-status-warning-foreground'
+            : compact
+              ? 'bg-theme-accent/10 text-theme-accent'
+              : 'bg-status-success/10 text-status-success'
           : 'bg-foreground/10 text-muted-foreground'
       }`}
     >

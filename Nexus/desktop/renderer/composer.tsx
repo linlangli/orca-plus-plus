@@ -1,3 +1,4 @@
+import { sourceOf } from '../../protocol/profiles'
 import { ToolSelection } from './tool-selection'
 import { ModelLabel } from './model-label'
 import { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-composition-keyboard-event'
@@ -290,7 +291,12 @@ export function Composer({
         </div>
       </section>
       <div className="flex flex-wrap items-center gap-1 px-2 pt-2 text-xs text-muted-foreground">
-        {local && routing.provider && usage?.status !== 'external' && <QuotaBadge usage={usage} />}
+        {local && routing.provider && usage?.status !== 'external' && (
+          <QuotaBadge
+            stale={routing.stale.includes(sourceOf(routing.route?.current.profile ?? 'default'))}
+            usage={usage}
+          />
+        )}
         <ContextUsage
           {...{ session, snapshot }}
           usage={local ? routing.route?.thread?.usage : session.remote?.thread?.usage}

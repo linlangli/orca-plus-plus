@@ -18,6 +18,7 @@ export function RouteRecovery({
     return null
   }
   const exhausted =
+    !routing.stale.includes(sourceOf(route.current.profile)) &&
     usage?.status === 'signedIn' &&
     (usage.remaining === 0 || usage.limits?.some((l) => l.remaining === 0))
   const reason = !provider
@@ -37,6 +38,7 @@ export function RouteRecovery({
   const candidates = route.profiles.filter((p) => {
     const status = quotas[sourceOf(p.id)]
     return (
+      !routing.stale.includes(sourceOf(p.id)) &&
       p.id !== route.current.profile &&
       (status?.status === 'external' ||
         (status?.status === 'signedIn' &&
