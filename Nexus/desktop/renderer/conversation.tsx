@@ -64,11 +64,8 @@ export function Conversation({
   const chat = workspace?.kind === 'chat'
   const bot = session.id === codexBotId || session.botAvatar !== undefined
   const position = `scroll.${snapshot.hostId}.${session.id}`
-  const { scroll, content, scrolled, latest } = useConversationScroll(
-    position,
-    snapshot.hasMore,
-    jump
-  )
+  const { scroll, content, scrolled, latest, visible, previous, next, showPage } =
+    useConversationScroll(position, snapshot.hasMore, events, jump)
   useDraftReceiver(primary, (value) => {
     if (pending || !online) {
       return '暂不可插入'
@@ -145,6 +142,17 @@ export function Conversation({
           )}
           {events.length ? (
             <div>
+              {previous !== undefined && (
+                <Button
+                  variant="ghost-muted"
+                  size="sm"
+                  className="mx-auto mt-3 flex text-xs"
+                  disabled={snapshot.hasMore}
+                  onClick={() => showPage(previous)}
+                >
+                  加载更早的对话
+                </Button>
+              )}
               <Timeline
                 reuse={
                   draft || pending
@@ -154,29 +162,47 @@ export function Conversation({
                         input.current?.focus()
                       }
                 }
-                active={session.status === 'running' && session.runId === events.at(-1)?.runId}
+                active={
+                  next === undefined &&
+                  session.status === 'running' &&
+                  session.runId === events.at(-1)?.runId
+                }
                 previews={session.previews}
-                events={events}
+                events={visible}
                 review={local ? review : undefined}
               />
-              {session.status === 'running' && events.at(-1)?.type === 'user' && (
-                <div
-                  role="status"
-                  className="flex items-center gap-2 py-2 text-xs text-muted-foreground"
+              {next !== undefined && (
+                <Button
+                  variant="ghost-muted"
+                  size="sm"
+                  className="mx-auto my-3 flex text-xs"
+                  onClick={() => showPage(next)}
                 >
-                  <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
-                  正在连接…
-                </div>
+                  加载后续对话
+                </Button>
               )}
-              <Recovery
-                session={session}
-                events={events}
-                disabled={!!draft || pending || snapshot.hasMore}
-                restore={(text) => {
-                  change(text)
-                  input.current?.focus()
-                }}
-              />
+              {next === undefined &&
+                session.status === 'running' &&
+                events.at(-1)?.type === 'user' && (
+                  <div
+                    role="status"
+                    className="flex items-center gap-2 py-2 text-xs text-muted-foreground"
+                  >
+                    <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
+                    正在连接…
+                  </div>
+                )}
+              {next === undefined && (
+                <Recovery
+                  session={session}
+                  events={events}
+                  disabled={!!draft || pending || snapshot.hasMore}
+                  restore={(text) => {
+                    change(text)
+                    input.current?.focus()
+                  }}
+                />
+              )}
             </div>
           ) : (
             <div className="m-auto flex flex-col items-center gap-2 text-center">

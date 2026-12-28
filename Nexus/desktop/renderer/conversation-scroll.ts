@@ -1,15 +1,43 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+
+import type { Snapshot } from '../../protocol'
+import { transcriptWindow } from './transcript-window'
 
 const nearEnd = (node: HTMLElement) => node.scrollHeight - node.scrollTop - node.clientHeight < 48
 
 export function useConversationScroll(
   position: string,
   syncing: boolean,
+  events: Snapshot['events'],
   jump?: { sequence: number }
 ) {
   const scroll = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
+  const [from, setFrom] = useState<number | undefined>(
+    () => Number(localStorage.getItem(position)?.split(':')[1]) || undefined
+  )
+  const [located, setLocated] = useState<typeof jump>()
+  const target = jump && jump !== located && !syncing ? jump.sequence : from
+  const { visible, previous, next } = useMemo(
+    () => transcriptWindow(events, target),
+    [events, target]
+  )
+  const first = visible[0]?.sequence
+  const range = useRef({ first, next })
+  const anchor = useRef<{ node: Element; top: number } | undefined>(undefined)
+  useLayoutEffect(() => {
+    range.current = { first, next }
+    if (anchor.current && scroll.current) {
+      const { node, top } = anchor.current
+      if (node.isConnected) {
+        scroll.current.scrollTop += node.getBoundingClientRect().top - top
+      }
+      anchor.current = undefined
+    } else if (follow.current && scroll.current) {
+      scroll.current.scrollTop = scroll.current.scrollHeight
+    }
+  }, [first, next])
   const [scrolled, setScrolled] = useState(false)
   useLayoutEffect(() => {
     const el = scroll.current
@@ -19,9 +47,9 @@ export function useConversationScroll(
     }
     const saved = localStorage.getItem(position)
     if (!syncing && saved !== null) {
-      el.scrollTop = Number(saved)
+      el.scrollTop = Number(saved.split(':')[0])
     }
-    follow.current = syncing || saved === null || nearEnd(el)
+    follow.current = syncing || saved === null || (range.current.next === undefined && nearEnd(el))
     setScrolled(!follow.current)
     const pin = () => {
       if (follow.current && el.clientHeight) {
@@ -33,13 +61,13 @@ export function useConversationScroll(
     resize.observe(el)
     resize.observe(body)
     let savedTop = saved
-    let pending: number | undefined
+    let pending: string | null | undefined
     let timer: number | undefined
     function save() {
       if (pending === undefined) {
         return
       }
-      const top = pending < 0 ? null : String(pending)
+      const top = pending
       pending = undefined
       if (top === savedTop) {
         return
@@ -59,12 +87,13 @@ export function useConversationScroll(
       if (!el || !el.clientHeight) {
         return
       }
-      follow.current = nearEnd(el)
+      follow.current = range.current.next === undefined && nearEnd(el)
       setScrolled(!follow.current)
       if (syncing) {
         return
       }
-      pending = follow.current ? -1 : el.scrollTop
+      setFrom(follow.current ? undefined : range.current.first)
+      pending = follow.current ? null : `${el.scrollTop}:${range.current.first ?? ''}`
       window.clearTimeout(timer)
       timer = window.setTimeout(save, 120)
     }
@@ -82,22 +111,37 @@ export function useConversationScroll(
     if (!jump || syncing) {
       return
     }
+    setLocated(jump)
+    const { first, next } = range.current
     const node = scroll.current?.querySelector<HTMLElement>(`[data-sequence="${jump.sequence}"]`)
     if (!node) {
       return
     }
     follow.current = false
+    setFrom(first)
     node.scrollIntoView({ block: 'center' })
     node.classList.add('located')
-    setScrolled(scroll.current ? !nearEnd(scroll.current) : false)
+    setScrolled(next !== undefined || (!!scroll.current && !nearEnd(scroll.current)))
     return () => node.classList.remove('located')
   }, [jump, syncing])
+  function showPage(sequence: number) {
+    const node = scroll.current?.querySelector(
+      `[data-sequence="${Math.max(sequence, first ?? 0)}"]`
+    )
+    if (node) {
+      anchor.current = { node, top: node.getBoundingClientRect().top }
+    }
+    follow.current = false
+    setScrolled(true)
+    setFrom(sequence)
+  }
   function latest() {
+    setFrom(undefined)
     follow.current = true
     setScrolled(false)
     if (scroll.current) {
       scroll.current.scrollTop = scroll.current.scrollHeight
     }
   }
-  return { scroll, content, scrolled, latest }
+  return { scroll, content, scrolled, latest, visible, previous, next, showPage }
 }
