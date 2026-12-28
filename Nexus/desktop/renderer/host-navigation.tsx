@@ -1,3 +1,4 @@
+import { appendEvents, cacheable } from './event-pages'
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
@@ -8,7 +9,7 @@ import { explain } from './session-state'
 const recent = new Map<string, Snapshot>()
 export function remember(alias: string, state?: Snapshot) {
   recent.delete(alias)
-  if (state && state.events.length <= 12000) {
+  if (state && cacheable(state.events)) {
     recent.set(alias, state)
     if (recent.size > 3) {
       recent.delete(recent.keys().next().value ?? '')
@@ -23,7 +24,7 @@ export function combine(last: Snapshot | undefined, data: Snapshot) {
   ) {
     return data
   }
-  return { ...data, events: data.events.length ? last.events.concat(data.events) : last.events }
+  return { ...data, events: appendEvents(last.events, data.events) }
 }
 type Route = { alias: string; target?: Destination; seed?: Snapshot }
 export function useHostNavigation(initial: string) {

@@ -56,11 +56,23 @@ export function readSnapshot(
       canEdit: !!session.canEdit,
       sources: sources.get(String(session.id)) ?? []
     }))
-  const events = db
+  const page = db
     .prepare(
-      'SELECT sequence,sessionId,runId,type,text,toolStep,toolPhase FROM events WHERE sequence>? ORDER BY sequence LIMIT 65'
+      'SELECT sequence,sessionId,runId,type,text,toolStep,toolPhase FROM events WHERE sequence>? ORDER BY sequence LIMIT 513'
     )
-    .all(after)
+    .iterate(after)
+  const events = []
+  let size = 0
+  let hasMore = false
+  for (const event of page) {
+    const length = typeof event.text === 'string' ? event.text.length : 0
+    if (events.length >= 512 || (events.length && size + length > 128 * 1024)) {
+      hasMore = true
+      break
+    }
+    events.push(event)
+    size += length
+  }
   return snapshotSchema.parse({
     revision,
     eventCursor: info?.cursor,
@@ -78,7 +90,7 @@ export function readSnapshot(
       .all(),
     archived: archivedWorktrees(db),
     sessions,
-    hasMore: events.length > 64,
-    events: events.slice(0, 64)
+    hasMore,
+    events
   })
 }

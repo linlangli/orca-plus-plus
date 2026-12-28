@@ -1,17 +1,9 @@
+import { sessionEvents } from './event-pages'
 import { useDraftReceiver } from './tool-draft'
 import { BranchContext, BranchDialog, type Branch } from './branch-dialog'
 import { BotPicture } from './bot-picture'
 import { codexBotId } from '../../protocol/bots'
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useState,
-  useMemo,
-  useEffect,
-  useRef,
-  useLayoutEffect
-} from 'react'
+import { lazy, Suspense, useCallback, useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { LoaderCircle, Combine, MessageSquare, Layers, ArrowDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Composer } from './composer'
@@ -69,10 +61,7 @@ export function Conversation({
   const scroll = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const [scrolled, setScrolled] = useState(false)
-  const events = useMemo(
-    () => snapshot.events.filter((e) => e.sessionId === session.id),
-    [session.id, snapshot.events]
-  )
+  const events = sessionEvents(snapshot.events, session.id)
   const workspace = snapshot.workspaces.find((w) => w.id === session.workspaceId)
   const chat = workspace?.kind === 'chat'
   const bot = session.id === codexBotId || session.botAvatar !== undefined
