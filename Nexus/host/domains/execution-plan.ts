@@ -83,7 +83,11 @@ export async function dispatchTurn(
         ? nativeProject
           ? 'native'
           : 'managed'
-        : undefined
+        : agent === 'Antigravity'
+          ? chat || choice.readOnly
+            ? 'sandbox'
+            : 'project'
+          : undefined
   const request = target.context + extensions.prefix + prompt
   const {
     threadId: previous,

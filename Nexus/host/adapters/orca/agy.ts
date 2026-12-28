@@ -1,3 +1,5 @@
+import { agyQuestion } from './agy-question'
+import { agyProgress } from './agy-trace'
 import { historyPrompt } from '../../storage/thread-handoff'
 import { agyTrace } from './agy-trace'
 import { AgyEdits } from './agy-edits'
@@ -100,6 +102,18 @@ export async function agySession(
   input?.signal.addEventListener('abort', abort, { once: true })
   async function permission(id: unknown, p: Frame) {
     const tool = readRecord(p.toolCall)
+    if (String(tool.toolCallId).startsWith('interaction_')) {
+      const optionId =
+        active && input && !input.signal.aborted && p.sessionId === sessionId
+          ? await agyQuestion(input, tool.title, p.options)
+          : undefined
+      const outcome =
+        optionId && active && !input?.signal.aborted
+          ? { outcome: 'selected', optionId }
+          : { outcome: 'cancelled' }
+      write({ jsonrpc: '2.0', id, result: { outcome } })
+      return
+    }
     const options = Array.isArray(p.options) ? p.options.map(readRecord) : []
     const once = options.find((o) => o.kind === 'allow_once')
     let allow = false
@@ -110,7 +124,7 @@ export async function agySession(
       once &&
       typeof once.optionId === 'string' &&
       p.sessionId === sessionId &&
-      !String(tool.toolCallId).startsWith('interaction_')
+      !input.signal.aborted
     ) {
       const detail = [tool.title, tool.rawInput && JSON.stringify(tool.rawInput, null, 2)]
         .filter(Boolean)
@@ -168,6 +182,7 @@ export async function agySession(
       return
     }
     const u = readRecord(p.update)
+    agyProgress(input, u)
     const content = readRecord(u.content)
     if (
       u.sessionUpdate === 'agent_message_chunk' &&

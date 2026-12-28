@@ -110,7 +110,7 @@ export class ConversationThreads {
         const window = windowTokens && Math.max(1, windowTokens - images * 1024)
         const rebuild = () => handoff(this.db, session, 0, through, prompt, window)
         const recent = handoff(this.db, session, after, through, prompt, window, usedTokens)
-        const nativeWindow = agent === 'Codex' && through === after
+        const nativeWindow = (agent === 'Codex' || agent === 'Antigravity') && through === after
         const compacted =
           !changed &&
           !!window &&
