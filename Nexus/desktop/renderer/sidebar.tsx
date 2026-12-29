@@ -218,7 +218,7 @@ export function Sidebar({
           const FolderIcon = closed ? Folder : FolderOpen
           return (
             <div key={project.id} className="mb-1">
-              <div className="group flex items-center">
+              <div className="group relative flex items-center">
                 <Actions
                   actions={[
                     pinAction(project.id),
@@ -263,7 +263,7 @@ export function Sidebar({
                 >
                   <Button
                     variant="ghost"
-                    className={row}
+                    className={`${row} h-[34px] text-sm has-[>svg]:px-2`}
                     aria-expanded={!closed}
                     title={project.name}
                     onClick={() =>
@@ -277,17 +277,21 @@ export function Sidebar({
                     ) : (
                       <FolderIcon className="text-muted-foreground" />
                     )}
-                    <span className="truncate font-medium">{project.name}</span>
+                    <span className="truncate font-[570]">{project.name}</span>
                     {pinned.includes(project.id) && <Pin className="size-3" />}
-                    {closed ? (
-                      <ChevronRight className="size-3 text-muted-foreground" />
-                    ) : (
-                      <ChevronDown className="size-3 text-muted-foreground" />
-                    )}
+                    <span
+                      className={`ml-auto shrink-0 text-muted-foreground ${local ? 'group-hover:pl-7 group-focus-within:pl-7' : ''}`}
+                    >
+                      {closed ? (
+                        <ChevronRight className="size-3.5" />
+                      ) : (
+                        <ChevronDown className="size-3.5" />
+                      )}
+                    </span>
                   </Button>
                 </Actions>
                 {local && (
-                  <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+                  <div className="absolute right-7 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
                     <IconButton label={`新建工作树 · ${project.name}`} onClick={add}>
                       <Plus />
                     </IconButton>

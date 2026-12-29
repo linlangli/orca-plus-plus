@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, Combine, Copy, MessageSquare, Plus } from 'lucide-react'
+import { ChevronDown, ChevronRight, Combine, Copy, Layers, MessageSquare, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Session, Snapshot } from '../../protocol'
 import { Actions, renameAction, type Action, type Rename } from './workbench-controls'
@@ -44,6 +44,9 @@ export function WorkspaceRow({
   const pinKey = `${key}.pin`
   const [pin, selectPin] = useState(() => localStorage.getItem(pinKey))
   const [copyError, failed] = useState(false)
+  const nestedRow = `${row} pl-[17px] has-[>svg]:pl-[17px]`
+  const hasSessions = items.length > 0
+  const preferred = items.find((s) => s.id === pin)
   const Chevron = expanded ? ChevronDown : ChevronRight
   const add = { label: '新建会话', icon: <Plus />, run: () => addSession(w.id), disabled: !online }
   const combine = (s: Session) => ({
@@ -57,11 +60,20 @@ export function WorkspaceRow({
       <Actions
         actions={[
           add,
-          {
-            label: expanded ? '收起会话' : '展开会话',
-            icon: <Chevron />,
-            run: () => toggle(!expanded)
-          },
+          ...(hasSessions
+            ? [
+                {
+                  label: expanded ? '收起会话' : '展开会话',
+                  icon: <Chevron />,
+                  run: () => toggle(!expanded)
+                },
+                {
+                  label: preferred ? '打开首选会话' : '打开工作区',
+                  icon: <Layers />,
+                  run: () => (preferred ? choose(preferred.id) : openWorkspace(w.id))
+                }
+              ]
+            : []),
           ...(items.length > 1
             ? [combine(items.find((s) => s.id === session?.id) ?? items[0])]
             : []),
@@ -78,37 +90,27 @@ export function WorkspaceRow({
           ...archive
         ]}
       >
-        <div className="ml-3 flex items-center">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="h-7 w-8 shrink-0 text-muted-foreground"
-            aria-label={`${expanded ? '收起' : '展开'}会话 · ${name}`}
-            aria-expanded={expanded}
-            onClick={() => toggle(!expanded)}
-          >
-            <Chevron className="size-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            title={w.path}
-            className={`${row} h-7 pl-0.5 text-xs font-medium text-muted-foreground`}
-            data-current={session?.workspaceId === w.id && !expanded}
-            onClick={() =>
-              pin && items.some((s) => s.id === pin)
-                ? choose(pin)
-                : items.length
-                  ? openWorkspace(w.id)
-                  : online && addSession(w.id)
-            }
-          >
-            <span className="truncate">{name}</span>
-            <span className="ml-auto flex items-center gap-1.5 text-2xs text-muted-foreground">
+        <Button
+          variant="ghost"
+          title={w.path}
+          className={`${nestedRow} w-full text-[13px] font-[535] text-foreground/85 has-[>svg]:pr-2`}
+          aria-label={
+            hasSessions ? `${expanded ? '收起' : '展开'}会话 · ${name}` : `新建会话 · ${name}`
+          }
+          aria-expanded={hasSessions ? expanded : undefined}
+          data-current={session?.workspaceId === w.id && !expanded}
+          onClick={() => (hasSessions ? toggle(!expanded) : online && addSession(w.id))}
+        >
+          <Layers className="size-4" />
+          <span className="truncate">{name}</span>
+          {hasSessions && (
+            <span className="ml-auto flex shrink-0 items-center gap-3 text-2xs text-muted-foreground">
               <Activity items={items} />
               {items.length}
+              <Chevron className="size-3.5" />
             </span>
-          </Button>
-        </div>
+          )}
+        </Button>
       </Actions>
       {copyError && (
         <p role="alert" className="text-xs text-destructive">
@@ -139,15 +141,17 @@ export function WorkspaceRow({
                 ...sessionActions(w.projectId ?? w.id, s)
               ]}
             >
-              <div className="ml-3 flex">
+              <div className="flex">
                 <Button
                   variant="ghost"
-                  className={`${row} has-[>svg]:pl-2.5`}
+                  className={`${nestedRow} h-7 text-xs text-muted-foreground hover:text-foreground data-[current=true]:text-foreground`}
                   data-current={s.id === session?.id}
                   onClick={() => choose(s.id)}
                   title={s.title}
                 >
-                  <MessageSquare className="size-4 text-muted-foreground" />
+                  <span className="grid size-4 shrink-0 place-items-center">
+                    <MessageSquare className="size-[13px]" />
+                  </span>
                   <span className="truncate">
                     {pin === s.id ? '★ ' : ''}
                     {s.title}
