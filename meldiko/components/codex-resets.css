@@ -1,0 +1,192 @@
+#mock .reset-links,
+#mock .reset-nav,
+#mock .reset-key,
+#mock .reset-post > div,
+#mock .reset-stats,
+#mock .reset-sources,
+#mock .reset-detail,
+#mock .reset-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+}
+#mock .reset-links {
+  margin-top: 10px;
+  justify-content: space-between;
+}
+#mock .reset-links button,
+#mock .reset-nav button[aria-pressed='true'] {
+  background: var(--hair);
+  padding: 0 10px;
+  height: 30px;
+}
+#mock .reset-links button + button {
+  background: none;
+  color: var(--sub);
+}
+#mock .reset-monitor {
+  width: min(490px, 100cqw - 24px);
+  max-height: calc(100vh - 84px);
+  padding: 15px 20px;
+  color: var(--mut);
+}
+#mock .reset-monitor header {
+  margin-left: -6px;
+}
+#mock .reset-monitor strong,
+#mock .reset-monitor b {
+  color: var(--fg);
+}
+#mock .reset-summary {
+  justify-content: space-between;
+  margin-top: 18px;
+}
+#mock .reset-summary div:last-child {
+  text-align: right;
+}
+#mock .reset-summary b {
+  display: block;
+  font-size: var(--section);
+  margin-top: 4px;
+  font-weight: 550;
+}
+#mock .reset-summary div:last-child b {
+  color: var(--blue);
+  font-size: var(--headline);
+  line-height: 1.25;
+}
+#mock .reset-summary em {
+  font-style: normal;
+  border-radius: var(--badge-radius);
+  padding: 2px 6px;
+  margin-left: 4px;
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+}
+#mock .reset-nav {
+  margin: 15px 0 8px;
+  color: var(--sub);
+}
+
+#mock .reset-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  text-align: center;
+}
+#mock .reset-grid > span {
+  line-height: 24px;
+}
+#mock .reset-grid button {
+  height: clamp(32px, 4.1vh, 38px);
+  flex-direction: column;
+  gap: 4px;
+  color: var(--sub);
+  font-size: var(--label);
+}
+#mock .reset-grid button:has(i) {
+  background: var(--shade);
+  color: var(--fg);
+}
+#mock .reset-grid button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#mock .reset-grid button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+}
+#mock .reset-grid button:enabled:hover {
+  background: var(--hair);
+}
+#mock .reset-grid button span {
+  display: flex;
+  height: 6px;
+  gap: 3px;
+}
+#mock :is(.reset-grid, .reset-key) i {
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+#mock :is(.reset-grid, .reset-key) i.forecast {
+  background: transparent;
+  border: 1.5px solid var(--blue);
+}
+#mock .reset-key {
+  margin: 10px 0 14px;
+  gap: 6px;
+}
+#mock .reset-key .forecast {
+  margin-left: var(--space);
+}
+@media (max-height: 740px) {
+  #mock .reset-monitor {
+    padding-block: 10px;
+  }
+  #mock .reset-summary,
+  #mock .reset-nav {
+    margin-top: 10px;
+  }
+}
+#mock .reset-monitor a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--sub);
+  gap: 3px;
+  text-decoration: none;
+  min-height: 24px;
+}
+#mock .reset-monitor a:hover {
+  color: var(--blue);
+}
+#mock .reset-monitor .reset-info {
+  margin: 6px 0 14px;
+}
+#mock .reset-detail,
+#mock .reset-stats {
+  background: var(--shade);
+  padding: 9px 12px;
+  border-radius: var(--radius);
+  justify-content: space-between;
+}
+#mock .reset-sources {
+  margin-top: 10px;
+}
+#mock .reset-sources button {
+  padding: 4px 8px;
+  background: var(--hair);
+}
+#mock .reset-nav button {
+  padding: 0 10px;
+  height: 30px;
+  font-size: var(--label);
+}
+#mock .reset-nav button[aria-pressed='true'] {
+  color: var(--fg);
+  font-weight: 550;
+}
+#mock .reset-post {
+  width: 100%;
+}
+#mock .reset-post p {
+  margin: 3px 0;
+  color: var(--fg);
+  font-size: var(--label);
+  white-space: normal;
+}
+#mock .reset-post + .reset-post {
+  margin-top: var(--space);
+  padding-top: var(--space);
+  border-top: 1px solid var(--hair);
+}
+#mock .reset-feed {
+  padding-block: 6px;
+  min-height: calc(5 * clamp(32px, 4.1vh, 38px) + 162px);
+}
+#mock .reset-detail {
+  min-height: 70px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+}

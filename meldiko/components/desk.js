@@ -163,8 +163,10 @@
   function railpop() {
     if (pop === 'user') return '<div class="menu-space"></div>'
     if (pop == 'host') return remote.hostMenu()
+    if (monitor) return codexResets({ ib, btn, ic, fill }, monitor)
     return spendPanel()
   }
+  let monitor = board === 'codex-resets' ? resetReplay() : null
   let spendAccount = -1,
     spendPeriod = 1,
     spendBucket = -1
@@ -246,7 +248,10 @@
           })
           .join('') || '<p>这段时间没有消费记录</p>'
       }</div>
-      ${btn('page:usage', '查看完整用量分析' + ic('ArrowUpRight', 14), 'spend-report')}
+      <div class="reset-links">
+      ${btn('reset-view:open', ic('Clock3', 15) + 'Codex 重置雷达' + ic('ChevronRight', 14))}
+      ${btn('page:usage', '完整用量分析' + ic('ArrowUpRight', 14))}
+      </div>
     </section>`
   }
   function headControls() {
@@ -693,6 +698,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     const menus = {
       'workspace-menu': 'user',
       quota: 'quota',
+      'codex-resets': 'quota',
       'host-switch': 'host',
       'tabs-add': 'tools',
       'tools-add': 'tools'
@@ -1026,6 +1032,18 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     if (!['account', 'model', 'level', 'applymodel'].includes(a)) dismissModel()
     pop = ''
     switch (a) {
+      case 'reset-view':
+        monitor = b === 'back' ? null : resetReplay()
+        pop = 'quota'
+        break
+      case 'reset-day':
+      case 'reset-sync':
+      case 'reset-tab':
+        if (a === 'reset-day') monitor.day = n
+        if (a === 'reset-sync') monitor.synced = true
+        if (a === 'reset-tab') monitor.feed = b === 'feed'
+        pop = 'quota'
+        break
       case 'spend-account':
       case 'spend-period':
       case 'spend-bucket':
@@ -1050,6 +1068,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         side = !side
         break
       case 'pop':
+        if (b === 'quota') monitor = null
         pop = b == was ? '' : b
         if (pop === 'model') modelOpen = [account, model, level]
         if (['host', 'quota', 'user'].includes(pop)) side = true

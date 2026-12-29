@@ -46,6 +46,7 @@
           "name": "账户、模型与额度",
           "pages": [
             "quota",
+            "codex-resets",
             "model-picker",
             "claude-picker",
             "gemini-picker",
@@ -1163,6 +1164,13 @@
       "number": 138,
       "kind": "html",
       "src": "pages/workspace/account-dialog.html"
+    },
+    {
+      "id": "codex-resets",
+      "name": "Codex 重置雷达",
+      "kind": "html",
+      "src": "pages/workspace/codex-resets.html",
+      "layoutGroup": "model-routing"
     }
   ],
   "flows": "flows.json",
