@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#171717" />
+    <title>会话 · 最近 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/phone.css" />
+    <script defer src="../../components/phone.js"></script>
+  </head>
+  <body>
+    <main data-page="phone-home">
+      <form class="screen">
+        <template data-component="phone-shell"></template>
+        <header class="large">
+          <h1>会话</h1>
+          <button type="button" data-do="hosts" aria-label="切换执行主机" class="host">
+            <i class="dot mint"></i><span data-host>Mac mini</span
+            ><svg class="icon" width="14" height="14" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icChevronDown"></use>
+            </svg></button
+          ><button
+            type="button"
+            data-action="go-compose"
+            data-pass="phone"
+            aria-label="新建会话"
+            class="round"
+          >
+            <svg class="icon" width="21" height="21" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icPenLine"></use>
+            </svg>
+          </button>
+        </header>
+        <template data-component="phone-switcher"></template>
+        <div class="scroll list">
+          <label class="search"
+            ><svg class="icon" width="19" height="19" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icSearch"></use></svg
+            ><input type="search" placeholder="搜索会话或项目" aria-label="搜索会话或项目"
+          /></label>
+          <button type="button" data-action="go-approval" data-pass="phone" class="row request">
+            <span class="tile amber"
+              ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                <use href="#icShieldCheck"></use></svg></span
+            ><span class="words"
+              ><strong>检查首页构建</strong><small>Field Notes · pnpm build</small></span
+            ><span class="status amber">待审批</span
+            ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icChevronRight"></use>
+            </svg>
+          </button>
+          <section>
+            <h2>今天</h2>
+            <button
+              type="button"
+              data-action="go-thread-0"
+              data-pass="phone"
+              class="thread"
+              data-session="0"
+            >
+              <span class="avatar"
+                ><img
+                  class="mark-open-ai"
+                  alt=""
+                  src="../../assets/illustrations/mark-open-ai-bd72a6.png" /></span
+              ><span class="words"
+                ><strong>冰岛系列封面排版</strong><small>Field Notes · 主工作区</small></span
+              ><span class="when">10:46<i class="dot blue"></i></span></button
+            ><button
+              type="button"
+              data-action="go-thread-1"
+              data-pass="phone"
+              class="thread"
+              data-session="1"
+            >
+              <span class="avatar"
+                ><img class="iris" alt="" src="../../assets/illustrations/iris-9b7302.png" /></span
+              ><span class="words"
+                ><strong>整理周末拍摄清单</strong><small>Pixel · 独立聊天</small></span
+              ><span class="when">10:32</span></button
+            ><button
+              type="button"
+              data-action="go-thread-2"
+              data-pass="phone"
+              class="thread"
+              data-session="2"
+            >
+              <span class="avatar"
+                ><img
+                  class="mark-claude"
+                  alt=""
+                  src="../../assets/illustrations/mark-claude-98cb61.png" /></span
+              ><span class="words"
+                ><strong>优化画廊加载速度</strong><small>Field Notes · gallery</small></span
+              ><span class="when">09:51</span></button
+            ><button
+              type="button"
+              data-action="go-thread-3"
+              data-pass="phone"
+              class="thread"
+              data-session="3"
+            >
+              <span class="avatar"
+                ><img
+                  class="mark-antigravity"
+                  alt=""
+                  src="../../assets/illustrations/mark-antigravity-69bb52.png" /></span
+              ><span class="words"
+                ><strong>对比导出方案</strong><small>Studio Index · 主工作区</small></span
+              ><span class="when">09:26</span>
+            </button>
+          </section>
+          <section>
+            <h2>昨天</h2>
+            <button
+              type="button"
+              data-action="go-thread-4"
+              data-pass="phone"
+              class="thread"
+              data-session="4"
+            >
+              <span class="avatar"
+                ><img
+                  class="orbit"
+                  alt=""
+                  src="../../assets/illustrations/orbit-5e253a.png" /></span
+              ><span class="words"
+                ><strong>归纳访谈里的设计反馈</strong><small>Atlas · 独立聊天</small></span
+              ><span class="when">18:40</span></button
+            ><button
+              type="button"
+              data-action="go-thread-5"
+              data-pass="phone"
+              class="thread"
+              data-session="5"
+            >
+              <span class="avatar"
+                ><img
+                  class="mark-open-ai"
+                  alt=""
+                  src="../../assets/illustrations/mark-open-ai-bd72a6.png" /></span
+              ><span class="words"
+                ><strong>修复深色模式配色</strong><small>Render Lab · 主工作区</small></span
+              ><span class="when">17:05</span></button
+            ><button
+              type="button"
+              data-action="go-thread-6"
+              data-pass="phone"
+              class="thread"
+              data-session="6"
+            >
+              <span class="avatar"
+                ><img
+                  class="mark-claude"
+                  alt=""
+                  src="../../assets/illustrations/mark-claude-98cb61.png" /></span
+              ><span class="words"
+                ><strong>分类底片与扫描件</strong><small>Archive · 主工作区</small></span
+              ><span class="when">15:22</span>
+            </button>
+          </section>
+          <p class="empty" hidden>没有匹配的会话</p>
+        </div>
+        <button type="button" data-action="go-offline" data-pass="phone" class="" hidden>
+          连接 MacBook Pro
+        </button>
+        <template data-component="phone-tabs"></template>
+        <div class="gesture" aria-hidden="true"></div>
+      </form>
+      <dialog id="sheet">
+        <div class="grab"></div>
+        <header>
+          <h2></h2>
+          <button type="button" data-do="close" aria-label="关闭" class="round">
+            <svg class="icon" width="19" height="19" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icX"></use>
+            </svg>
+          </button>
+        </header>
+        <div id="options"></div>
+      </dialog>
+    </main>
+  </body>
+</html>

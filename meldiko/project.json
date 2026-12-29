@@ -91,6 +91,32 @@
       ]
     },
     {
+      "id": "phone",
+      "name": "手机端",
+      "groups": [
+        {
+          "id": "phone-work",
+          "name": "会话",
+          "pages": ["phone-home", "phone-projects", "phone-chat", "phone-compose", "phone-approval"]
+        },
+        {
+          "id": "phone-assistants",
+          "name": "Bots",
+          "pages": ["phone-bots"]
+        },
+        {
+          "id": "phone-services",
+          "name": "集成管理",
+          "pages": ["phone-integrations"]
+        },
+        {
+          "id": "phone-remote",
+          "name": "设备与连接",
+          "pages": ["phone-devices", "phone-pair", "phone-offline"]
+        }
+      ]
+    },
+    {
       "id": "tools",
       "name": "右侧工作区",
       "groups": [
@@ -1171,6 +1197,116 @@
       "kind": "html",
       "src": "pages/workspace/codex-resets.html",
       "layoutGroup": "model-routing"
+    },
+    {
+      "id": "phone-home",
+      "kind": "html",
+      "name": "会话 · 最近",
+      "src": "pages/phone/phone-home.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "搜索、切换执行主机或继续会话。首条命令可进入审批。"
+    },
+    {
+      "id": "phone-projects",
+      "kind": "html",
+      "name": "会话 · 项目",
+      "src": "pages/phone/phone-projects.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "在当前电脑的项目中展开工作区，点选会话。"
+    },
+    {
+      "id": "phone-integrations",
+      "kind": "html",
+      "name": "集成",
+      "src": "pages/phone/phone-integrations.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "同一入口查看执行电脑上的模型账户、MCP 和技能。点击查看详情，不在手机端处理密钥与授权。"
+    },
+    {
+      "id": "phone-devices",
+      "kind": "html",
+      "name": "设备",
+      "src": "pages/phone/phone-devices.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "查看连接路径、配对新电脑或体验断线重连。"
+    },
+    {
+      "id": "phone-chat",
+      "kind": "html",
+      "name": "项目会话",
+      "src": "pages/phone/phone-chat.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "点击图片放大，查看改动、停止任务、切换模型或发送消息。"
+    },
+    {
+      "id": "phone-compose",
+      "kind": "html",
+      "name": "新建会话",
+      "src": "pages/phone/phone-compose.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "选择会话范围、模型或建议，发送后在当前页继续对话。"
+    },
+    {
+      "id": "phone-approval",
+      "kind": "html",
+      "name": "命令审批",
+      "src": "pages/phone/phone-approval.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "确认主机、路径和命令后允许一次或拒绝。结果会同步至会话列表。"
+    },
+    {
+      "id": "phone-pair",
+      "kind": "html",
+      "name": "添加设备",
+      "src": "pages/phone/phone-pair.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "仅使用演示链接模拟两端核对，配对码限时两分钟，不连接真实电脑。"
+    },
+    {
+      "id": "phone-offline",
+      "kind": "html",
+      "name": "断线与恢复",
+      "src": "pages/phone/phone-offline.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "离线时保留可编辑草稿，重新同步后由用户手动发送。"
+    },
+    {
+      "id": "phone-bots",
+      "kind": "html",
+      "name": "Bots · 我的助手",
+      "src": "pages/phone/phone-bots.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "note": "按 Bot 查找最近对话，处理 Forge 提交的命令审批。"
     }
   ],
   "flows": "flows.json",

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#171717" />
+    <title>添加设备 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/phone.css" />
+    <script defer src="../../components/phone.js"></script>
+  </head>
+  <body>
+    <main data-page="phone-pair">
+      <form class="screen">
+        <template data-component="phone-shell"></template>
+        <header class="bar">
+          <button
+            type="button"
+            data-action="go-back"
+            data-pass="phone"
+            aria-label="返回"
+            class="return"
+          >
+            <svg class="icon" width="25" height="25" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icChevronRight"></use>
+            </svg></button
+          ><span class="words"><strong>添加设备</strong><small></small></span><i></i>
+        </header>
+        <div class="scroll detail">
+          <div class="approval-title">
+            <span class="tile"
+              ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                <use href="#icMonitorSmartphone"></use></svg
+            ></span>
+            <h1>连接执行电脑</h1>
+            <p>在手机和电脑上登录同一个 Tailscale 私网。</p>
+          </div>
+          <div class="pair-start">
+            <label for="link">配对链接</label
+            ><input
+              id="link"
+              type="url"
+              placeholder="粘贴电脑生成的链接"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <p class="foot">
+              在电脑的「远程访问」中打开允许远程访问，复制配对链接。也可以用系统相机扫描二维码。
+            </p>
+            <button type="button" data-do="pair" class="primary">申请配对</button
+            ><button type="button" data-do="example" class="textbtn">使用示例链接</button>
+          </div>
+          <div class="pair-code" hidden>
+            <p>在 Mac mini 的「配对请求」中输入下方数字，确认设备后批准。</p>
+            <strong>482 169</strong>
+            <p id="expires" role="status">等待电脑确认 · 2:00</p>
+            <button type="button" data-do="confirm" class="primary">已在电脑上确认</button
+            ><button type="button" data-do="again" class="textbtn">重新申请</button>
+          </div>
+        </div>
+
+        <div class="gesture" aria-hidden="true"></div>
+      </form>
+      <dialog id="sheet">
+        <div class="grab"></div>
+        <header>
+          <h2></h2>
+          <button type="button" data-do="close" aria-label="关闭" class="round">
+            <svg class="icon" width="19" height="19" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icX"></use>
+            </svg>
+          </button>
+        </header>
+        <div id="options"></div>
+      </dialog>
+    </main>
+  </body>
+</html>

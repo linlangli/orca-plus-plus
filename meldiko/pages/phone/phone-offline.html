@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#171717" />
+    <title>断线与恢复 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/phone.css" />
+    <script defer src="../../components/phone.js"></script>
+  </head>
+  <body>
+    <main data-page="phone-offline">
+      <form class="screen">
+        <template data-component="phone-shell"></template>
+        <header class="bar">
+          <button
+            type="button"
+            data-action="go-back"
+            data-pass="phone"
+            aria-label="返回"
+            class="return"
+          >
+            <svg class="icon" width="25" height="25" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icChevronRight"></use>
+            </svg></button
+          ><span class="words"
+            ><strong>整理素材目录</strong><small>Archive · MacBook Pro</small></span
+          ><i></i>
+        </header>
+        <div class="sync" role="status">
+          <svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+            <use href="#icRefreshCcw"></use></svg
+          ><span class="words"
+            ><strong>正在重连 MacBook Pro</strong><small>上次同步 10:32 · 草稿已保留</small></span
+          ><button type="button" data-do="retry" class="retry">重试</button>
+        </div>
+        <div class="scroll transcript">
+          <div class="bubble">按拍摄日期整理原片，先给我看分类建议。</div>
+          <div class="author">
+            <img
+              class="mark-open-ai"
+              alt=""
+              src="../../assets/illustrations/mark-open-ai-bd72a6.png"
+            />Codex
+          </div>
+          <p>建议按年份和地点分两层，文件名保留原来的编号。先从 2025 年的冰岛系列开始。</p>
+          <pre>
+Archive/
+  2025/
+    Iceland/
+    Tokyo/</pre>
+        </div>
+        <footer class="dock">
+          <div class="composer">
+            <textarea
+              rows="1"
+              name="message"
+              placeholder="发送消息…"
+              aria-label="消息"
+              enterkeyhint="enter"
+            >
+先整理冰岛系列，保留原片。</textarea>
+            <div class="tools">
+              <button type="button" data-do="tools" aria-label="会话工具" class="iconbtn">
+                <svg class="icon" width="22" height="22" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icPlus"></use>
+                </svg></button
+              ><button type="button" data-do="models" aria-label="选择模型" class="model">
+                <span>GPT-6.3 Astra</span
+                ><svg class="icon" width="14" height="14" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronDown"></use>
+                </svg></button
+              ><button type="button" data-do="send" aria-label="发送消息" class="send">
+                <svg class="icon" width="21" height="21" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icArrowUp"></use>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </footer>
+
+        <div class="gesture" aria-hidden="true"></div>
+      </form>
+      <dialog id="sheet">
+        <div class="grab"></div>
+        <header>
+          <h2></h2>
+          <button type="button" data-do="close" aria-label="关闭" class="round">
+            <svg class="icon" width="19" height="19" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icX"></use>
+            </svg>
+          </button>
+        </header>
+        <div id="options"></div>
+      </dialog>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#171717" />
+    <title>集成 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/phone.css" />
+    <script defer src="../../components/phone.js"></script>
+  </head>
+  <body>
+    <main data-page="phone-integrations">
+      <form class="screen">
+        <template data-component="phone-shell"></template>
+        <header class="large">
+          <h1>集成</h1>
+          <button type="button" data-do="hosts" aria-label="切换执行主机" class="host">
+            <i class="dot mint"></i><span data-host>Mac mini</span
+            ><svg class="icon" width="14" height="14" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icChevronDown"></use>
+            </svg></button
+          ><button type="button" data-do="sync" aria-label="刷新集成" class="round">
+            <svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icRotateCw"></use>
+            </svg>
+          </button>
+        </header>
+        <div class="scroll list services">
+          <section>
+            <h2>模型账户</h2>
+            <div class="group">
+              <button type="button" data-do="service-gpt" class="row">
+                <img
+                  class="mark-open-ai"
+                  alt=""
+                  src="../../assets/illustrations/mark-open-ai-bd72a6.png"
+                /><span class="words"><strong>ChatGPT</strong><small>个人 · Plus</small></span
+                ><span class="status">每周 56%</span
+                ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronRight"></use>
+                </svg></button
+              ><button type="button" data-do="service-claude" class="row">
+                <img
+                  class="mark-claude"
+                  alt=""
+                  src="../../assets/illustrations/mark-claude-98cb61.png"
+                /><span class="words"><strong>Claude</strong><small>工作 · Pro</small></span
+                ><span class="status">5 小时 34%</span
+                ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronRight"></use>
+                </svg>
+              </button>
+            </div>
+          </section>
+          <section>
+            <h2>MCP 服务器</h2>
+            <div class="group">
+              <button type="button" data-do="service-db" class="row">
+                <span class="tile"
+                  ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icDatabase"></use></svg></span
+                ><span class="words"><strong>Supabase</strong><small>数据库与项目</small></span
+                ><span class="status"><span class="mint">已连接</span></span
+                ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronRight"></use>
+                </svg></button
+              ><button type="button" data-do="service-web" class="row">
+                <span class="tile"
+                  ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icGlobe"></use></svg></span
+                ><span class="words"><strong>Playwright</strong><small>浏览器自动化</small></span
+                ><span class="status">已停用</span
+                ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronRight"></use>
+                </svg>
+              </button>
+            </div>
+          </section>
+          <section>
+            <h2>技能</h2>
+            <div class="group">
+              <button type="button" data-do="service-commit" class="row">
+                <span class="tile"
+                  ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icBookMarked"></use></svg></span
+                ><span class="words"><strong>git-commit</strong><small>分批提交代码</small></span
+                ><span class="status">全局</span
+                ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronRight"></use>
+                </svg></button
+              ><button type="button" data-do="service-review" class="row">
+                <span class="tile"
+                  ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icSparkles"></use></svg></span
+                ><span class="words"
+                  ><strong>design-review</strong><small>检查界面与交互</small></span
+                ><span class="status">项目</span
+                ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronRight"></use>
+                </svg>
+              </button>
+            </div>
+          </section>
+          <p class="foot">授权与权限变更请在执行电脑上完成。</p>
+        </div>
+        <button type="button" data-action="go-offline" data-pass="phone" class="" hidden>
+          连接 MacBook Pro
+        </button>
+        <template data-component="phone-tabs"></template>
+        <div class="gesture" aria-hidden="true"></div>
+      </form>
+      <dialog id="sheet">
+        <div class="grab"></div>
+        <header>
+          <h2></h2>
+          <button type="button" data-do="close" aria-label="关闭" class="round">
+            <svg class="icon" width="19" height="19" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icX"></use>
+            </svg>
+          </button>
+        </header>
+        <div id="options"></div>
+      </dialog>
+    </main>
+  </body>
+</html>

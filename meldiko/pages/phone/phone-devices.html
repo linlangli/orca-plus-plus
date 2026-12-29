@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#171717" />
+    <title>设备 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/phone.css" />
+    <script defer src="../../components/phone.js"></script>
+  </head>
+  <body>
+    <main data-page="phone-devices">
+      <form class="screen">
+        <template data-component="phone-shell"></template>
+        <header class="large">
+          <h1>设备</h1>
+          <button
+            type="button"
+            data-action="go-pair"
+            data-pass="phone"
+            aria-label="添加设备"
+            class="round"
+          >
+            <svg class="icon" width="21" height="21" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icPlus"></use>
+            </svg>
+          </button>
+        </header>
+        <div class="scroll list devices">
+          <section>
+            <h2>执行电脑</h2>
+            <div class="group">
+              <button type="button" data-do="mini" class="row">
+                <span class="tile"
+                  ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icMonitor"></use></svg></span
+                ><span class="words"
+                  ><strong>Mac mini</strong><small>Tailscale 直连 · 18 ms</small></span
+                ><span class="status"><i class="dot mint"></i>已连接</span
+                ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronRight"></use>
+                </svg></button
+              ><button type="button" data-action="go-offline" data-pass="phone" class="row">
+                <span class="tile"
+                  ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icLaptop"></use></svg></span
+                ><span class="words"><strong>MacBook Pro</strong><small>上次同步 10:32</small></span
+                ><span class="status"><span class="amber">重连中</span></span
+                ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronRight"></use>
+                </svg>
+              </button>
+            </div>
+          </section>
+          <section>
+            <h2>这台手机</h2>
+            <div class="group">
+              <button type="button" data-do="local" class="row">
+                <span class="tile"
+                  ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                    <use href="#icSmartphone"></use></svg></span
+                ><span class="words"><strong>iPhone</strong><small>已配对 2 台电脑</small></span
+                ><span class="status">本机</span
+                ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronRight"></use>
+                </svg>
+              </button>
+            </div>
+          </section>
+          <section>
+            <h2>连接帮助</h2>
+            <div class="group">
+              <button type="button" data-do="install" class="row">
+                <svg class="icon" width="21" height="21" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icSquareArrowOutUpRight"></use></svg
+                ><span class="words"><strong>添加到主屏幕</strong><small></small></span
+                ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronRight"></use>
+                </svg></button
+              ><button type="button" data-do="help" class="row">
+                <svg class="icon" width="21" height="21" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icCircleAlert"></use></svg
+                ><span class="words"><strong>无法连接电脑</strong><small></small></span
+                ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronRight"></use>
+                </svg>
+              </button>
+            </div>
+          </section>
+        </div>
+        <template data-component="phone-tabs"></template>
+        <div class="gesture" aria-hidden="true"></div>
+      </form>
+      <dialog id="sheet">
+        <div class="grab"></div>
+        <header>
+          <h2></h2>
+          <button type="button" data-do="close" aria-label="关闭" class="round">
+            <svg class="icon" width="19" height="19" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icX"></use>
+            </svg>
+          </button>
+        </header>
+        <div id="options"></div>
+      </dialog>
+    </main>
+  </body>
+</html>

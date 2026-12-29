@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#171717" />
+    <title>Bots · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/phone.css" />
+    <script defer src="../../components/phone.js"></script>
+  </head>
+  <body>
+    <main data-page="phone-bots">
+      <form class="screen">
+        <template data-component="phone-shell"></template>
+        <header class="large">
+          <h1>Bots</h1>
+          <button type="button" data-do="hosts" aria-label="切换执行主机" class="host">
+            <i class="dot mint"></i><span data-host>Mac mini</span
+            ><svg class="icon" width="14" height="14" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icChevronDown"></use>
+            </svg>
+          </button>
+        </header>
+        <div class="scroll list">
+          <label class="search"
+            ><svg class="icon" width="19" height="19" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icSearch"></use></svg
+            ><input type="search" placeholder="搜索 Bot 或对话" aria-label="搜索 Bot 或对话"
+          /></label>
+          <button type="button" data-action="go-approval" data-pass="phone" class="row request">
+            <span class="tile amber"
+              ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                <use href="#icShieldCheck"></use></svg></span
+            ><span class="words"
+              ><strong>Forge · 检查首页构建</strong><small>Field Notes · pnpm build</small></span
+            ><span class="status amber">待审批</span
+            ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icChevronRight"></use>
+            </svg>
+          </button>
+          <section>
+            <h2>我的 Bots</h2>
+            <button
+              type="button"
+              class="bot-entry"
+              data-action="go-bot-1"
+              data-pass="phone"
+              data-session="1"
+            >
+              <img src="../../assets/illustrations/iris-9b7302.png" alt="" />
+              <span class="words"><strong>Pixel</strong><small>界面设计与前端</small></span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24">
+                <use href="#icChevronRight"></use>
+              </svg>
+              <span class="latest"
+                ><svg class="icon" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icMessageCircle"></use></svg
+                >整理周末拍摄清单</span
+              ></button
+            ><button
+              type="button"
+              class="bot-entry"
+              data-action="go-bot-4"
+              data-pass="phone"
+              data-session="4"
+            >
+              <img src="../../assets/illustrations/orbit-5e253a.png" alt="" />
+              <span class="words"><strong>Atlas</strong><small>研究与整理</small></span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24">
+                <use href="#icChevronRight"></use>
+              </svg>
+              <span class="latest"
+                ><svg class="icon" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icMessageCircle"></use></svg
+                >归纳访谈里的设计反馈</span
+              ></button
+            ><button
+              type="button"
+              class="bot-entry"
+              data-action="go-bot-7"
+              data-pass="phone"
+              data-session="7"
+            >
+              <img src="../../assets/illustrations/ember-6431d5.png" alt="" />
+              <span class="words"><strong>Forge</strong><small>构建与检查</small></span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24">
+                <use href="#icChevronRight"></use>
+              </svg>
+              <span class="latest"
+                ><svg class="icon" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icMessageCircle"></use></svg
+                >核对构建环境</span
+              >
+            </button>
+          </section>
+          <p class="empty" hidden>没有匹配的 Bot 或对话</p>
+        </div>
+        <button type="button" data-action="go-offline" data-pass="phone" class="" hidden>
+          连接 MacBook Pro
+        </button>
+        <template data-component="phone-tabs"></template>
+        <div class="gesture" aria-hidden="true"></div>
+      </form>
+      <dialog id="sheet">
+        <div class="grab"></div>
+        <header>
+          <h2></h2>
+          <button type="button" data-do="close" aria-label="关闭" class="round">
+            <svg class="icon" width="19" height="19" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icX"></use>
+            </svg>
+          </button>
+        </header>
+        <div id="options"></div>
+      </dialog>
+    </main>
+  </body>
+</html>

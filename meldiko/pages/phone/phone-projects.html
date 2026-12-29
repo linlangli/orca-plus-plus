@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#171717" />
+    <title>会话 · 项目 · Nexus</title>
+    <link rel="stylesheet" href="../../tokens/theme.css" />
+    <link rel="stylesheet" href="../../components/phone.css" />
+    <script defer src="../../components/phone.js"></script>
+  </head>
+  <body>
+    <main data-page="phone-projects">
+      <form class="screen">
+        <template data-component="phone-shell"></template>
+        <header class="large">
+          <h1>会话</h1>
+          <button type="button" data-do="hosts" aria-label="切换执行主机" class="host">
+            <i class="dot mint"></i><span data-host>Mac mini</span
+            ><svg class="icon" width="14" height="14" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icChevronDown"></use>
+            </svg></button
+          ><button
+            type="button"
+            data-action="go-compose"
+            data-pass="phone"
+            aria-label="新建会话"
+            class="round"
+          >
+            <svg class="icon" width="21" height="21" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icPenLine"></use>
+            </svg>
+          </button>
+        </header>
+        <template data-component="phone-switcher"></template>
+        <div class="scroll list">
+          <label class="search"
+            ><svg class="icon" width="19" height="19" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icSearch"></use></svg
+            ><input type="search" placeholder="搜索项目或会话" aria-label="搜索项目或会话"
+          /></label>
+          <details class="project" open>
+            <summary>
+              <span class="tile"
+                ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icFolderClosed"></use></svg></span
+              >Field Notes<small>3</small
+              ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                <use href="#icChevronDown"></use>
+              </svg>
+            </summary>
+            <details class="workspace" open>
+              <summary>
+                <svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icLayers"></use></svg
+                >主工作区 <small>2 个会话</small>
+                <svg class="icon" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronDown"></use>
+                </svg>
+              </summary>
+              <button
+                type="button"
+                data-action="go-work-0"
+                data-pass="phone"
+                class="project-row"
+                data-session="0"
+              >
+                <svg class="icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icMessageSquare"></use></svg
+                >冰岛系列封面排版<svg
+                  class="icon"
+                  width="17"
+                  height="17"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                >
+                  <use href="#icChevronRight"></use>
+                </svg></button
+              ><button
+                type="button"
+                data-action="go-approval"
+                data-pass="phone"
+                class="project-row project-approval"
+              >
+                <svg class="icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icShieldCheck"></use></svg
+                >检查首页构建<span class="status amber">待审批</span>
+              </button>
+            </details>
+            <details class="workspace" open>
+              <summary>
+                <svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icLayers"></use></svg
+                >gallery <small>1 个会话</small>
+                <svg class="icon" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronDown"></use>
+                </svg>
+              </summary>
+              <button
+                type="button"
+                data-action="go-work-2"
+                data-pass="phone"
+                class="project-row"
+                data-session="2"
+              >
+                <svg class="icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icMessageSquare"></use></svg
+                >优化画廊加载速度<svg
+                  class="icon"
+                  width="17"
+                  height="17"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                >
+                  <use href="#icChevronRight"></use>
+                </svg>
+              </button>
+            </details>
+          </details>
+          <details class="project">
+            <summary>
+              <span class="tile"
+                ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icFolderClosed"></use></svg></span
+              >Studio Index<small>1</small
+              ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                <use href="#icChevronDown"></use>
+              </svg>
+            </summary>
+            <details class="workspace" open>
+              <summary>
+                <svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icLayers"></use></svg
+                >主工作区 <small>1 个会话</small>
+                <svg class="icon" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronDown"></use>
+                </svg>
+              </summary>
+              <button
+                type="button"
+                data-action="go-work-3"
+                data-pass="phone"
+                class="project-row"
+                data-session="3"
+              >
+                <svg class="icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icMessageSquare"></use></svg
+                >对比导出方案<svg
+                  class="icon"
+                  width="17"
+                  height="17"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                >
+                  <use href="#icChevronRight"></use>
+                </svg>
+              </button>
+            </details>
+          </details>
+          <details class="project">
+            <summary>
+              <span class="tile"
+                ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icFolderClosed"></use></svg></span
+              >Render Lab<small>1</small
+              ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                <use href="#icChevronDown"></use>
+              </svg>
+            </summary>
+            <details class="workspace" open>
+              <summary>
+                <svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icLayers"></use></svg
+                >主工作区 <small>1 个会话</small>
+                <svg class="icon" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronDown"></use>
+                </svg>
+              </summary>
+              <button
+                type="button"
+                data-action="go-work-5"
+                data-pass="phone"
+                class="project-row"
+                data-session="5"
+              >
+                <svg class="icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icMessageSquare"></use></svg
+                >修复深色模式配色<svg
+                  class="icon"
+                  width="17"
+                  height="17"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                >
+                  <use href="#icChevronRight"></use>
+                </svg>
+              </button>
+            </details>
+          </details>
+          <details class="project">
+            <summary>
+              <span class="tile"
+                ><svg class="icon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icFolderClosed"></use></svg></span
+              >Archive<small>1</small
+              ><svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                <use href="#icChevronDown"></use>
+              </svg>
+            </summary>
+            <details class="workspace" open>
+              <summary>
+                <svg class="icon" width="17" height="17" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icLayers"></use></svg
+                >主工作区 <small>1 个会话</small>
+                <svg class="icon" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icChevronDown"></use>
+                </svg>
+              </summary>
+              <button
+                type="button"
+                data-action="go-work-6"
+                data-pass="phone"
+                class="project-row"
+                data-session="6"
+              >
+                <svg class="icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24">
+                  <use href="#icMessageSquare"></use></svg
+                >分类底片与扫描件<svg
+                  class="icon"
+                  width="17"
+                  height="17"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                >
+                  <use href="#icChevronRight"></use>
+                </svg>
+              </button>
+            </details>
+          </details>
+          <p class="empty" hidden>没有匹配的项目</p>
+        </div>
+        <button type="button" data-action="go-offline" data-pass="phone" class="" hidden>
+          连接 MacBook Pro
+        </button>
+        <template data-component="phone-tabs"></template>
+        <div class="gesture" aria-hidden="true"></div>
+      </form>
+      <dialog id="sheet">
+        <div class="grab"></div>
+        <header>
+          <h2></h2>
+          <button type="button" data-do="close" aria-label="关闭" class="round">
+            <svg class="icon" width="19" height="19" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="#icX"></use>
+            </svg>
+          </button>
+        </header>
+        <div id="options"></div>
+      </dialog>
+    </main>
+  </body>
+</html>

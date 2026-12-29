@@ -14710,5 +14710,415 @@
         "label": "项目 · 创建工作树"
       }
     ]
+  },
+  "phone-home": {
+    "triggers": [
+      {
+        "element": "go-recent",
+        "target": "phone-home",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-projects",
+        "target": "phone-projects",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-compose",
+        "target": "phone-compose",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-approval",
+        "target": "phone-approval",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-thread-0",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-thread-1",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-thread-2",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-thread-3",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-thread-4",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-thread-5",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-thread-6",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-offline",
+        "target": "phone-offline",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-home",
+        "target": "phone-home",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-bots",
+        "target": "phone-bots",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-integrations",
+        "target": "phone-integrations",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-devices",
+        "target": "phone-devices",
+        "action": "go",
+        "save": ["phone"]
+      }
+    ],
+    "reads": ["phone"]
+  },
+  "phone-projects": {
+    "triggers": [
+      {
+        "element": "go-recent",
+        "target": "phone-home",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-projects",
+        "target": "phone-projects",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-compose",
+        "target": "phone-compose",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-work-0",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-approval",
+        "target": "phone-approval",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-work-2",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-work-3",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-work-5",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-work-6",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-offline",
+        "target": "phone-offline",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-home",
+        "target": "phone-home",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-bots",
+        "target": "phone-bots",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-integrations",
+        "target": "phone-integrations",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-devices",
+        "target": "phone-devices",
+        "action": "go",
+        "save": ["phone"]
+      }
+    ],
+    "reads": ["phone"]
+  },
+  "phone-integrations": {
+    "triggers": [
+      {
+        "element": "go-offline",
+        "target": "phone-offline",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-home",
+        "target": "phone-home",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-bots",
+        "target": "phone-bots",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-integrations",
+        "target": "phone-integrations",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-devices",
+        "target": "phone-devices",
+        "action": "go",
+        "save": ["phone"]
+      }
+    ],
+    "reads": ["phone"]
+  },
+  "phone-devices": {
+    "triggers": [
+      {
+        "element": "go-pair",
+        "target": "phone-pair",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-offline",
+        "target": "phone-offline",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-home",
+        "target": "phone-home",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-bots",
+        "target": "phone-bots",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-integrations",
+        "target": "phone-integrations",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-devices",
+        "target": "phone-devices",
+        "action": "go",
+        "save": ["phone"]
+      }
+    ],
+    "reads": ["phone"]
+  },
+  "phone-chat": {
+    "triggers": [
+      {
+        "element": "go-back",
+        "target": "phone-home",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-projects",
+        "target": "phone-projects",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-bots",
+        "target": "phone-bots",
+        "action": "go",
+        "save": ["phone"]
+      }
+    ],
+    "reads": ["phone"]
+  },
+  "phone-compose": {
+    "triggers": [
+      {
+        "element": "go-back",
+        "target": "phone-home",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-projects",
+        "target": "phone-projects",
+        "action": "go",
+        "save": ["phone"]
+      }
+    ],
+    "reads": ["phone"]
+  },
+  "phone-approval": {
+    "triggers": [
+      {
+        "element": "go-back",
+        "target": "phone-home",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-projects",
+        "target": "phone-projects",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-bots",
+        "target": "phone-bots",
+        "action": "go",
+        "save": ["phone"]
+      }
+    ],
+    "reads": ["phone"]
+  },
+  "phone-pair": {
+    "triggers": [
+      {
+        "element": "go-back",
+        "target": "phone-devices",
+        "action": "go",
+        "save": ["phone"]
+      }
+    ],
+    "reads": ["phone"]
+  },
+  "phone-offline": {
+    "triggers": [
+      {
+        "element": "go-back",
+        "target": "phone-devices",
+        "action": "go",
+        "save": ["phone"]
+      }
+    ],
+    "reads": ["phone"]
+  },
+  "phone-bots": {
+    "triggers": [
+      {
+        "element": "go-approval",
+        "target": "phone-approval",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-bot-1",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-bot-4",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-bot-7",
+        "target": "phone-chat",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-offline",
+        "target": "phone-offline",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-home",
+        "target": "phone-home",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-bots",
+        "target": "phone-bots",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-integrations",
+        "target": "phone-integrations",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-devices",
+        "target": "phone-devices",
+        "action": "go",
+        "save": ["phone"]
+      }
+    ],
+    "reads": ["phone"]
   }
 }
