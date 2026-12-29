@@ -36,7 +36,8 @@ export async function local(command: Command, target = localEndpoint()): Promise
         ? 90000
         : command.method === 'integrations' && command.action.kind === 'importOrca'
           ? 300000
-          : command.method === 'integrations' ||
+          : command.method === 'resetRadar' ||
+              command.method === 'integrations' ||
               command.method === 'probeProvider' ||
               command.method === 'account' ||
               command.method === 'network'

@@ -1,4 +1,4 @@
-import { tokenQuery, tokenReport } from '../../protocol/token-report'
+import { registerUsage } from './reset-monitor'
 import { decision } from '../../protocol/questions'
 import { importAccounts } from './import-accounts'
 import { accountProxy } from './account-proxy'
@@ -75,11 +75,7 @@ async function open() {
   handle('hosts', async () => manager.list())
   handle('managePeer', (input) => manager.run(input))
   handle('attention', attention)
-  handle('tokenHistory', async (name, input) =>
-    tokenReport.parse(
-      await request(localOnly(name), { method: 'tokenHistory', query: tokenQuery.parse(input) })
-    )
-  )
+  registerUsage(win, request, handle)
   handle('routing', async (name, input) =>
     routeState.parse(
       await request(localOnly(name), { method: 'routing', input: routeRequest.parse(input) })

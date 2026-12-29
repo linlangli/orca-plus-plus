@@ -28,7 +28,9 @@ import { libraryAction, appearance, type LibraryAction } from './library'
 import * as project from './project'
 import { workAction, type WorkAction, type WorkResult } from './workbench'
 import { integrationAction, type IntegrationAction, type IntegrationView } from './integrations'
+import type { RadarResult } from './reset-radar'
 const local = [
+  z.strictObject({ method: z.literal('resetRadar'), force: z.boolean() }),
   z.strictObject({ method: z.literal('integrations'), action: integrationAction }),
   z.strictObject({ method: z.literal('network'), action: networkControl }),
   z.strictObject({ method: z.literal('work'), workspaceId: id, action: workAction }),
@@ -231,6 +233,8 @@ export type NexusBridge = {
   impact(profile: string): Promise<z.infer<typeof impact>>
   probeProvider(input: profiles.ProviderProbe): Promise<string[]>
   proxy(action: profiles.ProxyAction): Promise<string>
+  resetRadar(force?: boolean): Promise<RadarResult>
+  openRadarLink(url: string): Promise<void>
   tokenHistory(query: TokenQuery): Promise<TokenReport>
   accountOverview(): Promise<profiles.AccountOverview>
   importOrca(renew?: string): Promise<z.infer<typeof profiles.importSummary>>

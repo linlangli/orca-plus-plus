@@ -1,5 +1,4 @@
 import type { ToolCheckpoint } from '../adapters/orca/agent-input'
-import { existsSync, lstatSync } from 'node:fs'
 import type { Citation } from '../../protocol/citations'
 import { SessionLinks } from './session-links'
 import { ChatStore } from './chat-store'
@@ -9,12 +8,12 @@ import { readSnapshot } from './snapshot'
 import { readAttention } from './attention'
 import { MessageQueue } from './message-queue'
 import { basename } from 'node:path'
-import { Database } from '../adapters/orca/runtime'
+import type { Database } from '../adapters/orca/runtime'
 import type { Entity, EventType, Session, Snapshot } from '../../protocol'
 import type { MergeInput } from '../../protocol/merge'
 import { createMerge, mergeContext } from './merge'
 import { ConversationThreads, type Destination, type Thread } from './conversation-threads'
-import { databaseVersion, migrate } from './session-schema'
+import { databaseVersion, migrate, openJournal } from './session-schema'
 import { ChangeLog } from './change-log'
 import { setArchived } from './workspace-archive'
 
@@ -23,7 +22,9 @@ import { initLibrary, organize } from './project-library'
 import type { LibraryAction } from '../../protocol/library'
 import { ProjectStore } from './project-settings'
 import { Integrations } from '../domains/integrations'
+import { ResetRadar } from '../domains/reset-radar'
 export class Journal {
+  readonly resetRadar: ResetRadar
   readonly integrations: Integrations
   readonly projects: ProjectStore
   readonly hostId: string
@@ -35,10 +36,7 @@ export class Journal {
   private boot = randomUUID()
   private readonly db: Database
   constructor(path: string) {
-    if (existsSync(path) && !lstatSync(path).isFile()) {
-      throw new Error('无效数据库路径')
-    }
-    const db = new Database(path)
+    const db = openJournal(path)
     this.db = db
     this.projects = new ProjectStore(db)
     this.chats = new ChatStore(db, () => {
@@ -71,6 +69,7 @@ export class Journal {
         return hostId
       })
       this.integrations = new Integrations(db)
+      this.resetRadar = new ResetRadar(db)
     } catch (error) {
       db.close()
       throw error

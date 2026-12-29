@@ -1,6 +1,7 @@
+import { existsSync, lstatSync } from 'node:fs'
 import { conversationThreadSchema, modelThreadSchema } from './conversation-threads'
 import { randomUUID } from 'node:crypto'
-import type { Database } from '../adapters/orca/runtime'
+import { Database } from '../adapters/orca/runtime'
 import { mergeSchema } from './merge'
 import { changeSchema, fileStateSchema } from './change-log'
 
@@ -105,3 +106,10 @@ export const publicColumns = `id,workspaceId,title,status,runId,approvalId,
  CASE WHEN approvalId IS NOT NULL THEN
  (SELECT text FROM events WHERE events.runId=sessions.runId AND type IN ('edit','approval')
  ORDER BY sequence DESC LIMIT 1) END AS approvalText`
+
+export function openJournal(path: string) {
+  if (existsSync(path) && !lstatSync(path).isFile()) {
+    throw new Error('无效数据库路径')
+  }
+  return new Database(path)
+}

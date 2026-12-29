@@ -21,6 +21,8 @@ const bridge: NexusBridge = {
     ipcRenderer.invoke('nexus:routing', alias, { sessionId, choice, providers: true, ...options }),
   impact: (id) => ipcRenderer.invoke('nexus:impact', alias, id),
   probeProvider: (input) => ipcRenderer.invoke('nexus:probeProvider', alias, input),
+  resetRadar: (force = false) => ipcRenderer.invoke('nexus:resetRadar', force),
+  openRadarLink: (url) => ipcRenderer.invoke('nexus:openRadarLink', url),
   tokenHistory: (query) => ipcRenderer.invoke('nexus:tokenHistory', alias, query),
   accountOverview: () => ipcRenderer.invoke('nexus:accountOverview', alias),
   proxy: (action) => ipcRenderer.invoke('nexus:proxy', alias, action),

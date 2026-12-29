@@ -26,10 +26,8 @@ async function serve() {
     version: () => 'nexus-m1',
     onExclusivityLost: () => process.exit(1)
   })
-  const home = join(root, 'codex')
-  privateDirectory(home)
-  const chats = join(root, 'chats')
-  privateDirectory(chats)
+  const home = privateDirectory(join(root, 'codex'))
+  const chats = privateDirectory(join(root, 'chats'))
   const journal = new Journal(join(root, 'nexus.sqlite'))
   const routing = new Routing(home)
   const runs = new Runs(journal, routing)
@@ -137,6 +135,8 @@ async function serve() {
         return journal.links.impact(c.profile, (id) => routing.read(id).profile === c.profile)
       case 'probeProvider':
         return probeProvider(routing.registry, c.input)
+      case 'resetRadar':
+        return journal.resetRadar.read(c.force)
       case 'tokenHistory':
         return journal.threads.history(c.query)
       case 'accountOverview':

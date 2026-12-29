@@ -4,4 +4,5 @@ export function privateDirectory(path: string) {
   if (!lstatSync(path).isDirectory()) {
     throw new Error('Nexus 数据目录不能是符号链接')
   }
+  return path
 }
