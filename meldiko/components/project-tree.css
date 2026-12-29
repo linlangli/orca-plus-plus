@@ -800,3 +800,55 @@
 #mock .ws-merge .ws-foot .quiet:hover {
   background: var(--shade);
 }
+
+#mock .ws-item > .topfolder {
+  font-size: var(--body);
+  font-weight: 570;
+  color: var(--fg);
+}
+#mock .ws-group > .r-row,
+#mock .r-row.ws-session {
+  padding-left: 17px;
+  gap: var(--space);
+}
+#mock .ws-group > .r-row {
+  height: 32px;
+  font-size: var(--label);
+  font-weight: 535;
+  color: var(--sub);
+}
+#mock .ws-group:has(.ws-fold) > .r-row {
+  padding-right: 34px;
+}
+#mock .ws-group:has(.ws-fold) .ws-controls {
+  right: 30px;
+}
+#mock .ws-group:has(.ws-fold):is(:hover, :focus-within, .is-open) > .r-row {
+  padding-right: 82px;
+}
+#mock .ws-group .ws-fold {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 28px;
+  height: 28px;
+  color: var(--mut);
+}
+#mock .ws-session .ws-symbol {
+  width: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+#mock .r-row.ws-session {
+  height: 28px;
+  font-size: var(--small);
+  font-weight: 400;
+  color: var(--mut);
+}
+#mock .r-row.ws-session:is(.cur, :hover) {
+  color: var(--fg);
+}
+#mock .r-row.ws-session.cur .ico {
+  color: var(--sub);
+}

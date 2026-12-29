@@ -87,14 +87,35 @@ function createProjectTree(api) {
   const opened = (t) => children(t.id).filter((v) => !v.tabClosed)
   const inlineName = (v) =>
     `<input id="ws-inline" aria-label="重命名${kind[v.id[0]]}" maxlength="54" value="${esc(v.name)}">`
+  function sessionRow(v) {
+    const selected = active() === v
+    const marker = isRunning(v) ? ic('LoaderCircle', 12, 'blue spin') : ic(icon(v), 13, 'mut')
+    return `<button type="button" class="r-row ws-session ${selected ? 'cur' : ''}" data-rail-session="${v.id}" data-ws="railPick ${v.id}" aria-current="${selected}" title="${esc(v.name)}">
+      <span class="ws-symbol">${marker}</span><span class="el">${esc(v.name)}</span>${fill}${v.pinned ? ic('Pin', 11, 'mut') : ''}</button>`
+  }
   function row(v) {
     const { id, name } = v,
       tree = id[0] === 't',
       editing = renaming === id,
       picked = overlay?.id === id && overlay?.mode === 'menu',
       depth = tree ? 'in1' : 'topfolder'
-    const head = ic(icon(v), tree ? 14 : 16, v.tint || (tree ? 'mut' : 'sub'))
-    const count = tree ? opened(v).length : 0
+    const group = tree && !mobile
+    const head = group
+      ? ic('Layers', 16, v.tint || 'sub')
+      : ic(icon(v), tree ? 14 : 16, v.tint || (tree ? 'mut' : 'sub'))
+    const sessions = tree ? opened(v) : []
+    const count = sessions.length
+    const disclosure =
+      group && count && !editing
+        ? `<button type="button" class="ws-fold" data-ws="fold ${id}" aria-expanded="${!v.closed}" aria-label="${v.closed ? '展开' : '收起'}${esc(name)}">${ic(v.closed ? 'ChevronRight' : 'ChevronDown', 14)}</button>`
+        : ''
+    const nested = group
+      ? v.closed
+        ? ''
+        : sessions.map(sessionRow).join('')
+      : tree || v.closed
+        ? ''
+        : children(id).map(row).join('')
     const tail = tree
       ? count
         ? `<small>${count}</small>`
@@ -109,7 +130,7 @@ function createProjectTree(api) {
             (v.pinned ? ic('Pin', 11, 'mut') : '') +
             fill +
             `<span class="ws-tail">${tail}</span>`,
-          `r-row ${depth} ${currentTree() === v ? 'cur' : ''}`
+          `r-row ${depth} ${currentTree() === v && !group ? 'cur' : ''}`
         )
     const shortcuts =
       (tree
@@ -117,8 +138,8 @@ function createProjectTree(api) {
         : micro('tree ' + id, 'Plus', '新建工作树')) +
       micro('menu ' + id, 'Ellipsis', kind[id[0]] + '操作')
     return (
-      `<div class="ws-item ${picked ? 'is-open' : ''} ${editing ? 'editing' : ''}" data-item="${id}" draggable="${!mobile && !renaming}">${target}${editing ? '' : `<div class="ws-controls">${shortcuts}</div>`}</div>` +
-      (tree || v.closed ? '' : children(id).map(row).join(''))
+      `<div class="ws-item ${group ? 'ws-group' : ''} ${picked ? 'is-open' : ''} ${editing ? 'editing' : ''}" data-item="${id}" draggable="${!mobile && !renaming}">${target}${disclosure}${editing ? '' : `<div class="ws-controls">${shortcuts}</div>`}</div>` +
+      nested
     )
   }
   function list() {
@@ -427,7 +448,7 @@ function createProjectTree(api) {
   }
   function reveal(v) {
     for (let p = parent(v); p; p = parent(p)) {
-      if (p.id[0] === 'p') p.closed = false
+      p.closed = false
     }
     api.expand()
     scrollTo = v.n == null ? v.id : v.parent
@@ -443,7 +464,7 @@ function createProjectTree(api) {
       ...context
     }
     db().items.push(v)
-    if (t !== currentTree()) reveal(v)
+    if (t !== currentTree() || t.closed) reveal(v)
     api.select(n)
     focusNext = '#draft'
     return v
@@ -604,6 +625,7 @@ function createProjectTree(api) {
     const v = find(id)
     if (!visible(v)) return
     if (v.id[0] === 't') {
+      v.closed = false
       const group = opened(v)
       const target = group.find((item) => item.id === v.last) || group[0]
       if (target) choose(target.id)
@@ -671,6 +693,14 @@ function createProjectTree(api) {
         break
       case 'rename':
         rename(v)
+        break
+      case 'fold':
+        v.closed = !v.closed
+        focusNext = `[data-ws="fold ${id}"]`
+        break
+      case 'railPick':
+        choose(id)
+        focusNext = `[data-rail-session="${id}"]`
         break
       case 'pick': {
         const now = Date.now()
@@ -793,7 +823,7 @@ function createProjectTree(api) {
   function onPointerMenu(e, row) {
     const r = main.getBoundingClientRect(),
       z = main.offsetWidth / r.width
-    dispatch('menu ' + row.dataset.item, {
+    dispatch('menu ' + (row.dataset.item || row.dataset.railSession), {
       x: (e.clientX - r.left) * z + 3,
       y: (e.clientY - r.top) * z + 2
     })
@@ -846,7 +876,7 @@ function createProjectTree(api) {
       dispatch('closeTab ' + tab.dataset.item)
     })
     main.addEventListener('contextmenu', (e) => {
-      const row = e.target.closest('[data-item]')
+      const row = e.target.closest('[data-item],[data-rail-session]')
       if (!row || renaming || e.target.closest('input')) return
       e.preventDefault()
       clearTouch()
