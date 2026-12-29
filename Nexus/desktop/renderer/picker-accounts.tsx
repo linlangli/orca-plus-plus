@@ -77,6 +77,7 @@ export function PickerAccounts({
               variant="ghost"
               size="sm"
               aria-pressed={active}
+              disabled={routing.saving}
               title={name}
               className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-2 aria-pressed:bg-foreground/10"
               onClick={() => choose(p)}

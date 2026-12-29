@@ -500,7 +500,7 @@
   }
   function modelPopup() {
     const a = accounts[account]
-    return `<div class="pop pickmodel"><div class="pickgrid"><div><div class="caption-label">账户</div>${accounts.map((ac, i) => btn('account:' + i, acctIcon(i) + '<span class="el">' + ac[0] + '</span>' + fill + (account == i ? ic('Check', 14) : ''), 'mi ' + (account == i ? 'sel' : ''))).join('')}</div><div><div class="caption-label">模型</div>${accountInfo.modelSet[account].map((n, i) => btn('model:' + i, '<span class="el">' + esc(n) + '</span>' + fill + (model == i ? ic('Check', 14) : ''), 'mi ' + (model == i ? 'sel' : ''))).join('')}</div></div>${line}<div class="fl effort"><small>推理等级</small>${fill}${levels.map((l, i) => btn('level:' + i, l, level == i ? 'sel' : '')).join('')}</div>${line}<div class="fl modelbottom">${chip(account >= 4 ? '额度未提供' : accountInfo.quota[account], a[6])}${chip(ic('Terminal', 12) + cli(account, model))}${fill}${btn('cancelmodel', '取消', 'quiet')}${btn('applymodel', '应用', 'contrast')}</div></div>`
+    return `<div class="pop pickmodel"><div class="pickgrid"><div><div class="caption-label">账户</div>${accounts.map((ac, i) => btn('account:' + i, acctIcon(i) + '<span class="el">' + ac[0] + '</span>' + fill + (account == i ? ic('Check', 14) : ''), 'mi ' + (account == i ? 'sel' : ''))).join('')}</div><div><div class="caption-label">模型</div>${accountInfo.modelSet[account].map((n, i) => btn('model:' + i, '<span class="el">' + esc(n) + '</span>' + fill + (model == i ? ic('Check', 14) : ''), 'mi ' + (model == i ? 'sel' : ''))).join('')}</div></div>${line}<div class="fl effort"><small>推理等级</small>${fill}${levels.map((l, i) => btn('level:' + i, l, level == i ? 'sel' : '')).join('')}</div>${line}<div class="fl modelbottom">${chip(account >= 4 ? '额度未提供' : accountInfo.quota[account], a[6])}${fill}${chip(ic('Terminal', 12) + cli(account, model))}</div></div>`
   }
 
   function sessionTools(recipient) {
@@ -1029,7 +1029,7 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     let msg = '',
       end = false,
       focus = ''
-    if (!['account', 'model', 'level', 'applymodel'].includes(a)) dismissModel()
+    if (!['account', 'model', 'level'].includes(a)) dismissModel()
     pop = ''
     switch (a) {
       case 'reset-view':
@@ -1166,14 +1166,6 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
         ;[model, level] = data.accounts?.prefs?.[n] || accountInfo.seedState().prefs[n]
         pop = 'model'
         break
-      case 'model':
-        model = n
-        pop = 'model'
-        break
-      case 'level':
-        level = n
-        pop = 'model'
-        break
       case 'cancelmodel':
         if (inComposer && data.origin) {
           const returnTarget = data.origin === 30 ? 'executors' : 'accounts'
@@ -1182,7 +1174,10 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
           return go(returnTarget)
         }
         break
-      case 'applymodel':
+      case 'model':
+      case 'level':
+        if (a === 'model') model = n
+        else level = n
         if (inComposer && [26, 30, 59, 61, 62].includes(data.origin)) {
           const config = (data.accounts ??= {})
           config.base = [account, model, level]

@@ -404,26 +404,19 @@
   }
   hooks.push(draw)
   function configure(b, j, m, l) {
+    function select(nextModel, nextLevel) {
+      const { prefs: rows, base } = prefs()
+      rows[j] = [nextModel, nextLevel]
+      close()
+      set({ prefs: rows, base: base[0] === j ? [j, nextModel, nextLevel] : base })
+    }
     let p = popup(b, 260)
-    info.modelSet[j].forEach((v, k) =>
-      option(p, v, () => configure(b, j, k, l), k === m ? 'chosen' : '')
-    )
+    info.modelSet[j].forEach((v, k) => option(p, v, () => select(k, l), k === m ? 'chosen' : ''))
     let tabs = document.createElement('div')
     tabs.className = 'tabs'
     p.append(tabs)
     info.levels.forEach((v, k) =>
-      option(tabs, v, () => configure(b, j, m, k)).setAttribute('aria-pressed', k === l)
-    )
-    option(
-      p,
-      '应用',
-      () => {
-        let { prefs: rows, base } = prefs()
-        rows[j] = [m, l]
-        close()
-        set({ prefs: rows, base: base[0] === j ? [j, m, l] : base })
-      },
-      'btn main'
+      option(tabs, v, () => select(m, k)).setAttribute('aria-pressed', k === l)
     )
     position(p, b)
   }

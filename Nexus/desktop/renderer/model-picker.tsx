@@ -137,6 +137,15 @@ export function ModelPicker({
     (route.preferred.agent ?? 'auto') === (choice.agent ?? 'auto') &&
     route.preferred.model === choice.model &&
     route.preferred.effort === choice.effort
+  const unavailable =
+    saving || !selected || quotas[sourceOf(choice.profile)]?.status === 'signedOut'
+  const requiresModel =
+    selected?.provider !== 'chatgpt' && selected?.provider !== 'antigravity' && !model
+  async function choose(next: Selection) {
+    if (await save(next)) {
+      setOpen(false)
+    }
+  }
   const deferred = busy(session) || !!session.queue.items.length
   const destinationChanged =
     choice.profile !== current?.profile || engine(selected?.provider, choice) !== routing.agent
@@ -159,6 +168,7 @@ export function ModelPicker({
           size="sm"
           variant="outline"
           aria-label="账户、模型与推理等级"
+          disabled={saving && !open}
           title={`${label} · ${modelTitle(current?.model)}`}
           className="max-w-full min-w-0 gap-2 rounded-lg bg-background/60 px-2 text-xs font-normal shadow-none @max-2xs:h-auto @max-2xs:py-1 @max-sm:gap-1.5 @max-sm:px-1.5 @max-sm:text-2xs"
         >
@@ -190,7 +200,7 @@ export function ModelPicker({
               setChoice(next)
             }}
           />
-          <section className="min-w-0 space-y-1 p-2" aria-label="模型">
+          <section className="flex min-w-0 flex-col gap-1 p-2" aria-label="模型">
             <div className="flex h-8 items-center gap-2 pl-2">
               <h3 className="shrink-0 font-medium text-muted-foreground">模型</h3>
               {selected && selected.models.length > 6 && (
@@ -227,7 +237,8 @@ export function ModelPicker({
                     key={a}
                     variant={(choice.agent ?? 'auto') === a ? 'secondary' : 'ghost'}
                     aria-pressed={(choice.agent ?? 'auto') === a}
-                    onClick={() => setChoice({ ...choice, agent: a, effort: undefined })}
+                    disabled={unavailable || requiresModel}
+                    onClick={() => void choose({ ...choice, agent: a, effort: undefined })}
                   >
                     {a === 'auto' ? '自动' : engine('relay', { agent: a })}
                   </Button>
@@ -249,8 +260,9 @@ export function ModelPicker({
                   size="sm"
                   aria-pressed={m?.id === choice.model}
                   className="w-full justify-start px-2 font-normal aria-pressed:bg-foreground/10 aria-pressed:font-medium"
+                  disabled={unavailable}
                   onClick={() =>
-                    setChoice({
+                    void choose({
                       ...choice,
                       model: m?.id,
                       agent: selected?.provider === 'relay' ? (choice.agent ?? 'auto') : undefined,
@@ -276,7 +288,7 @@ export function ModelPicker({
             {model &&
               model.levels.length > 0 &&
               (selected?.provider !== 'relay' || !choice.agent || choice.agent === 'auto') && (
-                <div className="flex flex-wrap items-center gap-0.5 pt-2">
+                <div className="mt-auto flex shrink-0 flex-wrap items-center gap-0.5 pt-2">
                   {[undefined, ...model.levels].map((e) => (
                     <Button
                       key={e ?? 'auto'}
@@ -284,7 +296,8 @@ export function ModelPicker({
                       aria-pressed={e === choice.effort}
                       className="h-7 px-2 text-xs aria-pressed:bg-foreground/10"
                       variant={e === choice.effort ? 'secondary' : 'ghost'}
-                      onClick={() => setChoice({ ...choice, effort: e })}
+                      disabled={unavailable}
+                      onClick={() => void choose({ ...choice, effort: e })}
                     >
                       {e ? effortLabels[e] : '默认'}
                     </Button>
@@ -309,9 +322,7 @@ export function ModelPicker({
             size="xs"
             variant="ghost-muted"
             aria-pressed={preferred}
-            disabled={
-              saving || !selected || quotas[sourceOf(choice.profile)]?.status === 'signedOut'
-            }
+            disabled={unavailable || requiresModel}
             onClick={() => void save(choice, true)}
           >
             <Star className={preferred ? 'size-3.5 fill-current' : 'size-3.5'} />
@@ -330,25 +341,6 @@ export function ModelPicker({
             </span>
           )}
           {deferred && <span className="ml-auto text-2xs text-muted-foreground">下条消息生效</span>}
-          <Button
-            size="sm"
-            title={
-              session.runId && destinationChanged ? '将对话及操作摘要同步给所选账户' : undefined
-            }
-            disabled={
-              !selected ||
-              (selected.provider !== 'chatgpt' && selected.provider !== 'antigravity' && !model) ||
-              saving ||
-              quotas[sourceOf(choice.profile)]?.status === 'signedOut'
-            }
-            onClick={async () => {
-              if (await save(choice)) {
-                setOpen(false)
-              }
-            }}
-          >
-            应用
-          </Button>
         </div>
       </PopoverContent>
     </Popover>
