@@ -1,10 +1,14 @@
 import { z } from 'zod'
 
+export const pairingMinutes = [5, 15, 30, 60, 1440] as const
+const duration = z.literal(pairingMinutes)
+export type PairingMinutes = z.infer<typeof duration>
+
 export const nexusPort = 47821
 export const networkControl = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('status') }),
   z.strictObject({ kind: z.literal('upgrade') }),
-  z.strictObject({ kind: z.literal('refreshLink') }),
+  z.strictObject({ kind: z.literal('refreshLink'), minutes: duration.optional() }),
   z.strictObject({ kind: z.literal('toggle'), enabled: z.boolean() }),
   z.strictObject({
     kind: z.literal('approve'),
@@ -22,7 +26,7 @@ export type Computer = {
   path: string
   online: boolean
 }
-export const networkVersion = 24
+export const networkVersion = 25
 export function confirmationCode(hash: string) {
   return String(Number.parseInt(hash.slice(0, 12), 16) % 1000000).padStart(6, '0')
 }
@@ -35,7 +39,9 @@ export const accessState = z.object({
   managed: z.boolean(),
   serveSetup: z.string().optional(),
   phoneError: z.string().optional(),
-  invitation: z.object({ url: z.string(), expires: z.number() }).optional(),
+  invitation: z
+    .object({ url: z.string(), expires: z.number(), minutes: duration.optional() })
+    .optional(),
   devices: z.array(
     z.object({
       deviceId: z.uuid(),

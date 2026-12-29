@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Copy, Check, QrCode } from 'lucide-react'
+import { pairingMinutes } from '../../protocol/tailnet'
 import { AccessRefresh } from './access-refresh'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import type { useAccess } from './trusted-devices'
+
+const expiry = new Intl.DateTimeFormat('zh-CN', {
+  dateStyle: 'long',
+  timeStyle: 'medium',
+  hourCycle: 'h23'
+})
 
 function PhoneCode({ url }: { url: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -38,7 +45,7 @@ export function PairingLink({ access }: { access: ReturnType<typeof useAccess> }
   if (!invitation || state.outdated) {
     return null
   }
-  const { url, expires } = invitation
+  const { url, expires, minutes = pairingMinutes[0] } = invitation
   async function copy() {
     try {
       setCopied(await window.nexus.copyPairingLink())
@@ -49,26 +56,52 @@ export function PairingLink({ access }: { access: ReturnType<typeof useAccess> }
   }
   return (
     <section className="space-y-2">
-      <div className="flex items-center gap-2">
-        <h3 className="flex-1 text-sm font-medium">配对链接</h3>
-        <span className="text-muted-foreground">
-          单次有效 · {new Date(expires).toLocaleTimeString()} 到期
-        </span>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="flex-1 text-sm font-medium whitespace-nowrap">配对链接</h3>
+        <label className="flex items-center gap-1 text-muted-foreground">
+          有效期
+          <select
+            className="rounded-md bg-muted px-2 py-1 text-xs text-foreground"
+            disabled={busy}
+            value={minutes}
+            onChange={(event) => {
+              const next = pairingMinutes.find((value) => value === Number(event.target.value))
+              if (next && next !== minutes) {
+                setCopied('')
+                void run({ kind: 'refreshLink', minutes: next })
+              }
+            }}
+          >
+            {pairingMinutes.map((value) => (
+              <option key={value} value={value}>
+                {value < 60 ? `${value} 分钟` : `${value / 60} 小时`}
+              </option>
+            ))}
+          </select>
+        </label>
         <AccessRefresh
           label="更换配对链接"
           busy={busy}
           onRefresh={() => void run({ kind: 'refreshLink' })}
         />
       </div>
+      <p className="text-muted-foreground tabular-nums">单次有效 · {expiry.format(expires)} 到期</p>
       <div className="flex items-center gap-1">
         <Input
+          disabled={busy}
           readOnly
           value={url}
           aria-label="配对链接"
           onFocus={(event) => event.target.select()}
           className="min-w-0 flex-1"
         />
-        <Button size="sm" type="button" variant="secondary" onClick={() => void copy()}>
+        <Button
+          size="sm"
+          type="button"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => void copy()}
+        >
           {copied === url ? (
             <>
               <Check />
@@ -95,7 +128,9 @@ export function PairingLink({ access }: { access: ReturnType<typeof useAccess> }
           </Button>
         )}
       </div>
-      <p className="text-muted-foreground">在另一台设备的 Nexus 中选择「添加设备」，粘贴链接。</p>
+      <p className="text-muted-foreground">
+        更改有效期会替换旧链接。在另一台设备选择「添加设备」并粘贴链接。
+      </p>
       {failure && <p role="alert">{failure}</p>}
       {state.phoneError && !needsSetup && (
         <p role="alert" className="text-muted-foreground">

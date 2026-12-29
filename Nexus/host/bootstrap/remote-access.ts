@@ -207,7 +207,7 @@ export function remoteAccess(
           error = undefined
           await (enabled ? sync() : stop())
         } else if (action.kind === 'refreshLink') {
-          link.reset()
+          link.reset(action.minutes)
           if (enabled && address) {
             await ensurePhone()
           }
