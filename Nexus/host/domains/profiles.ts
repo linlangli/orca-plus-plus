@@ -11,6 +11,7 @@ import {
 } from '../../protocol/profiles'
 import { readCodexTopLevelModelProvider } from '../../core/main/codex/structured/launch/codex-model-provider-config'
 
+import { isLogin } from '../../protocol/account'
 import type { Command } from '../../protocol'
 import { importOrca, renew } from './orca-import'
 import { Account } from './account'
@@ -45,7 +46,10 @@ export class Profiles {
               : 'Responses API'
       }
     }
-    if (c.action === 'login' && busy) {
+    if (c.action === 'deviceLogin' && p.provider !== 'chatgpt') {
+      throw new Error('此账户不支持设备代码登录')
+    }
+    if (isLogin(c.action) && busy) {
       throw new Error('请等待本机任务结束后再登录')
     }
     let account = accounts.get(id)

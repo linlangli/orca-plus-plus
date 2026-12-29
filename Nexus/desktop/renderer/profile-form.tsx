@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ProviderPicker, AccountIconPicker } from './provider-picker'
-import type { AccountState } from '../../protocol/account'
+import type { AccountState, LoginAction } from '../../protocol/account'
 import {
   claudeLogin,
   profileIcon,
@@ -32,8 +32,8 @@ export function ProfileForm({
   account?: AccountState
   authorized: boolean
   authorizing: boolean
-  login: () => void
-  save: (a: ProfileAction) => Promise<void>
+  login: (mode: LoginAction) => void
+  save: (a: ProfileAction, mode?: LoginAction) => Promise<void>
   close: () => void
   remove?: () => void
 }) {
@@ -43,6 +43,7 @@ export function ProfileForm({
   const [error, setError] = useState('')
   const [version, bump] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [mode, setMode] = useState<LoginAction>('login')
   const agy = kind === 'antigravity'
   const [keyMode, setKeyMode] = useState(
     profile ? !!profile.keyAuth || !!profile.endpoint : !!preset
@@ -94,7 +95,8 @@ export function ProfileForm({
                     endpoint: field('endpoint'),
                     models,
                     key: field('key')
-                  }
+                  },
+            mode
           )
         } catch (err) {
           setError(explain(err))
@@ -110,9 +112,37 @@ export function ProfileForm({
             choose={(value, useKey) => {
               setKeyMode(useKey)
               setKind(value)
+              setMode('login')
               setError('')
             }}
           />
+        )}
+        {kind === 'chatgpt' && !profile?.disabled && !authorizing && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">登录方式</span>
+              <div role="group" aria-label="登录方式" className="flex rounded-lg bg-muted p-1">
+                {(['login', 'deviceLogin'] as const).map((value) => (
+                  <Button
+                    key={value}
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-pressed={mode === value}
+                    className="h-7 text-xs aria-pressed:bg-background"
+                    onClick={() => setMode(value)}
+                  >
+                    {value === 'login' ? '浏览器授权' : '设备代码'}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            {mode === 'deviceLogin' && (
+              <p className="text-xs text-muted-foreground">
+                需先在 ChatGPT 安全设置中启用设备代码登录。
+              </p>
+            )}
+          </div>
         )}
         {profile &&
           !profile.disabled &&
@@ -151,7 +181,7 @@ export function ProfileForm({
                   variant="secondary"
                   size="sm"
                   className="rounded-lg bg-foreground/10 text-xs hover:bg-foreground/15"
-                  onClick={login}
+                  onClick={() => login(mode)}
                 >
                   <RefreshCw className="size-3.5" />
                   {account?.status === 'signedOut'

@@ -1,5 +1,5 @@
 import { Input } from '@/components/ui/input'
-import type { AccountState } from '../../protocol/account'
+import { isCodexBrowserUrl, type AccountState } from '../../protocol/account'
 export function AccountAuthorization({
   state,
   answer,
@@ -12,6 +12,10 @@ export function AccountAuthorization({
   return !state.url ? (
     <p role="status" className="mt-3">
       请在 Claude Code 打开的浏览器中完成登录，完成后会自动更新。
+    </p>
+  ) : isCodexBrowserUrl(state.url) ? (
+    <p role="status" className="mt-3">
+      请在浏览器中完成 ChatGPT 登录，授权后 Nexus 会自动更新账户。
     </p>
   ) : !state.userCode ? (
     <div className="mt-3 space-y-2">

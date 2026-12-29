@@ -12,7 +12,7 @@ import type { useAccountData } from './account-data'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Plus, ArrowUpRight, CircleUserRound, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { AccountAction } from '../../protocol/account'
+import { isLogin, isCodexBrowserUrl, type AccountAction } from '../../protocol/account'
 
 type Props = {
   onClose: () => void
@@ -39,12 +39,12 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
   )
   const waiting = state?.status === 'pending'
   const claude = waiting && !state.url
-  const google = waiting && !claude && !state.userCode
+  const google = waiting && !claude && !state.userCode && !isCodexBrowserUrl(state.url)
   const [authorized, setAuthorized] = useState(false)
   const [answer, setAnswer] = useState('')
 
   async function request(next: AccountAction, silent = false, id = active, code?: string) {
-    if (next === 'login' || next === 'cancel') {
+    if (isLogin(next) || next === 'cancel') {
       setAnswer('')
       setAuthorized(false)
     }
@@ -63,9 +63,12 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
           result.userCode !== state.userCode
         ) {
           update(result, sourceOf(id))
+          if (next === 'login' && result.status === 'pending' && isCodexBrowserUrl(result.url)) {
+            await open(id)
+          }
           setAuthorized(waiting && next === 'status' && result.status === 'signedIn')
           setError(
-            result.status === 'unavailable' && (next === 'login' || waiting)
+            result.status === 'unavailable' && (isLogin(next) || waiting)
               ? (result.detail ?? '授权失败，请重试。')
               : ''
           )
@@ -131,16 +134,16 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
     if (action === 'cancel') {
       return
     }
-    if (waiting || action === 'login') {
+    if (waiting || isLogin(action)) {
       void request('cancel').then(onClose)
     } else {
       onClose()
     }
   }
-  async function open() {
+  async function open(id = active) {
     setError('')
     try {
-      await window.nexus.openLogin(active)
+      await window.nexus.openLogin(id)
     } catch {
       setError('未能打开官方授权页，请检查浏览器或刷新账户状态。')
     }
@@ -261,12 +264,12 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
             account={state}
             authorized={authorized && form !== 'add'}
             authorizing={waiting || !!action}
-            login={() => void request('login')}
+            login={(mode) => void request(mode)}
             close={() => {
               setError('')
               setForm(undefined)
             }}
-            save={async (a) => {
+            save={async (a, mode = 'login') => {
               const list = await data.manage(a)
               setSummary('')
               setForm(undefined)
@@ -276,7 +279,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
                   throw new Error('未找到新增账户')
                 }
                 setActive(id)
-                await request('login', false, id)
+                await request(mode, false, id)
               }
             }}
           />
@@ -332,7 +335,7 @@ export function AccountDialog({ onClose, data, fromComposer }: Props) {
           }}
         />
       )}
-      {action === 'login' && (
+      {isLogin(action) && (
         <p role="status" className="mt-3 text-muted-foreground">
           正在启动授权…
         </p>

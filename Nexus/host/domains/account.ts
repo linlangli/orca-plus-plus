@@ -1,11 +1,15 @@
 import { realpathSync } from 'node:fs'
 import { z } from 'zod'
-import {
-  HOST_ACCOUNT_SIGN_IN_OWNER_SILENCE_MS,
-  isHostAccountSignInPage
-} from '../../core/shared/agent-accounts/host-account-sign-in-types'
+import { HOST_ACCOUNT_SIGN_IN_OWNER_SILENCE_MS } from '../../core/shared/agent-accounts/host-account-sign-in-types'
 import { readRecord, readString } from '../../core/main/codex/app-server/codex-item-field-readers'
-import { accountState, type AccountAction, type AccountState } from '../../protocol/account'
+import {
+  accountState,
+  isLogin,
+  isCodexBrowserUrl,
+  deviceLoginUrl,
+  type AccountAction,
+  type AccountState
+} from '../../protocol/account'
 import { ExpiredLogin, startCodexServer } from '../adapters/orca/codex-stdio'
 
 type Frame = Record<string, unknown>
@@ -54,7 +58,11 @@ function identity(result: Frame): AccountState {
   return result.account === null && result.requiresOpenaiAuth === true ? signedOut : readFailure
 }
 
-function attempt(directory: string, login: boolean, usage: boolean) {
+function attempt(directory: string, action: AccountAction) {
+  const login = isLogin(action)
+  const usage = action === 'usage' || action === 'secondary'
+  const browser = action === 'login'
+  const type = browser ? 'chatgpt' : 'chatgptDeviceCode'
   const home = realpathSync.native(directory)
   const prompt = Promise.withResolvers<AccountState>()
   const rpc = startCodexServer(home, receive)
@@ -97,22 +105,17 @@ function attempt(directory: string, login: boolean, usage: boolean) {
   }
 
   function begin(frame: Frame) {
-    const page = readString(frame, 'verificationUrl')
+    const page = readString(frame, browser ? 'authUrl' : 'verificationUrl')
     const state = accountState.safeParse({
       status: 'pending',
       label: '等待授权',
       url: page,
-      userCode: frame.userCode
+      userCode: browser ? '' : frame.userCode
     })
     const id = readString(frame, 'loginId')
-    if (
-      frame.type !== 'chatgptDeviceCode' ||
-      !id ||
-      !page ||
-      !isHostAccountSignInPage('codex', page) ||
-      !state.success
-    ) {
-      finish(unavailable('Codex 未返回有效的官方设备授权页面，请检查 CLI 版本。'))
+    const valid = browser ? isCodexBrowserUrl(page) : page === deviceLoginUrl && frame.userCode
+    if (frame.type !== type || !id || !valid || !state.success) {
+      finish(unavailable('Codex 未返回有效的官方授权页面，请检查 CLI 版本。'))
       return
     }
     loginId = id
@@ -161,7 +164,13 @@ function attempt(directory: string, login: boolean, usage: boolean) {
     }
     nextStage()
     if (params.success !== true) {
-      finish(unavailable('授权未完成。请检查 ChatGPT 的设备代码登录设置后重试。'))
+      finish(
+        unavailable(
+          browser
+            ? '浏览器授权未完成，请重试或选择设备代码。'
+            : '授权未完成。请检查 ChatGPT 的设备代码登录设置后重试。'
+        )
+      )
       return
     }
     verify(unavailable('尚未读到已授权的 ChatGPT 账户，请刷新确认。'))
@@ -182,7 +191,7 @@ function attempt(directory: string, login: boolean, usage: boolean) {
         rpc.request('account/read', { refreshToken: false }, (reply) => {
           const account = identity(reply)
           if (login && (account.status === 'signedOut' || account.status === 'signedIn')) {
-            rpc.request('account/login/start', { type: 'chatgptDeviceCode' }, begin)
+            rpc.request('account/login/start', { type }, begin)
           } else if (usage && account.status === 'signedIn') {
             rpc.request(
               'account/rateLimits/read',
@@ -267,7 +276,7 @@ export class Account {
       if (action === 'cancel' && this.active.login) {
         return this.active.cancel()
       }
-      if (action === 'login' && !this.active.login) {
+      if (isLogin(action) && !this.active.login) {
         return unavailable('正在检查当前连接，请刷新后继续。')
       }
       return this.active.status()
@@ -278,11 +287,7 @@ export class Account {
       return previous
     }
     try {
-      const request = attempt(
-        this.home,
-        action === 'login',
-        action === 'usage' || action === 'secondary'
-      )
+      const request = attempt(this.home, action)
       this.active = request
       void request.done.then((state) => {
         if (request.prompted() && state.status === 'unavailable') {

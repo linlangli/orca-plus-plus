@@ -1,7 +1,7 @@
 import { accountName, emptyPersonal } from './account-name'
 import { profileIcons, iconOf } from './profile-icons'
 import type { ProfileInfo } from '../../protocol/profiles'
-import type { AccountAction, AccountState } from '../../protocol/account'
+import { isLogin, type AccountAction, type AccountState } from '../../protocol/account'
 import { windowLabel } from './quota-badge'
 
 export function AccountRow({
@@ -37,7 +37,7 @@ export function AccountRow({
         : undefined
   const status = profile.disabled
     ? '已停用'
-    : action === 'login'
+    : isLogin(action)
       ? '获取登录码'
       : action === 'cancel'
         ? '正在取消'
