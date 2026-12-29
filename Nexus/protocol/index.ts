@@ -29,7 +29,9 @@ import * as project from './project'
 import { workAction, type WorkAction, type WorkResult } from './workbench'
 import { integrationAction, type IntegrationAction, type IntegrationView } from './integrations'
 import type { RadarResult } from './reset-radar'
+import { browserJob } from './browser'
 const local = [
+  browserJob,
   z.strictObject({ method: z.literal('resetRadar'), force: z.boolean() }),
   z.strictObject({ method: z.literal('integrations'), action: integrationAction }),
   z.strictObject({ method: z.literal('network'), action: networkControl }),
@@ -192,6 +194,7 @@ export const snapshotSchema = z.object({
       roleName: z.string().max(80).optional(),
       botDisabled: z.boolean().optional(),
       botAvatar: z.string().max(16).optional(),
+      browserJob: z.strictObject({ id, external: z.boolean() }).optional(),
       canSteer: z.boolean().optional(),
       previews: commandPreviews,
       questions: questions.optional(),
@@ -217,6 +220,7 @@ export type Snapshot = z.infer<typeof snapshotSchema>
 export type Session = Snapshot['sessions'][number]
 export type EventType = (typeof eventTypes)[number]
 export type NexusBridge = {
+  runBrowser(id: string, guest?: number): Promise<void>
   integrations(action: IntegrationAction): Promise<IntegrationView>
   terminal(id: string, request: TerminalRequest): Promise<void>
   onTerminal(handler: (event: TerminalOutput) => void): () => void

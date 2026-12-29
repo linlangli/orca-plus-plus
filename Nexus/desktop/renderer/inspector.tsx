@@ -195,6 +195,13 @@ export function Inspector({
       )}
       {panel.tabs.includes('page') && (
         <PagePreview
+          key={panel.agent ?? 'manual'}
+          agent={panel.agent}
+          job={
+            local && current && current === panel.agent
+              ? snapshot.sessions.find((s) => s.id === current)?.browserJob
+              : undefined
+          }
           visible={panel.open && panel.current === 'page'}
           storageKey={inspector.viewKey('page')}
           local={local}

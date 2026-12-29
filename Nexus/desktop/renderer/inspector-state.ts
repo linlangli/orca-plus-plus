@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import type { Session } from '../../protocol'
 export type Mode = 'project' | 'files' | 'changes' | 'chat' | 'terminal' | 'page' | 'session'
 type Target = { path: string; line?: number; column?: number }
 type Panel = {
@@ -8,6 +9,8 @@ type Panel = {
   full: boolean
   target?: Target
   revision?: number
+  agent?: string
+  openedBy?: string
 }
 
 function restore(key: string): Panel {
@@ -32,7 +35,7 @@ function restore(key: string): Panel {
   }
 }
 
-export function useInspector(hostId?: string, workspaceId?: string) {
+export function useInspector(hostId?: string, workspaceId?: string, session?: Session) {
   const key = `panel.${hostId}.${workspaceId}`
   const [state, setState] = useState<{ key: string; panel: Panel }>()
   const panel = state?.key === key ? state.panel : restore(key)
@@ -68,8 +71,36 @@ export function useInspector(hostId?: string, workspaceId?: string) {
       panel.current === mode
         ? tabs[Math.min(panel.tabs.indexOf(mode), tabs.length - 1)]
         : panel.current
-    update({ tabs, current, ...(mode === 'files' && { target: undefined }) })
+    update({
+      tabs,
+      current,
+      ...(mode === 'page' && { agent: undefined }),
+      ...(mode === 'files' && { target: undefined })
+    })
   }
+  const job = session?.browserJob
+  if (session && job && !job.external && job.id !== panel.openedBy) {
+    setState({
+      key,
+      panel: {
+        ...panel,
+        openedBy: job.id,
+        open: true,
+        full: false,
+        current: 'page',
+        agent: session.id,
+        tabs: panel.tabs.includes('page') ? panel.tabs : [...panel.tabs, 'page']
+      }
+    })
+  }
+  const external = job?.external ? job.id : undefined
+  const handled = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (external && handled.current !== external) {
+      handled.current = external
+      void window.nexus.runBrowser(external).catch(() => undefined)
+    }
+  }, [external])
   const mounted = panel.open || panel.tabs.includes('page') || panel.tabs.includes('project')
   return { panel, open, close, update, viewKey, beside, mounted }
 }

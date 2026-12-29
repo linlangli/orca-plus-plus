@@ -126,6 +126,8 @@ async function serve() {
       }
       case 'attention':
         return journal.attention()
+      case 'browserJob':
+        return runs.browser.handle(c.id, c.result)
       case 'integrations':
         return journal.integrations.manage(c.action)
       case 'routing':

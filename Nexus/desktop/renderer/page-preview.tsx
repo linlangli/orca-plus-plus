@@ -1,5 +1,7 @@
 import { useRef, useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, RotateCw, Smartphone, Monitor, Globe, X } from 'lucide-react'
+import { agentPartition } from '../../protocol/browser'
+import type { Session } from '../../protocol'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { previewPartition, safePage } from '../../protocol/preview'
@@ -30,20 +32,28 @@ function address(text: string) {
 }
 export function PagePreview({
   storageKey,
+  agent,
+  job,
   visible,
   local
 }: {
   storageKey: string
+  agent?: string
+  job?: Session['browserJob']
   visible: boolean
   local: boolean
 }) {
   const root = useRef<HTMLDivElement>(null)
   const guest = useRef<Electron.WebviewTag | null>(null)
-  const [url, set] = useState(() => sessionStorage.getItem(storageKey) ?? '')
+  const [url, set] = useState(() => (agent ? '' : (sessionStorage.getItem(storageKey) ?? '')))
   const [phone, toggle] = useState(false)
   const [loading, busy] = useState(false)
   const [error, fail] = useState('')
-  const [loaded, visit] = useState(() => address(sessionStorage.getItem(storageKey) ?? ''))
+  const [loaded, visit] = useState(() =>
+    agent ? 'about:blank' : address(sessionStorage.getItem(storageKey) ?? '')
+  )
+  const [guestId, setGuestId] = useState<number>()
+  const started = useRef<string | undefined>(undefined)
   const [history, refresh] = useState({ back: false, forward: false })
   useEffect(() => {
     const host = root.current
@@ -51,14 +61,16 @@ export function PagePreview({
       return
     }
     const view = document.createElement('webview')
-    view.partition = previewPartition
+    view.partition = agent ? agentPartition(agent) : previewPartition
     view.className = 'flex h-full w-full'
     guest.current = view
     function navigated() {
       const current = view.getURL()
       if (safePage(current)) {
         set(current)
-        sessionStorage.setItem(storageKey, current)
+        if (!agent) {
+          sessionStorage.setItem(storageKey, current)
+        }
       }
       refresh({ back: view.canGoBack(), forward: view.canGoForward() })
     }
@@ -74,6 +86,12 @@ export function PagePreview({
         busy(false)
       }
     }
+    function ready() {
+      if (agent) {
+        setGuestId(view.getWebContentsId())
+      }
+    }
+    view.addEventListener('dom-ready', ready)
     view.addEventListener('did-start-loading', start)
     view.addEventListener('did-stop-loading', stop)
     view.addEventListener('did-navigate', navigated)
@@ -84,6 +102,7 @@ export function PagePreview({
     host.replaceChildren(view)
     return () => {
       guest.current = null
+      view.removeEventListener('dom-ready', ready)
       view.removeEventListener('did-start-loading', start)
       view.removeEventListener('did-stop-loading', stop)
       view.removeEventListener('did-navigate', navigated)
@@ -92,7 +111,16 @@ export function PagePreview({
       view.removeEventListener('did-fail-load', failed)
       view.remove()
     }
-  }, [loaded, storageKey])
+  }, [loaded, storageKey, agent])
+  useEffect(() => {
+    if (!visible || !job || job.external || !guestId || job.id === started.current) {
+      return
+    }
+    started.current = job.id
+    void window.nexus
+      .runBrowser(job.id, guestId)
+      .catch(() => fail('浏览器请求已失效，请检查会话记录'))
+  }, [job, guestId, visible])
   function go() {
     const next = address(url)
     if (!next) {
@@ -146,6 +174,9 @@ export function PagePreview({
         >
           {loading ? <X /> : <RotateCw />}
         </Button>
+        {agent && (
+          <span className="rounded bg-muted px-1.5 text-2xs text-muted-foreground">Agent</span>
+        )}
         <Input
           aria-label="页面地址"
           placeholder="输入网址或 localhost:3000"

@@ -44,7 +44,11 @@ function Workbench({ seed, alias, target, switchTo }: Route & { switchTo: Switch
   const folder = workspace?.kind === 'folder'
   const online = !!snapshot && !failure
   const account = useLocalAccount(alias ? undefined : snapshot?.hostId)
-  const inspector = useInspector(snapshot?.hostId, workspace?.id)
+  const inspector = useInspector(
+    snapshot?.hostId,
+    workspace?.id,
+    !alias && online ? session : undefined
+  )
   const right = !!workspace && inspector.panel.open
   const compact = right && !inspector.panel.full
 

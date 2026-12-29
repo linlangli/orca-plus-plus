@@ -60,7 +60,7 @@ export class DeliveryService {
     return JSON.stringify({ route, stamp: this.stamp(route) })
   }
   snapshot(after: number, known: string | undefined, remote: boolean) {
-    const snapshot = this.journal.snapshot(after, known, (id) => this.runs.capabilities(id))
+    const snapshot = this.journal.snapshot(after, known, (id) => this.runs.capabilities(id, remote))
     this.labelQueue(snapshot)
     return this.routing.snapshot.present(snapshot, this.journal, remote)
   }

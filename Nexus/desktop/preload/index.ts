@@ -9,6 +9,7 @@ if (process.platform === 'darwin') {
 }
 let alias = ''
 const bridge: NexusBridge = {
+  runBrowser: (id, guest) => ipcRenderer.invoke('nexus:runBrowser', alias, id, guest),
   terminal: (id, input) => ipcRenderer.invoke('nexus:terminal', alias, id, input),
   onTerminal: (handler) => {
     const receive = (_event: Electron.IpcRendererEvent, data: TerminalOutput) => handler(data)

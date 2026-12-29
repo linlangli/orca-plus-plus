@@ -4,6 +4,7 @@ import { importAccounts } from './import-accounts'
 import { accountProxy } from './account-proxy'
 import { computer } from './computers'
 import { hostConnections, localOnly } from './host-connections'
+import { desktopBrowser } from './browser-actions'
 import { workspaceTools } from './workspace-tools'
 import { isolatePreview } from './preview-policy'
 import { integrationAction } from '../../protocol/integrations'
@@ -173,6 +174,7 @@ async function open() {
   )
   const { snapshotFor, terminal, replyImage } = workspaceTools(win, connection, request)
   handle('snapshot', snapshotFor)
+  handle('runBrowser', desktopBrowser(win, request, hidden))
   handle('replyImage', replyImage)
   handle('terminal', async (name, id, input) => {
     if (

@@ -8,6 +8,7 @@ import {
   askRun,
   resolveDecision
 } from './run-approval'
+import { BrowserJobs } from './browser-actions'
 import type { Selection } from '../../protocol/routing'
 import { dispatchTurn } from './execution-plan'
 import { folder } from './workspace-folder'
@@ -25,6 +26,7 @@ export { folder }
 export class Runs {
   settled?: (sessionId: string, completed: boolean) => void
   private readonly active = new Map<string, ActiveRun>()
+  readonly browser = new BrowserJobs(() => this.journal.capabilitiesChanged())
   private readonly edits: EditReviewService
   constructor(
     private readonly journal: Journal,
@@ -39,7 +41,7 @@ export class Runs {
   canSteer(runId: string) {
     return this.capabilities(runId).canSteer
   }
-  capabilities(runId: string) {
+  capabilities(runId: string, remote = false) {
     const run = this.active.get(runId)
     if (!run) {
       return { canSteer: false }
@@ -50,6 +52,7 @@ export class Runs {
     ).some((key) => next[key] !== run.choice[key])
     return {
       previews: run.previews.snapshot(),
+      browserJob: remote ? undefined : this.browser.current(runId),
       questions: run.approval?.inquiry?.questions,
       nextRoute: changed || undefined,
       canSteer: !changed && !!run.steer
@@ -150,6 +153,7 @@ export class Runs {
           return inquiry.answers ?? []
         },
         approve,
+        browser: this.browser.tool(runId, sessionId, signal, onEvent, approve),
         onReady: (steer) => {
           run.steer = steer
           this.journal.capabilitiesChanged()
