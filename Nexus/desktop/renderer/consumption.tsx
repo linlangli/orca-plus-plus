@@ -1,6 +1,8 @@
+import { Split, Breakdown } from './consumption-breakdown'
 import { detailLimit, type TokenReport } from '../../protocol/token-report'
 import { useContext, useEffect, useState } from 'react'
-import { ArrowUpRight, ChevronDown, ChevronRight, X } from 'lucide-react'
+import { ResetRadarPanel } from './reset-radar'
+import { Radar, ArrowUpRight, ChevronDown, ChevronRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { sourceOf } from '../../protocol/profiles'
 import { AccountData } from './account-data'
@@ -41,76 +43,6 @@ function bins(now: number, period: number) {
     return { at, label, range: week ? label : `${label}–${date(day.setDate(day.getDate() + 4))}` }
   })
 }
-function Split({ input, output }: { input: number; output: number }) {
-  return (
-    <div className="mt-1 flex gap-4 text-xs text-muted-foreground">
-      <span className="flex items-center gap-1.5">
-        <i className="size-2 rounded-full bg-theme-accent" />
-        输入 <b className="font-medium text-foreground">{number.format(input)}</b>
-      </span>
-      <span className="flex items-center gap-1.5">
-        <i className="size-2 rounded-full bg-status-success" />
-        输出 <b className="font-medium text-foreground">{number.format(output)}</b>
-      </span>
-    </div>
-  )
-}
-function share(amount: number, total: number) {
-  const value = (amount / total) * 100
-  if (value > 0 && value < 0.1) {
-    return '<0.1%'
-  }
-  if (value > 99.9 && value < 100) {
-    return '>99.9%'
-  }
-  return `${Number(value.toFixed(1))}%`
-}
-function Breakdown({ report, total }: { report: TokenReport; total: number }) {
-  const [by, setBy] = useState<'profile' | 'model' | 'project'>('model')
-  const data = useContext(AccountData)
-  const groups = report.groups[by].map(({ key, total }) => ({
-    key: JSON.stringify([key]),
-    total,
-    name:
-      by === 'profile'
-        ? (data?.profiles.find((p) => p.id === key)?.name ?? '已删除账户')
-        : (key ?? '独立聊天')
-  }))
-  return (
-    <section className="my-3">
-      <div className="mb-2 flex gap-1">
-        {(['model', 'project', 'profile'] as const).map((key, i) => (
-          <Button
-            key={key}
-            size="sm"
-            variant={key === by ? 'secondary' : 'ghost'}
-            onClick={() => setBy(key)}
-          >
-            {['模型', '项目', '账户'][i]}
-          </Button>
-        ))}
-      </div>
-      <div className="max-h-36 overflow-auto">
-        {groups.map((g) => (
-          <div key={g.key} className="mb-2">
-            <div className="flex justify-between gap-2">
-              <span className="truncate">{g.name}</span>
-              <span>
-                {number.format(g.total)} · {share(g.total, total)}
-              </span>
-            </div>
-            <div className="mt-1 h-1 rounded-full bg-foreground/10">
-              <div
-                className="h-full rounded-full bg-theme-accent"
-                style={{ width: `${(g.total / total) * 100}%` }}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
 export function Consumption({ close }: { close: () => void }) {
   const data = useContext(AccountData)
   const [history, setHistory] = useState<{ report: TokenReport; now: number; filter: string }>()
@@ -118,6 +50,7 @@ export function Consumption({ close }: { close: () => void }) {
   const [account, setAccount] = useState('')
   const [period, setPeriod] = useState(1)
   const [bucket, select] = useState(-1)
+  const [radar, setRadar] = useState(false)
   const [full, expand] = useState(false)
   const [limit, show] = useState(30)
   const [retry, reload] = useState(0)
@@ -195,6 +128,9 @@ export function Consumption({ close }: { close: () => void }) {
   function reset() {
     select(-1)
     show(30)
+  }
+  if (radar) {
+    return <ResetRadarPanel close={close} back={() => setRadar(false)} />
   }
   return (
     <section aria-label="消费详情" className="text-xs font-normal tabular-nums">
@@ -372,23 +308,37 @@ export function Consumption({ close }: { close: () => void }) {
           <p className="mt-2 text-center text-2xs text-muted-foreground">
             仅统计本机执行器回报的 Token，含缓存输入
           </p>
-          <Button
-            className="mt-1 w-full text-xs"
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              expand(!full)
-              if (full && period === 3) {
-                setPeriod(1)
-                reset()
-              }
-            }}
-          >
-            {full ? '返回消费详情' : '查看完整用量分析'}
-            <ArrowUpRight />
-          </Button>
         </>
       )}
+      <div className="mt-2 flex items-center justify-between">
+        {!full && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="bg-foreground/5 text-xs"
+            onClick={() => setRadar(true)}
+          >
+            <Radar />
+            Codex 重置雷达
+            <ChevronRight />
+          </Button>
+        )}
+        <Button
+          className="text-xs"
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            expand(!full)
+            if (full && period === 3) {
+              setPeriod(1)
+              reset()
+            }
+          }}
+        >
+          {full ? '返回消费详情' : '查看完整用量分析'}
+          <ArrowUpRight />
+        </Button>
+      </div>
     </section>
   )
 }

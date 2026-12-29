@@ -1,7 +1,7 @@
 import { IntegrationManager } from './integration-manager'
 import { Consumption } from './consumption'
 import { AccountData } from './account-data'
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { Blocks, ChevronDown, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -17,6 +17,11 @@ export function AccountFooter({
   online: boolean
   account: { label: string; show: () => void }
 }) {
+  useEffect(() => {
+    const onlineAgain = () => void window.nexus.resetRadar(true).catch(() => undefined)
+    window.addEventListener('online', onlineAgain)
+    return () => window.removeEventListener('online', onlineAgain)
+  }, [])
   const [manager, manage] = useState(false)
   const [usage, setUsage] = useState(false)
   const [open, setOpen] = useState(false)
@@ -95,7 +100,7 @@ export function AccountFooter({
             <PopoverContent
               side="top"
               align="start"
-              className="z-50 max-h-[var(--radix-popover-content-available-height)] w-[374px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl bg-popover px-4 py-3"
+              className="z-50 max-h-[var(--radix-popover-content-available-height)] w-[374px] has-[.reset-radar]:w-[490px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl bg-popover px-4 py-3"
             >
               <Consumption close={() => setUsage(false)} />
             </PopoverContent>
