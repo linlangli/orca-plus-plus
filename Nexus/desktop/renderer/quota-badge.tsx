@@ -1,12 +1,16 @@
 import type { AccountState } from '../../protocol/account'
 export function windowLabel(minutes?: number) {
-  return !minutes
-    ? ''
-    : minutes === 10080
-      ? '每周'
-      : minutes % 60 === 0
-        ? `${minutes / 60} 小时`
-        : `${minutes} 分钟`
+  if (!minutes) {
+    return ''
+  }
+  if (minutes === 10080) {
+    return '每周'
+  }
+  const day = 24 * 60
+  if (minutes % day === 0) {
+    return `${minutes / day} 天`
+  }
+  return minutes % 60 === 0 ? `${minutes / 60} 小时` : `${minutes} 分钟`
 }
 export function QuotaBadge({
   usage,
