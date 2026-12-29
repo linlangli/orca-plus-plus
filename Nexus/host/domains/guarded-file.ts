@@ -131,12 +131,20 @@ export async function read(root: string, path: string) {
 }
 
 export async function readSnapshot(file: string) {
-  const before = await lstat(file, { bigint: true })
-  if (!before.isFile() || before.nlink !== 1n || isMobileBinaryPath(file)) {
+  if (isMobileBinaryPath(file)) {
     throw new PreviewError('仅支持普通文本文件')
   }
-  if (before.size > maxFileBytes) {
-    throw new PreviewError('暂不预览超过 128 KiB 的文件')
+  const { stat, bytes } = await readRegularFile(file, maxFileBytes, '暂不预览超过 128 KiB 的文件')
+  return { stat, ...decodeText(bytes) }
+}
+
+export async function readRegularFile(file: string, limit: number, oversized: string) {
+  const before = await lstat(file, { bigint: true })
+  if (!before.isFile() || before.nlink !== 1n) {
+    throw new PreviewError('仅支持普通文件')
+  }
+  if (before.size > limit) {
+    throw new PreviewError(oversized)
   }
   const flags =
     process.platform === 'win32'
@@ -148,7 +156,7 @@ export async function readSnapshot(file: string) {
     if (!after.isFile() || !sameVersion(before, after) || (await realpath(file)) !== file) {
       throw new PreviewError('文件已改变，请刷新')
     }
-    const buffer = Buffer.alloc(maxFileBytes + 1)
+    const buffer = Buffer.alloc(Number(after.size) + 1)
     let offset = 0
     while (offset < buffer.length) {
       const { bytesRead } = await handle.read(buffer, offset, buffer.length - offset)
@@ -165,7 +173,7 @@ export async function readSnapshot(file: string) {
     ) {
       throw new PreviewError('文件已改变，请刷新')
     }
-    return { stat: latest, ...decodeText(buffer.subarray(0, offset)) }
+    return { stat: latest, bytes: buffer.subarray(0, offset) }
   } finally {
     await handle.close()
   }

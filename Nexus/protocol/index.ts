@@ -15,7 +15,7 @@ import { accountAction, type AccountAction, type AccountState } from './account'
 import { worktreeInput, worktreePlan, type WorktreeInput, type WorktreePlan } from './worktree'
 import { reviewTarget, type ReviewTarget, type EditReview, type ReviewResult } from './edits'
 
-import { imageInputs } from './images'
+import { imageInputs, replyImageRequest } from './images'
 export { imageInputs }
 export const version = 1
 const id = z.uuid()
@@ -71,6 +71,7 @@ const local = [
 ] as const
 
 const controls = [
+  replyImageRequest,
   z.strictObject({ method: z.literal('files'), workspaceId: id, query: fileQuery }),
   z.strictObject({ method: z.literal('review'), target: reviewTarget }),
   z.strictObject({
@@ -279,6 +280,7 @@ export type NexusBridge = {
   branchHistory(id: string): Promise<string>
   merge(input: MergeInput): Promise<string>
   rename(entity: Entity, id: string, title: string): Promise<void>
+  replyImage(workspaceId: string, path: string): Promise<string>
   files(workspaceId: string, query: FileQuery): Promise<FileResult>
   newSession(workspaceId: string): Promise<string>
   send(

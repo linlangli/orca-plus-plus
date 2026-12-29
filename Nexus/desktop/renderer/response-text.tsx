@@ -1,3 +1,4 @@
+import { ReplyImage } from './message-image'
 import { codeFenceLabel } from './code-fence-label'
 import { Fragment, memo, useDeferredValue, useEffect, useState, type ReactNode } from 'react'
 import { Lexer, type Token, type Tokens } from 'marked'
@@ -58,8 +59,18 @@ function render(token: Token, depth: number): ReactNode {
   const children = () =>
     'tokens' in token && token.tokens ? nodes(token.tokens, depth) : token.raw
   switch (token.type) {
-    case 'text':
-      return token.tokens ? children() : token.text
+    case 'image':
+      return <ReplyImage path={token.href} alt={token.text} />
+    case 'text': {
+      if (token.tokens) {
+        return children()
+      }
+      // Some agents wrap the local path onto a separate line or omit angle brackets around spaces.
+      const image = token.text.match(
+        /^!\[([^\]\n]*)\][ \t]*(?:\n[ \t]*)?\(([^<>\n]+\.(?:png|jpe?g|gif|webp))\)$/i
+      )
+      return image ? <ReplyImage alt={image[1]} path={image[2]} /> : token.text
+    }
     case 'escape':
       return token.text
     case 'space':
@@ -173,7 +184,7 @@ const MarkdownBlock = memo(
 )
 
 function format(text: string) {
-  // Untrusted model text stays in React text nodes, including raw HTML and embedded media.
+  // Raw HTML stays in text nodes. Only Markdown images use the guarded preview.
   if (text.length <= 128 * 1024) {
     try {
       const tokens = Lexer.lex(text)

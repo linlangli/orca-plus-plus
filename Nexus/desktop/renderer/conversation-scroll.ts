@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import type { Snapshot } from '../../protocol'
 import { transcriptWindow } from './transcript-window'
@@ -14,6 +14,12 @@ export function useConversationScroll(
   const scroll = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
+  const recordPosition = useRef<() => void>(undefined)
+  const inspect = useCallback(() => {
+    // Re-evaluate the new height before resize-follow can scroll past the expanded group.
+    follow.current = false
+    window.requestAnimationFrame(() => recordPosition.current?.())
+  }, [])
   const [selection, setSelection] = useState<{ from?: number; jump?: typeof jump }>(() => ({
     from: Number(localStorage.getItem(position)?.split(':')[1]) || undefined
   }))
@@ -98,9 +104,11 @@ export function useConversationScroll(
       window.clearTimeout(timer)
       timer = window.setTimeout(save, 120)
     }
+    recordPosition.current = onScroll
     el.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('pagehide', save)
     return () => {
+      recordPosition.current = undefined
       resize.disconnect()
       el.removeEventListener('scroll', onScroll)
       window.removeEventListener('pagehide', save)
@@ -142,5 +150,5 @@ export function useConversationScroll(
       scroll.current.scrollTop = scroll.current.scrollHeight
     }
   }
-  return { scroll, content, scrolled, latest, visible, previous, next, showPage }
+  return { scroll, content, scrolled, latest, inspect, visible, previous, next, showPage }
 }

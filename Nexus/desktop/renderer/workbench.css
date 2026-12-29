@@ -3,6 +3,7 @@
 @source "./";
 @source "../../core/renderer/src/components/ui/popover.tsx";
 @source "../../core/renderer/src/components/ui/button.tsx";
+@source "../../core/renderer/src/components/ui/dialog.tsx";
 @source "../../core/renderer/src/components/ui/input.tsx";
 @source "../../core/renderer/src/components/ui/switch.tsx";
 @source "../../core/renderer/src/components/ui/textarea.tsx";

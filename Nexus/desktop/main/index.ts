@@ -171,8 +171,9 @@ async function open() {
       })
     )
   )
-  const { snapshotFor, terminal } = workspaceTools(win, connection, request)
+  const { snapshotFor, terminal, replyImage } = workspaceTools(win, connection, request)
   handle('snapshot', snapshotFor)
+  handle('replyImage', replyImage)
   handle('terminal', async (name, id, input) => {
     if (
       name !== '' &&

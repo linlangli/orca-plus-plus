@@ -1,3 +1,4 @@
+import { replyImageRequest, replyImageResult } from '../../protocol/images'
 import type { BrowserWindow } from 'electron'
 import { snapshotSchema, type Command } from '../../protocol'
 import { terminals } from './terminals'
@@ -35,5 +36,9 @@ export function workspaceTools(
     }
     return folder.path
   })
-  return { snapshotFor, terminal }
+  async function replyImage(name: unknown, workspaceId: unknown, path: unknown) {
+    const command = replyImageRequest.parse({ method: 'replyImage', workspaceId, path })
+    return replyImageResult.parse(await request(name, command))
+  }
+  return { snapshotFor, terminal, replyImage }
 }

@@ -1,3 +1,4 @@
+import { ImageWorkspace } from './message-image'
 import { useConversationScroll } from './conversation-scroll'
 import { sessionEvents } from './event-pages'
 import { useDraftReceiver } from './tool-draft'
@@ -64,7 +65,7 @@ export function Conversation({
   const chat = workspace?.kind === 'chat'
   const bot = session.id === codexBotId || session.botAvatar !== undefined
   const position = `scroll.${snapshot.hostId}.${session.id}`
-  const { scroll, content, scrolled, latest, visible, previous, next, showPage } =
+  const { scroll, content, scrolled, latest, inspect, visible, previous, next, showPage } =
     useConversationScroll(position, snapshot.hasMore, events, jump)
   useDraftReceiver(primary, (value) => {
     if (pending || !online) {
@@ -153,24 +154,28 @@ export function Conversation({
                   加载更早的对话
                 </Button>
               )}
-              <Timeline
-                reuse={
-                  draft || pending
-                    ? undefined
-                    : (text) => {
-                        change(text)
-                        input.current?.focus()
-                      }
-                }
-                active={
-                  next === undefined &&
-                  session.status === 'running' &&
-                  session.runId === events.at(-1)?.runId
-                }
-                previews={session.previews}
-                events={visible}
-                review={local ? review : undefined}
-              />
+              <ImageWorkspace.Provider value={session.workspaceId}>
+                <Timeline
+                  inspect={inspect}
+                  local={local}
+                  reuse={
+                    draft || pending
+                      ? undefined
+                      : (text) => {
+                          change(text)
+                          input.current?.focus()
+                        }
+                  }
+                  active={
+                    next === undefined &&
+                    session.status === 'running' &&
+                    session.runId === events.at(-1)?.runId
+                  }
+                  previews={session.previews}
+                  events={visible}
+                  review={local ? review : undefined}
+                />
+              </ImageWorkspace.Provider>
               {next !== undefined && (
                 <Button
                   variant="ghost-muted"
@@ -250,6 +255,7 @@ export function Conversation({
             </p>
           )}
           <Approval
+            key={session.approvalId}
             session={session}
             hostName={snapshot.hostName}
             local={local}

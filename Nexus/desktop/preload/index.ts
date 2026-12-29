@@ -63,6 +63,8 @@ const bridge: NexusBridge = {
   merge: (input) => ipcRenderer.invoke('nexus:merge', alias, input),
   rename: (entity, id, title) => ipcRenderer.invoke('nexus:rename', alias, entity, id, title),
   project: (id, action) => ipcRenderer.invoke('nexus:project', alias, id, action),
+  replyImage: (workspaceId, path) =>
+    ipcRenderer.invoke('nexus:replyImage', alias, workspaceId, path),
   files: (workspaceId, query) => ipcRenderer.invoke('nexus:files', alias, workspaceId, query),
   newSession: (workspaceId) => ipcRenderer.invoke('nexus:new', alias, workspaceId),
   send: (sessionId, prompt, citations, operationId, images) =>

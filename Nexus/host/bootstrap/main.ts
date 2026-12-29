@@ -67,8 +67,7 @@ async function serve() {
       !!access.current?.devices().some((d) => d.deviceId === device && d.status === 'paired'))
   const delivery = new DeliveryService(journal, runs, routing, allowed)
   function openChat(id: string, settings?: BotSettings) {
-    const dir = join(chats, id)
-    privateDirectory(dir)
+    const dir = privateDirectory(join(chats, id))
     return routing.initialize(journal, journal.chats.create(id, folder(dir), settings))
   }
   let lastCall = Date.now()
@@ -155,9 +154,8 @@ async function serve() {
         return routing.registry
           .manage(c.action, accounts, busy())
           .finally(() => journal.capabilitiesChanged())
-      case 'account': {
+      case 'account':
         return routing.registry.account(c, accounts, busy())
-      }
       case 'planWorktree':
         return planWorktree(journal.projectRoot(c.input.projectId), c.input)
       case 'work':
@@ -192,9 +190,8 @@ async function serve() {
             throw new Error('连接或设备授权已失效，本次未写入')
           }
         })
-      case 'snapshot': {
+      case 'snapshot':
         return delivery.snapshot(c.after, c.known, device !== undefined)
-      }
       case 'new':
         return routing.initialize(journal, journal.create(c.workspaceId, c.operationId))
       case 'bot':
@@ -213,8 +210,9 @@ async function serve() {
         return null
       case 'project':
         return routing.project(journal, c.workspaceId, c.action)
+      case 'replyImage':
       case 'files':
-        return inspectWorkspaceFiles(journal, c.workspaceId, c.query, device)
+        return inspectWorkspaceFiles(journal, c, device)
       case 'deliver':
       case 'send':
         if (authorizing()) {
