@@ -45,6 +45,7 @@ function scopeOf(home: string, cwd: string, input: AgentInput) {
     input.fullAccess,
     input.readOnly,
     !!input.tool,
+    !!input.browser,
     !!input.extension
   ])
 }

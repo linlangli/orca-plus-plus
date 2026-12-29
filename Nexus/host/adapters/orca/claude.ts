@@ -1,6 +1,7 @@
 import { agentFailure } from './agent-failure'
 import { contextTokensFromUsage } from '../../../core/shared/agent-session/conversation-context/agent-session-context-usage'
 import { nativeClaudeEvents } from './claude-events'
+import { browserInstructions } from '../../domains/browser-actions'
 import { claudeProject } from './claude-project'
 import { spawnProcess } from '../../../core/packages/process-host/src/run-process'
 import { forceTerminateProcessTree } from '../../../core/packages/process-host/src/process-tree-termination'
@@ -14,14 +15,19 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
   input.signal.throwIfAborted()
   const lifetime = new AbortController()
   const native = !!input.nativeProject && input.fullAccess && !input.chat && !input.readOnly
-  const trace = nativeClaudeEvents(input.onEvent)
+  let step = 0
+  const nextStep = () => ++step
+  const trace = nativeClaudeEvents(input.onEvent, nextStep)
   const project =
-    (!input.chat && input.tool) || input.extension
-      ? claudeProject({
-          ...input,
-          chat: native || input.chat,
-          signal: AbortSignal.any([input.signal, lifetime.signal])
-        })
+    (!input.chat && input.tool) || input.extension || input.browser
+      ? claudeProject(
+          {
+            ...input,
+            chat: native || input.chat,
+            signal: AbortSignal.any([input.signal, lifetime.signal])
+          },
+          nextStep
+        )
       : undefined
   const init = randomUUID()
   const mode =
@@ -58,12 +64,19 @@ export async function runClaude(input: AgentInput, cancelPending: () => void): P
       '--strict-mcp-config',
       '--disable-slash-commands',
       ...(allowed.length ? ['--allowedTools', allowed.join(',')] : []),
-      ...(project && !native
+      ...(project && (!native || input.browser)
         ? [
             '--append-system-prompt',
-            input.chat
-              ? 'Use only nexus_extension for listed skills or tools. Do not access the workspace.'
-              : 'Use Nexus MCP tools for the selected workspace. Paths are relative to its root. Use browse for discovery. Use only the file tools to change files. Never bypass a denial.'
+            [
+              native
+                ? ''
+                : input.chat
+                  ? 'Use nexus_extension for listed skills or tools. Do not access the workspace.'
+                  : 'Use Nexus MCP tools for the selected workspace. Paths are relative to its root. Use browse for discovery. Use only the file tools to change files. Never bypass a denial.',
+              input.browser && browserInstructions
+            ]
+              .filter(Boolean)
+              .join('\n')
           ]
         : []),
       ...(input.effort ? ['--effort', input.effort] : []),

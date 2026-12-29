@@ -10,7 +10,7 @@ const verbs = new Map([
   ['Edit', '编辑文件'],
   ['Write', '写入文件']
 ])
-export function nativeClaudeEvents(emit: AgentInput['onEvent']) {
+export function nativeClaudeEvents(emit: AgentInput['onEvent'], nextStep: () => number) {
   const steps = new Map<string, { step: number; command: boolean }>()
   return (frame: Record<string, unknown>) => {
     if (frame.type !== 'assistant' && frame.type !== 'user') {
@@ -29,7 +29,7 @@ export function nativeClaudeEvents(emit: AgentInput['onEvent']) {
         }
         const input = readRecord(block.input)
         const detail = input.command ?? input.file_path ?? input.pattern
-        const step = steps.size + 1
+        const step = nextStep()
         steps.set(block.id, { step, command: block.name === 'Bash' })
         emit('tool', redactString(verb + (typeof detail === 'string' ? ` · ${detail}` : '')), {
           step,

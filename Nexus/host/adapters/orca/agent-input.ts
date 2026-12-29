@@ -20,6 +20,7 @@ export type AgentInput = {
   chatEdit?: boolean
   fullAccess?: boolean
   readOnly?: boolean
+  browser?: ProjectTool
   extension?: ProjectTool
   tool?: ProjectTool
   threadId?: string
@@ -33,5 +34,5 @@ export type AgentInput = {
   onReady: (steer: Steer) => void
   onEvent: (type: 'delta' | 'tool' | 'notice', text: string, checkpoint?: ToolCheckpoint) => void
   askUser?: (questions: Question[]) => Promise<string[]>
-  approve: (summary: string) => Promise<boolean>
+  approve: (summary: string, step?: number) => Promise<boolean>
 }

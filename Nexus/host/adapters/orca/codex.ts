@@ -1,10 +1,9 @@
-import { answerQuestions } from './codex-questions'
+import { codexRequests } from './codex-requests'
 import { openCodexThread } from './codex-thread'
 import { measureTurn } from './codex-timing'
 import { readCodexContextUsage } from './codex-catalog'
 import { codexPermissions } from './codex-permissions'
 import { realpathSync } from 'node:fs'
-import { redactString } from '../../../core/shared/observability/redactor'
 import {
   readRecord,
   readString
@@ -13,7 +12,6 @@ import { acquireCodex } from './codex-pool'
 import { turnFailure } from './codex-stdio'
 import { createSteer } from './codex-steer'
 import { planTrace, trackCodexTools } from './codex-tool-trace'
-import { extensionTool } from '../../domains/integration-catalog'
 
 type Frame = Record<string, unknown>
 import type { AgentInput } from './agent-input'
@@ -25,11 +23,18 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
   const home = realpathSync.native(input.home)
   let threadId: string | undefined
   let turnId: string | undefined
-  let approvalId: string | number | undefined
   const streamed = new Set<string>()
   const tools = trackCodexTools(input)
   const timing = measureTurn()
   const { rpc, reused, release } = acquireCodex(home, cwd, input, receive, relayUrl)
+  const requests = codexRequests(
+    input,
+    rpc,
+    tools,
+    cwd,
+    policy.full,
+    (params) => !!threadId && !!turnId && params.threadId === threadId && params.turnId === turnId
+  )
   let succeeded = false
   let terminalError: unknown
   let retrying = false
@@ -71,7 +76,7 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
               rpc,
               threadId,
               id,
-              () => !succeeded && !input.signal.aborted && approvalId === undefined && id === turnId
+              () => !succeeded && !input.signal.aborted && !requests.busy && id === turnId
             )
           )
         }
@@ -80,95 +85,16 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
   }
 
   function finish(turn: Frame) {
+    requests.close()
     rpc.settle(
       turn.status === 'completed' ? undefined : turnFailure(turn, terminalError, !!input.key)
     )
   }
 
-  async function handleRequest(id: string | number, method: unknown, params: Frame) {
-    const command = readString(params, 'command')
-    const scopeMatches =
-      !!threadId && !!turnId && params.threadId === threadId && params.turnId === turnId
-    const available = scopeMatches && approvalId === undefined && !input.signal.aborted
-    if (method === 'item/tool/requestUserInput') {
-      if (!available) {
-        rpc.send({ id, result: { answers: {} } })
-        return
-      }
-      approvalId = id
-      const answers = await answerQuestions(input, params.questions)
-      if (approvalId === id && !input.signal.aborted) {
-        approvalId = undefined
-        rpc.send({ id, result: { answers } })
-      }
-      return
-    }
-    if (method === 'item/tool/call') {
-      const tool = readString(params, 'tool')
-      const handler = tool === extensionTool.name ? input.extension : input.tool
-      let reply = { success: false, text: 'Tool unavailable for this request.' }
-      if (
-        handler &&
-        (!input.readOnly || tool === 'nexus_read_file') &&
-        tool &&
-        available &&
-        !params.namespace
-      ) {
-        approvalId = id
-        reply = await handler(tool, params.arguments)
-        if (approvalId !== id || input.signal.aborted) {
-          return
-        }
-        approvalId = undefined
-      }
-      rpc.send({
-        id,
-        result: { success: reply.success, contentItems: [{ type: 'inputText', text: reply.text }] }
-      })
-      return
-    }
-    if (method === 'item/commandExecution/requestApproval') {
-      let allow = false
-      if (
-        !policy.full &&
-        !input.chat &&
-        !input.readOnly &&
-        available &&
-        command &&
-        command.length <= 4096 &&
-        redactString(command) === command &&
-        (params.kind === 'command' || params.kind === undefined) &&
-        params.cwd === cwd &&
-        !params.networkApprovalContext
-      ) {
-        approvalId = id
-        allow = await input.approve(`允许本次命令突破只读限制？\n${cwd}\n${command}`)
-        if (approvalId !== id || input.signal.aborted) {
-          return
-        }
-        approvalId = undefined
-      } else {
-        input.onEvent('notice', '已拒绝无法核对范围的命令请求')
-      }
-      rpc.send({ id, result: { decision: allow ? 'accept' : 'decline' } })
-      return
-    }
-    if (method === 'item/fileChange/requestApproval') {
-      rpc.send({ id, result: { decision: 'decline' } })
-    } else if (method === 'item/permissions/requestApproval') {
-      rpc.send({ id, result: { permissions: {}, scope: 'turn' } })
-    } else {
-      rpc.send({ id, error: { code: -32601, message: 'Unsupported Codex request' } })
-    }
-    input.onEvent('notice', '已拒绝只读模式不支持的操作')
-  }
-
   function receive({ method, id, params: raw }: Frame) {
     const params = readRecord(raw)
     if (typeof id === 'number' || typeof id === 'string') {
-      void handleRequest(id, method, params).catch(() =>
-        rpc.settle(new Error('Codex 审批处理失败'))
-      )
+      requests.enqueue(id, method, params)
       return
     }
     if (!threadId || params.threadId !== threadId) {
@@ -184,13 +110,8 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
     if (method === 'turn/completed' && turn.id === turnId) {
       return finish(turn)
     }
-    if (
-      method === 'serverRequest/resolved' &&
-      params.requestId === approvalId &&
-      approvalId !== undefined
-    ) {
-      approvalId = undefined
-      return rpc.settle(new Error('Codex 已撤回审批，请核对任务状态'))
+    if (method === 'serverRequest/resolved') {
+      return requests.resolved(params.requestId)
     }
     if (method === 'thread/tokenUsage/updated' && (!params.turnId || params.turnId === turnId)) {
       const usage = readRecord(params.tokenUsage)
@@ -297,7 +218,8 @@ export async function runCodex(input: AgentInput, relayUrl?: string): Promise<vo
     timing.finish()
     succeeded = true
   } finally {
+    requests.close()
     input.signal.removeEventListener('abort', abort)
-    await release(succeeded && approvalId === undefined ? threadId : undefined)
+    await release(succeeded && !requests.busy ? threadId : undefined)
   }
 }

@@ -190,7 +190,7 @@ try {
   assert(!inputs[1].includes('alpha-only'))
   assert(inputs[1].includes('beta-only'))
   console.log('PASS  approved remote send, request deduplication, isolated Codex threads')
-  await local('send', b, 'ask-before-exec')
+  const parallel = await local('send', b, 'parallel-commands')
   const approval = await until(b, (s) => s.status === 'approval')
   const id = approval.sessions.find((s) => s.id === b).approvalId
   const choices = await Promise.allSettled([
@@ -198,8 +198,25 @@ try {
     peer('decide', id, 'deny')
   ])
   assert.equal(choices.filter((c) => c.status === 'fulfilled').length, 1)
+  const next = await until(b, (s) => s.status === 'approval' || settled(s))
+  const secondApproval = next.sessions.find((s) => s.id === b).approvalId
+  assert(
+    secondApproval && secondApproval !== id,
+    'The second command must wait for its own decision'
+  )
+  await local('decide', secondApproval, 'allow')
   const history = await until(b, settled)
-  assert.equal(history.events.filter((e) => e.type === 'decision').length, 1)
+  const events = history.events.filter((e) => e.runId === parallel)
+  const decisions = events.filter((e) => e.type === 'decision').map((e) => e.toolStep)
+  assert.equal(decisions.length, 2)
+  assert.equal(new Set(decisions).size, 2)
+  for (const step of decisions) {
+    const records = events.filter((e) => e.toolStep === step)
+    const command = records.find((e) => e.toolPhase === 'started').text.split('\n')[0]
+    assert(records.find((e) => e.type === 'approval').text.endsWith(command.split(' · ')[1]))
+    const status = records.find((e) => e.toolPhase === 'completed').text
+    assert.match(status, step === decisions[0] ? /^已拒绝/ : /^完成/)
+  }
   const sources = [a, b].map((id) => ({
     id,
     sequence: history.events.findLast((e) => e.sessionId === id).sequence
@@ -268,7 +285,7 @@ try {
     allEvents.filter((e) => e.type === 'decision' && e.sessionId === mergeId),
     []
   )
-  assert.equal(allEvents.filter((e) => e.type === 'decision' && e.sessionId === b).length, 1)
+  assert.equal(allEvents.filter((e) => e.type === 'decision' && e.sessionId === b).length, 2)
   const chat = await local('chat')
   await local('rename', 'session', chat, 'standalone')
   await local('send', chat, 'hello-chat')

@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { redactString } from '../../core/shared/observability/redactor'
 import { maxPathLength, maxFileBytes } from '../../protocol/files'
 import type { TextChange } from '../storage/change-log'
 import { newFileMode, readState, validateText } from './guarded-text'
@@ -45,20 +44,19 @@ export const projectTools = [
   )
 ]
 type Reply = { success: boolean; text: string }
-export type ProjectTool = (name: string, args: unknown) => Promise<Reply>
+export type ProjectTool = (name: string, args: unknown, step?: number) => Promise<Reply>
 
 export function projectTool(
   root: string,
-  notice: (text: string) => void,
-  approve: (proposal: TextChange) => Promise<boolean>
+  approve: (proposal: TextChange, step?: number) => Promise<boolean>
 ): ProjectTool {
   const captures = new Map<string, NonNullable<Awaited<ReturnType<typeof readState>>>>()
   let count = 0
-  async function propose(change: TextChange) {
+  async function propose(change: TextChange, step?: number) {
     if (count >= 8) {
       return { success: false, text: 'This turn has reached its limit of eight approved edits.' }
     }
-    const ok = await approve(change)
+    const ok = await approve(change, step)
     if (ok) {
       count++
     }
@@ -69,7 +67,7 @@ export function projectTool(
         : 'Edit declined or unconfirmed. Do not retry or bypass review.'
     }
   }
-  return async (name, args) => {
+  return async (name, args, step) => {
     try {
       if (name === 'nexus_read_file') {
         const { path } = read.parse(args)
@@ -82,7 +80,6 @@ export function projectTool(
           return { success: false, text: 'File does not exist.' }
         }
         captures.set(path, state)
-        notice(`读取 · ${redactString(path)}`)
         return { success: true, text: state.text }
       }
       if (name === 'nexus_create_file') {
@@ -91,7 +88,10 @@ export function projectTool(
         if (await readState(root, path)) {
           return { success: false, text: 'File already exists. Do not overwrite it.' }
         }
-        return await propose({ path, before: null, after: { text: content, mode: newFileMode } })
+        return await propose(
+          { path, before: null, after: { text: content, mode: newFileMode } },
+          step
+        )
       }
       if (name === 'nexus_edit_file' || name === 'nexus_delete_file') {
         const request = name === 'nexus_edit_file' ? edit.parse(args) : undefined
@@ -102,7 +102,7 @@ export function projectTool(
           return { success: false, text: 'Read this file with nexus_read_file in this turn first.' }
         }
         if (!request) {
-          return await propose({ path, before, after: null })
+          return await propose({ path, before, after: null }, step)
         }
         const { old_text: old, new_text: next } = request
         const index = before.text.indexOf(old)
@@ -114,7 +114,7 @@ export function projectTool(
         }
         const text = before.text.slice(0, index) + next + before.text.slice(index + old.length)
         validateText(text)
-        return await propose({ path, before, after: { text, mode: before.mode } })
+        return await propose({ path, before, after: { text, mode: before.mode } }, step)
       }
     } catch {
       return {

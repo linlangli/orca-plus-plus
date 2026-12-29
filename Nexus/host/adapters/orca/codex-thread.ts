@@ -8,6 +8,7 @@ import type { AgentInput } from './agent-input'
 import type { startCodexServer } from './codex-stdio'
 import type { codexPermissions } from './codex-permissions'
 import { extensionTool } from '../../domains/integration-catalog'
+import { browserInstructions, browserTool } from '../../domains/browser-actions'
 import { projectTools } from '../../domains/project-tools'
 
 type Frame = Record<string, unknown>
@@ -35,7 +36,7 @@ export function openCodexThread(
     }),
     ...(input.chat && {
       developerInstructions:
-        '这是独立聊天。只根据当前对话回答，不要访问项目或执行命令。只允许通过 nexus_extension 使用本轮明确列出的技能和工具。',
+        '这是独立聊天。只根据当前对话回答，不要访问项目或执行命令。通过 nexus_extension 使用本轮明确列出的技能和 MCP 工具。',
       config: {
         features: {
           shell_tool: false,
@@ -47,11 +48,20 @@ export function openCodexThread(
       }
     })
   }
+  if (input.browser) {
+    params.developerInstructions = [params.developerInstructions, browserInstructions]
+      .filter(Boolean)
+      .join('\n')
+  }
   function fresh() {
     const files = input.tool
       ? projectTools.filter((t) => !input.readOnly || t.name === 'nexus_read_file')
       : []
-    const dynamicTools = input.extension && !input.readOnly ? [...files, extensionTool] : files
+    const dynamicTools = [
+      ...files,
+      ...(input.extension && !input.readOnly ? [extensionTool] : []),
+      ...(input.browser ? [browserTool] : [])
+    ]
     rpc.request('thread/start', { ...params, dynamicTools }, startTurn)
   }
   if (input.threadId) {

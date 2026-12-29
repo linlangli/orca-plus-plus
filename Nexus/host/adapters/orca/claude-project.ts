@@ -5,8 +5,10 @@ import { redactString } from '../../../core/shared/observability/redactor'
 import { fileQuery } from '../../../protocol/files'
 import { inspectFiles } from '../../domains/files'
 import { checkRoot } from '../../domains/guarded-file'
+import { browserTool } from '../../domains/browser-actions'
 import { extensionTool } from '../../domains/integration-catalog'
 import { projectTools } from '../../domains/project-tools'
+import { projectOperation, projectOutcome } from '../../domains/tool-detail'
 import type { AgentInput } from './codex'
 import { codexEnvironment } from './codex-stdio'
 
@@ -33,7 +35,7 @@ function reply(text: string, ok = true) {
   return { content: [{ type: 'text', text: text || '(empty)' }], isError: !ok }
 }
 
-async function execute(input: AgentInput, args: unknown) {
+async function execute(input: AgentInput, args: unknown, step: number) {
   const { command } = commandSchema.parse(args)
   if (
     !command.trim() ||
@@ -43,12 +45,15 @@ async function execute(input: AgentInput, args: unknown) {
     return reply('Command rejected: remove hidden characters or credentials.', false)
   }
   const cwd = input.cwd
-  input.onEvent('tool', `执行命令 · ${command}\n工作目录 · ${cwd}`)
+  input.onEvent('tool', `执行命令 · ${command}\n工作目录 · ${cwd}`, { step, phase: 'started' })
   if (
     !input.fullAccess &&
-    !(await input.approve(`允许 Claude Code 执行命令？\n${cwd}\n${command}`))
+    !(await input.approve(
+      `允许 Claude Code 在执行主机上执行这条命令一次？\n${cwd}\n${command}`,
+      step
+    ))
   ) {
-    input.onEvent('tool', '已拒绝')
+    input.onEvent('tool', '已拒绝', { step, phase: 'completed' })
     return reply('Command declined. Do not retry.', false)
   }
   await checkRoot(cwd)
@@ -80,15 +85,19 @@ async function execute(input: AgentInput, args: unknown) {
       .filter(Boolean)
       .join('\n')
   )
-  input.onEvent('tool', output)
+  input.onEvent('tool', output, { step, phase: 'completed' })
   return reply(output, ok)
 }
 
-export function claudeProject(input: AgentInput) {
+export function claudeProject(input: AgentInput, nextStep: () => number) {
+  const integrations = [
+    ...(input.extension ? [extensionTool] : []),
+    ...(input.browser ? [browserTool] : [])
+  ]
   const tools = input.chat
-    ? [extensionTool]
+    ? integrations
     : [
-        ...(input.extension ? [extensionTool] : []),
+        ...integrations,
         browse,
         ...projectTools
           .filter((t) => !input.readOnly || t.name === 'nexus_read_file')
@@ -99,8 +108,15 @@ export function claudeProject(input: AgentInput) {
   let queue = Promise.resolve()
   async function call(params: Record<string, unknown>) {
     const name = params.name
-    if (name === extensionTool.name && input.extension && !input.signal.aborted) {
-      const result = await input.extension(name, params.arguments)
+    const step = nextStep()
+    const handler =
+      name === browserTool.name
+        ? input.browser
+        : name === extensionTool.name
+          ? input.extension
+          : undefined
+    if (handler && typeof name === 'string' && !input.signal.aborted) {
+      const result = await handler(name, params.arguments, step)
       return reply(result.text, result.success)
     }
     if (
@@ -118,7 +134,7 @@ export function claudeProject(input: AgentInput) {
       await checkRoot(input.cwd)
       input.signal.throwIfAborted()
       if (name === shell.name) {
-        return await execute(input, args)
+        return await execute(input, args, step)
       }
       if (name === browse.name) {
         const query = fileQuery.parse(browseSchema.parse(args))
@@ -130,23 +146,19 @@ export function claudeProject(input: AgentInput) {
               : query.kind === 'diff'
                 ? `文件变更 · ${query.path}`
                 : '文件变更 · Git'
-        input.onEvent('tool', redactString(label))
+        input.onEvent('tool', redactString(label), { step, phase: 'started' })
         const output = await inspectFiles(input.cwd, query)
-        input.onEvent('tool', `完成 · ${Date.now() - start} ms`)
+        input.onEvent('tool', `完成 · ${Date.now() - start} ms`, { step, phase: 'completed' })
         return reply(JSON.stringify(output))
       }
-      const result = await input.tool(name, args)
-      if (result.success) {
-        input.onEvent('tool', `完成 · ${Date.now() - start} ms`)
-      } else {
-        input.onEvent(
-          'tool',
-          redactString(`失败 · ${String(readRecord(args).path)}\n${result.text}`)
-        )
-      }
+      input.onEvent('tool', projectOperation(name, args), { step, phase: 'started' })
+      const result = await input.tool(name, args, step)
+      const status = `${result.success ? '完成' : '失败'} · ${Date.now() - start} ms`
+      const info = projectOutcome(name, result.success, result.text)
+      input.onEvent('tool', [status, info].filter(Boolean).join('\n'), { step, phase: 'completed' })
       return reply(result.text, result.success)
     } catch {
-      input.onEvent('tool', '失败 · 无法完成项目操作')
+      input.onEvent('tool', '失败 · 无法完成项目操作', { step, phase: 'completed' })
       return reply('Operation failed. Check workspace, path and arguments.', false)
     }
   }

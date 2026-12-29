@@ -5,18 +5,18 @@ import {
   type ActiveRun,
   type Inquiry,
   questionSummary,
+  askRun,
   resolveDecision
 } from './run-approval'
 import type { Selection } from '../../protocol/routing'
 import { dispatchTurn } from './execution-plan'
-import { randomUUID } from 'node:crypto'
 import { folder } from './workspace-folder'
 import { drainCodexPool } from '../adapters/orca/codex-pool'
 import type { AgentInput } from '../adapters/orca/codex'
 import type { Routing } from './routing'
 import type { Journal, MessageAttachments } from '../storage/journal'
 import { EditReviewService } from './edit-review'
-import { operation, type TextChange } from '../storage/change-log'
+import { operation } from '../storage/change-log'
 import type { ReviewTarget } from '../../protocol/edits'
 
 const reviewer = (id?: string) => (id ? `配对设备 ${id.slice(0, 8)}` : '执行主机')
@@ -127,6 +127,14 @@ export class Runs {
           checkpoint &&= { step: checkpoint.step, phase: 'output' }
         }
       }
+      const ask = askRun(
+        run,
+        () => this.active.get(runId) === run,
+        (type, text, approvalId, step) =>
+          this.journal.transition(sessionId, runId, 'approval', type, text, { approvalId, step }),
+        (id) => this.decide(id, false, undefined, true)
+      )
+      const approve: AgentInput['approve'] = (summary, step) => ask(summary, { step })
       const thread = await dispatchTurn(this.journal, this.routing, target, choice, {
         sessionId,
         runId,
@@ -138,15 +146,15 @@ export class Runs {
         cancel: cancelPending,
         askUser: async (questions) => {
           const inquiry: Inquiry = { questions }
-          await this.ask(runId, run, questionSummary(questions), undefined, inquiry)
+          await ask(questionSummary(questions), { inquiry })
           return inquiry.answers ?? []
         },
-        approve: (summary) => this.ask(runId, run, summary),
+        approve,
         onReady: (steer) => {
           run.steer = steer
           this.journal.capabilitiesChanged()
         },
-        edit: (edit) => {
+        edit: (edit, step) => {
           if (choice.fullAccess && !choice.readOnly) {
             return this.edits
               .applyAutomatic(runId, edit, signal, () => {
@@ -157,10 +165,10 @@ export class Runs {
               })
           }
           const verb = { create: '新增', delete: '删除', modify: '修改' }[operation(edit)]
-          return this.ask(runId, run, `${verb}文件 · ${edit.path}`, edit)
+          return ask(`${verb}文件 · ${edit.path}`, { edit, step })
         }
       })
-      this.journal.transition(sessionId, runId, 'idle', 'done', '已完成', null, thread)
+      this.journal.transition(sessionId, runId, 'idle', 'done', '已完成', { thread })
       completed = true
     } catch (error) {
       const message = error instanceof Error ? error.message : '执行失败'
@@ -170,41 +178,11 @@ export class Runs {
         this.journal.transition(sessionId, runId, 'failed', 'error', message.slice(0, 2000))
       }
     } finally {
+      controller.abort()
       dismiss(run, false)
       this.active.delete(runId)
       this.settled?.(sessionId, completed)
     }
-  }
-
-  private ask(
-    runId: string,
-    run: ActiveRun,
-    summary: string,
-    edit?: TextChange,
-    inquiry?: Inquiry
-  ) {
-    if (
-      this.active.get(runId) !== run ||
-      run.controller.signal.aborted ||
-      run.approval ||
-      !summary ||
-      summary.length > 4096
-    ) {
-      return Promise.resolve(false)
-    }
-    const id = randomUUID()
-    this.journal.transition(
-      run.sessionId,
-      runId,
-      'approval',
-      edit ? 'edit' : 'approval',
-      summary,
-      id
-    )
-    return new Promise<boolean>((resolve) => {
-      const timer = setTimeout(() => this.decide(id, false, undefined, true), 5 * 60 * 1000)
-      run.approval = { id, resolve, timer, edit, inquiry }
-    })
   }
 
   decide(id: string, allow: Decision, device?: string, expired = false) {
@@ -217,7 +195,9 @@ export class Runs {
       }
       const { inquiry } = run.approval
       const detail = resolveDecision(inquiry, allow, expired, reviewer(device))
-      this.journal.transition(run.sessionId, runId, 'running', 'decision', detail)
+      this.journal.transition(run.sessionId, runId, 'running', 'decision', detail, {
+        step: run.approval.step
+      })
       if (inquiry && Array.isArray(allow)) {
         inquiry.answers = allow
       }
@@ -273,7 +253,8 @@ export class Runs {
         target.runId,
         'running',
         'decision',
-        result.failed ? '保存结果待核对' : `${reviewer(device)}已确认文件变更`
+        result.failed ? '保存结果待核对' : `${reviewer(device)}已确认文件变更`,
+        { step: pending.approval.step }
       )
       dismiss(pending.run, !result.failed)
     }

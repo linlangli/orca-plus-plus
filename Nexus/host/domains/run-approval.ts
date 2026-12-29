@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { CommandPreviews } from '../adapters/orca/command-previews'
 import type { Steer } from '../adapters/orca/codex-steer'
 import type { Selection } from '../../protocol/routing'
@@ -8,6 +9,7 @@ import { redactString } from '../../core/shared/observability/redactor'
 export type Inquiry = { questions: Question[]; answers?: string[] }
 type Approval = {
   id: string
+  step?: number
   edit?: TextChange
   writing?: boolean
   inquiry?: Inquiry
@@ -86,5 +88,33 @@ export function activeRun(sessionId: string, choice: Selection, changed: () => v
     choice,
     controller: new AbortController(),
     previews: new CommandPreviews(changed)
+  }
+}
+
+export function askRun(
+  run: ActiveRun,
+  active: () => boolean,
+  publish: (type: 'edit' | 'approval', text: string, id: string, step?: number) => void,
+  expire: (id: string) => void
+) {
+  return function ask(
+    summary: string,
+    { edit, inquiry, step }: { edit?: TextChange; inquiry?: Inquiry; step?: number }
+  ) {
+    if (
+      !active() ||
+      run.controller.signal.aborted ||
+      run.approval ||
+      !summary ||
+      summary.length > 4096
+    ) {
+      return Promise.resolve(false)
+    }
+    const id = randomUUID()
+    publish(edit ? 'edit' : 'approval', summary, id, step)
+    return new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => expire(id), 5 * 60 * 1000)
+      run.approval = { id, step, resolve, timer, edit, inquiry }
+    })
   }
 }

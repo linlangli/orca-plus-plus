@@ -23,7 +23,7 @@ export function toolEvidence(text: string) {
       : '执行命令'
   }
   const tool = line.match(
-    /^(项目工具|MCP|读取文件|读取|列出文件|搜索|文件变更|网页搜索|SKILL|技能|修改文件|编辑文件|写入文件|创建文件|删除文件|Antigravity)(?: · |$)/u
+    /^(项目工具|MCP|读取文件|读取|列出文件|搜索|文件变更|网页搜索|浏览器|SKILL|技能|修改文件|编辑文件|写入文件|创建文件|删除文件|Antigravity)(?: · |$)/u
   )
   return tool?.[1]
 }

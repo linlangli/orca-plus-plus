@@ -5,6 +5,10 @@ import {
   readTextContent
 } from '../../../core/main/codex/app-server/codex-item-field-readers'
 import { redactString, redactValue } from '../../../core/shared/observability/redactor'
+import { toolWebSearchResults } from '../../../core/shared/native-chat/tools/web-search-results'
+import { browserName } from '../../../protocol/browser'
+import { extensionTool } from '../../domains/integration-catalog'
+import { detailValue, projectOperation, projectOutcome } from '../../domains/tool-detail'
 
 type Item = Record<string, unknown>
 
@@ -47,9 +51,12 @@ function result(item: Item, completed: boolean) {
       ? '已拒绝'
       : item.status === 'failed' ||
           item.success === false ||
+          !!readString(readRecord(item.error), 'message') ||
           (typeof item.exitCode === 'number' && item.exitCode !== 0)
         ? '失败'
-        : item.status === 'completed'
+        : item.status === 'completed' ||
+            item.success === true ||
+            (item.type === 'webSearch' && item.action)
           ? '完成'
           : '结束'
   const exitCode = typeof item.exitCode === 'number' ? `退出码 ${item.exitCode}` : null
@@ -68,13 +75,61 @@ function result(item: Item, completed: boolean) {
     .join(' · ')
 }
 
+function webDetails(item: Item) {
+  const action = readRecord(item.action)
+  const url = readString(action, 'url')
+  const pattern = readString(action, 'pattern')
+  const fields = []
+  if (action.type === 'findInPage' || action.type === 'find_in_page') {
+    const term = pattern || readString(item, 'query')
+    if (term) {
+      fields.push(`页内查找 · ${detailValue(term)}`)
+    }
+    if (url) {
+      fields.push(`页面 · ${detailValue(url)}`)
+    }
+  } else if (action.type === 'openPage' || action.type === 'open_page') {
+    const page = url || readString(item, 'query')
+    if (page) {
+      fields.push(`打开网页 · ${detailValue(page)}`)
+    }
+  } else {
+    const queries = Array.isArray(action.queries) ? action.queries.slice(0, 32) : []
+    const terms = [action.query, ...queries].filter(
+      (q): q is string => typeof q === 'string' && !!q.trim()
+    )
+    if (!terms.length && typeof item.query === 'string' && item.query.trim()) {
+      terms.push(item.query)
+    }
+    for (const query of new Set(terms.map((q) => detailValue(q)))) {
+      fields.push(`搜索词 · ${query}`)
+    }
+  }
+  for (const hit of toolWebSearchResults(item.results)) {
+    const title = hit.title === hit.url ? '' : `${detailValue(hit.title)} · `
+    fields.push(`结果 · ${title}${detailValue(hit.url)}`)
+  }
+  return fields
+}
+
 export function toolTrace(item: Item, completed: boolean) {
   const state = result(item, completed)
   let parts: unknown[]
   switch (item.type) {
-    case 'dynamicToolCall':
-      parts = completed ? [state] : ['项目工具']
+    case 'dynamicToolCall': {
+      const tool = readString(item, 'tool')
+      if (!completed) {
+        return tool ? projectOperation(tool, item.arguments) : '项目工具'
+      }
+      const output =
+        readString(readRecord(item.error), 'message') ?? readTextContent(item, 'contentItems')
+      const ok = state?.startsWith('完成')
+      parts = [
+        state,
+        tool && output && (ok || state?.startsWith('失败')) && projectOutcome(tool, !!ok, output)
+      ]
       break
+    }
     case 'commandExecution': {
       parts = completed ? [state, readString(item, 'aggregatedOutput')] : describeCommand(item)
       break
@@ -93,12 +148,7 @@ export function toolTrace(item: Item, completed: boolean) {
       break
     }
     case 'webSearch':
-      parts = completed
-        ? [state]
-        : [
-            `网页搜索 · ${readString(item, 'query') ?? ''}`,
-            item.action && JSON.stringify(redactValue(item.action), null, 2)
-          ]
+      parts = [completed ? state : '网页搜索', ...webDetails(item)]
       break
     case 'fileChange': {
       const paths = Array.isArray(item.changes)
@@ -126,7 +176,15 @@ export function planTrace(plan: unknown[]) {
 
 export function trackCodexTools(input: AgentInput) {
   const steps = new Map<string, number>()
+  function stepFor(id: string) {
+    const step = steps.get(id) ?? steps.size + 1
+    steps.set(id, step)
+    return step
+  }
   return {
+    step(id: unknown) {
+      return typeof id === 'string' && id ? stepFor(id) : undefined
+    },
     output(params: Item) {
       const id = readString(params, 'itemId')
       const step = id && steps.get(id)
@@ -137,6 +195,16 @@ export function trackCodexTools(input: AgentInput) {
     item(item: Item, completed: boolean) {
       const id = readString(item, 'id')
       const known = id ? steps.get(id) : undefined
+      // Nexus records the actual skill or MCP call under the same id as the Codex wrapper.
+      if (
+        item.type === 'dynamicToolCall' &&
+        ((item.tool === extensionTool.name && input.extension) ||
+          (item.tool === browserName && input.browser)) &&
+        id &&
+        (!completed || known)
+      ) {
+        return
+      }
       if (item.type === 'commandExecution' && completed && known) {
         const buffered = input.previews?.finish(known)
         if (!item.aggregatedOutput && buffered) {
@@ -150,8 +218,13 @@ export function trackCodexTools(input: AgentInput) {
       if (!id) {
         return input.onEvent('tool', trace)
       }
-      const step = known ?? steps.size + 1
-      steps.set(id, step)
+      const step = stepFor(id)
+      if (!known && completed && (item.type === 'webSearch' || item.type === 'dynamicToolCall')) {
+        const start = item.type === 'webSearch' ? '网页搜索' : toolTrace(item, false)
+        if (start) {
+          input.onEvent('tool', start, { step, phase: 'started' })
+        }
+      }
       if (item.type === 'commandExecution' && !completed) {
         input.previews?.start(step)
       }

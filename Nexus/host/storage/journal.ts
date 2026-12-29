@@ -276,7 +276,7 @@ export class Journal {
     runId: string,
     type: EventType,
     text: string,
-    checkpoint?: ToolCheckpoint
+    checkpoint?: Partial<ToolCheckpoint>
   ) {
     this.db
       .prepare(
@@ -291,9 +291,9 @@ export class Journal {
     status: Session['status'],
     type: EventType,
     text: string,
-    approvalId: string | null = null,
-    thread?: Thread
+    options: { approvalId?: string; thread?: Thread; step?: number } = {}
   ) {
+    const { approvalId = null, thread, step } = options
     transaction(this.db, () => {
       const result = this.db
         .prepare('UPDATE sessions SET status=?,approvalId=? WHERE id=? AND runId=?')
@@ -301,7 +301,7 @@ export class Journal {
       if (!result.changes) {
         throw new Error('旧任务已失效')
       }
-      this.event(sessionId, runId, type, text)
+      this.event(sessionId, runId, type, text, { step })
       if (type === 'done' || type === 'error') {
         this.threads.finish(sessionId, runId, thread)
       }

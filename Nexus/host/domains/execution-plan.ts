@@ -40,11 +40,19 @@ export async function dispatchTurn(
   choice: Selection,
   turn: Pick<
     AgentInput,
-    'onEvent' | 'onReady' | 'previews' | 'approve' | 'askUser' | 'signal' | 'images' | 'prompt'
+    | 'browser'
+    | 'onEvent'
+    | 'onReady'
+    | 'previews'
+    | 'approve'
+    | 'askUser'
+    | 'signal'
+    | 'images'
+    | 'prompt'
   > & {
     sessionId: string
     runId: string
-    edit: (change: TextChange) => Promise<boolean>
+    edit: (change: TextChange, step?: number) => Promise<boolean>
     cancel: () => void
   }
 ) {
@@ -62,6 +70,8 @@ export async function dispatchTurn(
     approve,
     !choice.readOnly && ['Claude Code', 'Codex'].includes(agent)
   )
+  const browser =
+    !choice.readOnly && ['Claude Code', 'Codex'].includes(agent) ? turn.browser : undefined
   const nativeProject =
     !target.chat &&
     editable &&
@@ -80,7 +90,8 @@ export async function dispatchTurn(
                 : editable
                   ? 'managed'
                   : 'legacy',
-          extensions.invoke ? 'extensions' : 'base'
+          extensions.invoke ? 'extensions' : 'base',
+          ...(browser ? ['browser'] : [])
         ].join('/')
       : agent === 'Claude Code'
         ? nativeProject
@@ -124,11 +135,12 @@ export async function dispatchTurn(
       previews: turn.previews,
       askUser: turn.askUser,
       prompt: inline + request,
+      browser,
       extension: choice.readOnly ? undefined : extensions.invoke,
       nativeProject,
       tool:
         editable && !nativeProject && agent !== 'Antigravity'
-          ? projectTool(target.cwd, (text) => onEvent('tool', text), turn.edit)
+          ? projectTool(target.cwd, turn.edit)
           : undefined,
       markPending,
       onSpend: (sent, received, model) =>
