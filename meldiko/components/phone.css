@@ -969,3 +969,158 @@ dialog .group {
   margin: 0 var(--space) 0 4px;
   color: var(--muted);
 }
+
+/* 手机端会话路由 */
+.model {
+  min-width: 0;
+  gap: 5px;
+  margin: 0 6px;
+  color: var(--muted);
+}
+.model span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model strong {
+  color: var(--text-main);
+  font-weight: 500;
+}
+.route-meta,
+.route-apply,
+.plan-line,
+.engine,
+.account-tabs,
+.level-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+}
+.route-meta {
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: var(--label);
+}
+.balance,
+.engine {
+  width: fit-content;
+  font-size: var(--label);
+  padding: 3px 9px;
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+.balance {
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 11%, transparent);
+  display: inline-flex;
+}
+.engine {
+  background: var(--raised);
+  color: var(--soft);
+  gap: 6px;
+}
+.route-meta .engine,
+.plan-line .balance,
+.model-list span {
+  margin-left: auto;
+}
+.engine img {
+  width: 15px;
+  height: 15px;
+  border-radius: 0;
+}
+.plan-line {
+  margin: 18px 0 3px;
+}
+.plan-line img {
+  width: 21px;
+  height: 21px;
+  border-radius: 0;
+}
+.plan-line strong {
+  font-size: var(--body);
+  font-weight: 500;
+}
+.picker small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--label);
+}
+.model-list {
+  margin: 12px 0 14px;
+  border-block: 1px solid var(--hair);
+  padding: 5px 0;
+}
+.model-list button {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 5px;
+  font-size: var(--section);
+  min-height: 48px;
+}
+.model-list button[aria-pressed='true'] {
+  font-weight: 600;
+}
+.account-tabs,
+.level-tabs {
+  gap: 3px;
+  border-radius: var(--panel-radius);
+  background: var(--canvas);
+  padding: 3px;
+}
+.account-tabs button,
+.level-tabs button {
+  flex: 1;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: var(--body);
+}
+.level-tabs {
+  margin: 8px 0 16px;
+}
+.account-tabs button[aria-pressed='true'],
+.level-tabs button[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--text-main);
+  font-weight: 600;
+}
+.route-apply {
+  justify-content: space-between;
+}
+.route-apply .primary {
+  width: 42%;
+  min-height: 46px;
+}
+.route-apply .engine {
+  padding: 5px 10px;
+}
+@media (max-height: 700px) {
+  dialog:has(.picker) {
+    max-height: 95dvh;
+    padding-bottom: var(--edge);
+  }
+  .model-list {
+    margin: 8px 0;
+  }
+  .model-list button {
+    min-height: 44px;
+  }
+}
+.progress .retry {
+  margin-left: auto;
+}
+
+.fork-note {
+  margin: 0 0 12px;
+}
+.route-meta .engine {
+  background: var(--face);
+}
+@media (max-height: 650px) {
+  .picker .model-list {
+    margin: 4px 0;
+  }
+  .picker .level-tabs {
+    margin-bottom: var(--space);
+  }
+}

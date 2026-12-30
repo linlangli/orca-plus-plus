@@ -1,7 +1,8 @@
 ;(() => {
   const $ = (selector) => document.querySelector(selector)
   const all = (selector) => [...document.querySelectorAll(selector)]
-  const page = $('main').dataset.page.slice(6)
+  const pickerDemo = $('main').dataset.page === 'phone-models'
+  const page = pickerDemo ? 'compose' : $('main').dataset.page.slice(6)
   const form = $('.screen')
   const field = form.elements.phone
   const sheet = $('#sheet')
@@ -11,12 +12,6 @@
   const initial = $('output[data-bind]')
   const state = {}
   const services = {
-    gpt: [
-      'ChatGPT Plus',
-      '个人 · Mac mini',
-      '每周剩余 56%，周一重置。5 小时窗口剩余 78%，2 小时后重置。'
-    ],
-    claude: ['Claude Pro', '工作 · Mac mini', '5 小时窗口剩余 34%，48 分钟后重置。'],
     db: ['Supabase', '已连接 · Mac mini', '可查看项目与表结构。数据库写入权限由执行电脑管理。'],
     web: [
       'Playwright',
@@ -113,6 +108,9 @@
       lines.map((line) => element('p', line))
     )
   }
+  const routing = window.phoneRouting?.({ $, element, panel, sheet, save, notify, page, state })
+  if (page === 'integrations') routing.integrate()
+  let demoOpened = false
   let touch
   sheet.addEventListener(
     'touchstart',
@@ -187,14 +185,15 @@
       laptop.querySelector('small').textContent = 'Tailscale · 已同步'
       laptop.querySelector('.status').textContent = '已连接'
     }
-    if (page === 'home' && state.compose?.messages?.length && !$('.recent-new')) {
+    const firstMessage = state.compose?.messages?.[0] ?? state.compose?.firstMessage
+    if (page === 'home' && firstMessage && !$('.recent-new')) {
       const recent = $('.thread').cloneNode(true)
       recent.classList.add('recent-new')
       delete recent.dataset.session
       delete recent.dataset.action
       delete recent.dataset.pass
       recent.dataset.do = 'resume'
-      recent.querySelector('strong').textContent = state.compose.messages[0]
+      recent.querySelector('strong').textContent = firstMessage
       recent.querySelector('small').textContent = state.compose.context || 'Field Notes · 主工作区'
       recent.querySelector('.when').textContent = '刚刚'
       $('.thread').before(recent)
@@ -274,7 +273,7 @@
       if (
         dest.dataset.action === 'go-compose' &&
         !dest.hasAttribute('data-reopen') &&
-        state.compose?.messages?.length
+        (state.compose?.messages?.length || state.compose?.firstMessage)
       )
         delete state.compose
       if (dest.dataset.session != null) state.thread = Number(dest.dataset.session)
@@ -346,10 +345,9 @@
       author,
       element('p', reply)
     )
-    $('.model span').textContent =
-      { pixel: 'GPT-6.3 Astra', atlas: 'Gemini Pro', forge: 'Claude Sonnet' }[asset] || name
   }
   function act(id, el) {
+    if (id.startsWith('account-')) return routing.details(Number(id.slice(8)))
     if (id.startsWith('service-')) return info(id.slice(8))
     if (services[id]) return info(id)
     switch (id) {
@@ -443,16 +441,54 @@
   })
   let disconnected = page === 'offline'
   const records = () => (page === 'chat' ? 'chat' + (state.thread || 0) : page)
+  const originalTitle = $('.bar strong')?.textContent
+  function switchAccount(route) {
+    const record = state[records()]
+    const branches = record.branches ?? {}
+    const { branches: prior, ...snapshot } = record
+    branches[record.route.account] = snapshot
+    const dest = branches[route.account] ?? {
+      branch: true,
+      context: record.context,
+      resumed: record.resumed,
+      draft: record.draft
+    }
+    delete branches[route.account]
+    state[records()] = {
+      ...dest,
+      route,
+      branches,
+      firstMessage: record.firstMessage ?? record.messages?.[0]
+    }
+    $('.scroll').replaceWith(pristine.cloneNode(true))
+    $('.bar strong').textContent = originalTitle
+    if (page === 'chat' && state.thread) renderThread()
+    setupChat()
+    notify(dest.messages?.length ? '已切回会话' : '已切换账户，未发送消息')
+  }
   function setupChat() {
     const record = (state[records()] ??= {})
+    if (record.branch) {
+      $('.scroll').className = 'scroll transcript'
+      $('.scroll').replaceChildren(element('small', record.context || $('.bar strong').textContent))
+    }
+    if (pickerDemo && !demoOpened) {
+      demoOpened = true
+      routing.setup(record)
+      routing.open(record, switchAccount)
+    }
     if (record.draft !== undefined) draft.value = record.draft
     if (record.context && $('.context span')) $('.context span').textContent = record.context
-    if (record.model) $('.model span').textContent = record.model
-    if (record.stopped && $('.progress'))
-      $('.progress').replaceChildren(element('small', '任务已停止'))
+    routing.setup(record)
+    if ($('.progress')) {
+      if (record.stopped) stopped($('.progress'), record)
+      else if (record.messages?.length) $('.progress').remove()
+    }
     disconnected = page === 'offline' && !record.resumed
     if (page === 'offline' && record.resumed) $('.sync').hidden = true
-    for (const message of record.messages || []) appendMessage(message)
+    for (const [i, message] of (record.messages || []).entries())
+      appendMessage(message, record.sent?.[i] ?? record.route)
+    if (record.messages?.length) showTask(record)
     draft.oninput = () => {
       record.draft = draft.value
       button('send').disabled = disconnected || !draft.value.trim()
@@ -460,7 +496,7 @@
     }
     draft.oninput()
   }
-  function appendMessage(message) {
+  function appendMessage(message, route) {
     const list = $('.scroll')
     if (list.classList.contains('starter')) {
       list.replaceChildren()
@@ -469,8 +505,36 @@
     }
     list.append(
       element('div', message, 'bubble'),
-      element('small', '已发送至 ' + (page === 'offline' ? 'MacBook Pro' : 'Mac mini'))
+      element('small', routing.label(route) + ' · 已发送')
     )
+    list.scrollTop = list.scrollHeight
+  }
+  function stopped(row, record) {
+    const resume = element('button', '继续执行', 'retry')
+    resume.type = 'button'
+    resume.onclick = () => {
+      record.stopped = false
+      save()
+      if (record.messages?.length) showTask(record)
+      else row.replaceWith(pristine.querySelector('.progress').cloneNode(true))
+    }
+    row.replaceChildren(element('small', '任务已停止'), resume)
+  }
+  function showTask(record) {
+    const list = $('.scroll')
+    $('.progress')?.remove()
+    const row = element('div', '', 'progress')
+    list.append(row)
+    if (record.stopped) stopped(row, record)
+    else {
+      const stop = element('button', '停止', 'retry')
+      stop.type = 'button'
+      stop.dataset.do = 'stop'
+      row.append(
+        element('small', page === 'offline' ? 'MacBook Pro · 执行中' : 'Mac mini · 执行中'),
+        stop
+      )
+    }
     list.scrollTop = list.scrollHeight
   }
   function chatAction(id, el) {
@@ -478,15 +542,19 @@
     switch (id) {
       case 'stop':
         record.stopped = true
-        $('.progress').replaceChildren(element('small', '任务已停止'))
+        stopped($('.progress'), record)
         save()
         break
       case 'send': {
         if (disconnected || !draft.value.trim()) return
         const message = draft.value.trim()
+        record.stopped = false
         record.messages ??= []
         record.messages.push(message)
-        appendMessage(message)
+        record.sent ??= []
+        record.sent.push({ ...record.route })
+        appendMessage(message, record.route)
+        showTask(record)
         draft.value = ''
         draft.oninput()
         break
@@ -509,30 +577,29 @@
         )
         break
       case 'models':
-        choices(
-          '模型',
-          ['GPT-6.3 Astra', 'GPT-6.2 Sol', 'Claude Sonnet', 'Gemini Pro'],
-          $('.model span').textContent,
-          (label) => {
-            record.model = label
-            $('.model span').textContent = label
-            save()
-          }
-        )
+        routing.open(record, switchAccount)
         break
-      case 'tools':
-        choices('引用工具', ['技能 · git-commit', 'MCP · Supabase'], '', (_, i) => {
-          draft.value += i ? '@Supabase ' : '$git-commit '
+      case 'tools': {
+        const refs = ['$git-commit', '@Supabase']
+        const labels = ['技能 · git-commit', 'MCP · Supabase']
+        if ($('.diff') || $('.context span')?.textContent.startsWith('Field Notes')) {
+          labels.push('文件 · src/cover.css', '文件 · src/gallery.ts')
+          refs.push('@src/cover.css', '@src/gallery.ts')
+        }
+        choices('引用工具', labels, '', (_, i) => {
+          draft.value += (draft.value && !draft.value.endsWith(' ') ? ' ' : '') + refs[i] + ' '
           draft.oninput()
           draft.focus()
         })
         break
+      }
       case 'retry':
         button('retry').disabled = true
         $('.sync strong').textContent = '正在同步会话…'
         setTimeout(() => {
           disconnected = false
           record.resumed = true
+          routing.setup(record)
           $('.sync').hidden = true
           draft.oninput()
           notify('已重连，草稿未发送')

@@ -97,7 +97,14 @@
         {
           "id": "phone-work",
           "name": "会话",
-          "pages": ["phone-home", "phone-projects", "phone-chat", "phone-compose", "phone-approval"]
+          "pages": [
+            "phone-home",
+            "phone-projects",
+            "phone-chat",
+            "phone-compose",
+            "phone-approval",
+            "phone-models"
+          ]
         },
         {
           "id": "phone-assistants",
@@ -1307,6 +1314,17 @@
         "height": 844
       },
       "note": "按 Bot 查找最近对话，处理 Forge 提交的命令审批。"
+    },
+    {
+      "id": "phone-models",
+      "name": "账户与模型",
+      "kind": "html",
+      "src": "pages/phone/phone-models.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "layoutGroup": "phone-work"
     }
   ],
   "flows": "flows.json",

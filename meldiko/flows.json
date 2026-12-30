@@ -15120,5 +15120,22 @@
       }
     ],
     "reads": ["phone"]
+  },
+  "phone-models": {
+    "triggers": [
+      {
+        "element": "go-back",
+        "target": "phone-home",
+        "action": "go",
+        "save": ["phone"]
+      },
+      {
+        "element": "go-projects",
+        "target": "phone-projects",
+        "action": "go",
+        "save": ["phone"]
+      }
+    ],
+    "reads": ["phone"]
   }
 }
