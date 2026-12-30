@@ -39,10 +39,9 @@ export function useIntegrations(session?: string, bot?: string) {
 type SelectionProps = {
   session?: string
   bot?: string
-  insert?: (name: string) => void
   limited?: boolean
 }
-function Options({ session, bot, insert, limited }: SelectionProps) {
+function Options({ session, bot, limited }: SelectionProps) {
   const { view, run, error, pending } = useIntegrations(session, bot)
   const items = view.items.filter((e) => !limited || e.kind === 'skill')
   return (
@@ -80,20 +79,7 @@ function Options({ session, bot, insert, limited }: SelectionProps) {
             </div>
             {group.map((e) => (
               <div key={e.id} className="flex items-center justify-between gap-2 px-2 py-1.5">
-                {insert && kind === 'skill' ? (
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    title="插入技能指令"
-                    onClick={() => insert(e.name)}
-                    disabled={!e.active || pending}
-                    className="min-w-0 justify-start px-0"
-                  >
-                    <span className="truncate">/{e.name}</span>
-                  </Button>
-                ) : (
-                  <span className="truncate">{e.name}</span>
-                )}
+                <span className="truncate">{e.name}</span>
                 {!e.enabled && <span className="text-muted-foreground">已停用</span>}
                 <Switch
                   size="compact"
@@ -115,7 +101,7 @@ function Options({ session, bot, insert, limited }: SelectionProps) {
       })}
       {session && (
         <p className="px-2 py-1 text-muted-foreground">
-          {limited ? '当前模式仅支持手动选择技能。' : '点击技能名插入指令。开关从下一轮生效。'}
+          {limited ? '当前模式仅支持 Skill。' : '开关从下一轮生效。'}
         </p>
       )}
     </>
@@ -140,23 +126,8 @@ export function ToolSelection(props: SelectionProps) {
         align="start"
         side="top"
         className="z-50 max-h-96 w-72 overflow-y-auto rounded-xl p-2 text-xs"
-        onCloseAutoFocus={(e) => {
-          if (props.insert) {
-            e.preventDefault()
-          }
-        }}
       >
-        <Options
-          {...props}
-          insert={
-            props.insert
-              ? (name) => {
-                  set(false)
-                  props.insert?.(name)
-                }
-              : undefined
-          }
-        />
+        <Options {...props} />
       </PopoverContent>
     </Popover>
   )

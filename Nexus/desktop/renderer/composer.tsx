@@ -1,14 +1,13 @@
-import { sourceOf } from '../../protocol/profiles'
+import { ComposerMeta } from './composer-meta'
+import { useComposerMentions } from './composer-mentions'
+import { mentions } from '../../protocol/integration-mentions'
 import { ToolSelection } from './tool-selection'
 import { ModelLabel } from './model-label'
 import { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-composition-keyboard-event'
-import { ContextUsage } from './context-usage'
 import { RouteRecovery } from './route-recovery'
-import { BranchContext } from './branch-dialog'
 
 import { useImages } from './image-attachments'
-import { codexBotId } from '../../protocol/bots'
-import { useContext, useRef, type RefObject } from 'react'
+import { useRef, type RefObject } from 'react'
 import { ArrowUp, CornerDownRight, Clock3, Loader2, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -17,7 +16,6 @@ import { busy } from './session-state'
 import { useCitations } from './citations'
 import { AccessPicker } from './access-picker'
 import { ModelPicker, useRouting } from './model-picker'
-import { QuotaBadge } from './quota-badge'
 import { MessageQueue } from './message-queue'
 
 type Props = {
@@ -52,10 +50,10 @@ export function Composer({
   perform
 }: Props) {
   const ime = useImeEnterGestureOwnership()
-  const branch = useContext(BranchContext)
+
   const refs = useCitations()
   const routing = useRouting(session, local)
-  const usage = routing.usage
+
   const secondary = local && routing.route?.current.profile !== 'default'
   const canSteer = session.canSteer
   const intent = useRef<{ key: string; id: string } | null>(null)
@@ -68,10 +66,37 @@ export function Composer({
     change,
     draft
   )
-  const steerable = !images.urls.length && canSteer && status === 'running' && !!runId
+  const limited =
+    !!routing.route?.current.readOnly || !['Codex', 'Claude Code'].includes(routing.agent ?? '')
+  const picker = useComposerMentions({
+    draft,
+    change,
+    input,
+    session,
+    snapshot,
+    choose,
+    perform,
+    limited,
+    local,
+    disabled,
+    chat,
+    attachFile: local && !chat ? refs.attachFile : undefined,
+    attached: !!(refs.items.length || images.urls.length || images.loading || refs.pending)
+  })
+  const { skills, servers, tags } = mentions(draft.trim())
+  const steerable =
+    !skills.size &&
+    !servers.size &&
+    !tags.size &&
+    !images.urls.length &&
+    canSteer &&
+    status === 'running' &&
+    !!runId
   const typed = !!draft.trim() || !!images.urls.length
   const incompatible = !!images.urls.length && routing.agent === 'Gemini CLI'
+  const unsupported = local && limited && servers.size > 0
   const blocked =
+    unsupported ||
     incompatible ||
     disabled ||
     images.loading ||
@@ -150,9 +175,16 @@ export function Composer({
             refs.dropProps.onDrop?.(e)
           }
         }}
-        className="composer rounded-2xl border border-border bg-background p-3 shadow-xs"
+        className="composer relative rounded-2xl border border-border bg-background p-3 shadow-xs"
       >
+        {picker.menu}
+        {picker.transfer}
         {images.previews}
+        {unsupported && (
+          <p className="text-xs text-destructive" role="alert">
+            当前模式不支持 MCP，请移除引用或切换到允许工具的 Codex、Claude Code 会话。
+          </p>
+        )}
         {incompatible && (
           <p role="alert" className="px-2 pb-1 text-xs text-muted-foreground">
             Gemini CLI 仅支持文字。请移除图片或切换模型，草稿已保留。
@@ -196,22 +228,30 @@ export function Composer({
           onPaste={images.paste}
           onCompositionStart={() => ime.setComposing(true)}
           onCompositionEnd={() => ime.setComposing(false)}
-          onBlur={ime.reset}
+          onBlur={() => {
+            ime.reset()
+            picker.close()
+          }}
+          {...picker.aria}
+          onSelect={(e) => picker.locate(e.currentTarget)}
           aria-label="消息"
           value={draft}
           maxLength={24000}
           readOnly={disabled}
-          onChange={(e) => change(e.target.value)}
+          onChange={(e) => picker.update(e.target)}
           className="field-sizing-content max-h-40 min-h-14 resize-none border-none px-1 py-0.5 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
           placeholder={
             enqueue
               ? '写下下一条消息…'
-              : chat
-                ? '发送消息…'
-                : `给 ${local ? (routing.provider ? routing.agent : '未选择') : (session.remote?.agent ?? '远端主机')} 发送消息…`
+              : local
+                ? `发送消息…　@ ${refs.button && !chat ? '机器人 / 文件' : '机器人'}　$ Skill${limited ? '' : '　# MCP'}`
+                : '发送消息…　@ 机器人'
           }
           onKeyDown={(e) => {
-            if (e.key !== 'Enter' || e.shiftKey || e.altKey || ime.ownsKeyDown(e)) {
+            if (ime.ownsKeyDown(e) || ime.isComposing() || picker.keyDown(e)) {
+              return
+            }
+            if (e.key !== 'Enter' || e.shiftKey || e.altKey) {
               return
             }
             e.preventDefault()
@@ -227,20 +267,8 @@ export function Composer({
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           {images.button}
           {refs.button}
-          {local && (
-            <ToolSelection
-              key={session.id}
-              session={session.id}
-              limited={
-                routing.route?.current.readOnly ||
-                !['Codex', 'Claude Code'].includes(routing.agent ?? '')
-              }
-              insert={(name) => {
-                change(`/${name} ${draft.replace(/^\/\S+\s*/, '')}`)
-                input.current?.focus()
-              }}
-            />
-          )}
+          {picker.button}
+          {local && <ToolSelection key={session.id} session={session.id} limited={limited} />}
           <AccessPicker
             {...{ session, chat, local, routing, snapshot, choose, draft, perform }}
             disabled={disabled || routing.saving || enqueue}
@@ -290,45 +318,7 @@ export function Composer({
           )}
         </div>
       </section>
-      <div className="flex flex-wrap items-center gap-1 px-2 pt-2 text-xs text-muted-foreground">
-        {local && routing.provider && usage?.status !== 'external' && (
-          <QuotaBadge
-            stale={routing.stale.includes(sourceOf(routing.route?.current.profile ?? 'default'))}
-            usage={usage}
-          />
-        )}
-        <ContextUsage
-          {...{ session, snapshot }}
-          usage={local ? routing.route?.thread?.usage : session.remote?.thread?.usage}
-        />
-        {branch && session.runId && !active && (
-          <Button
-            variant="ghost-muted"
-            size="xs"
-            title="保留原会话，使用摘要开始新会话"
-            onClick={() => branch({ action: 'compact' })}
-          >
-            压缩上下文
-          </Button>
-        )}
-        <span className="truncate">
-          {session.roleName
-            ? `Bot · ${session.roleName}`
-            : session.id === codexBotId || session.botAvatar !== undefined
-              ? 'Bot 对话'
-              : chat
-                ? '独立聊天'
-                : session.title}
-        </span>
-        <span className="ml-auto rounded-md bg-muted px-2 py-0.5">
-          ›_　
-          {local
-            ? routing.provider
-              ? routing.agent
-              : '未选择'
-            : (session.remote?.agent ?? '远端主机')}
-        </span>
-      </div>
+      <ComposerMeta {...{ session, snapshot, chat, local, active, routing }} />
     </>
   )
 }

@@ -38,6 +38,7 @@ type Attachment = {
   chips: ReactNode
   dropProps: HTMLAttributes<HTMLElement>
   drag: (item: Source) => HTMLAttributes<HTMLElement>
+  attachFile?: (path: string) => void
   select?: (path: string, document: CitationDocument, range: LineRange) => void
 }
 
@@ -150,7 +151,9 @@ function controls(
       pendingKeys.current.delete(key)
     }
   }
+  const attachFile = (path: string) => void add({ kind: 'read', path })
   return {
+    attachFile: blocked ? undefined : attachFile,
     pending,
     items,
     clear: () => {
@@ -197,14 +200,7 @@ function controls(
     select: blocked
       ? undefined
       : (path, doc, range) => void add({ path, kind: doc.kind }, doc, range),
-    button: (
-      <AddCitation
-        key={key}
-        {...scope}
-        disabled={blocked}
-        select={(path) => void add({ kind: 'read', path })}
-      />
-    ),
+    button: <AddCitation key={key} {...scope} disabled={blocked} select={attachFile} />,
     chips: (items.length > 0 || draft.error) && (
       <div className="mb-2 flex max-h-24 flex-wrap items-center gap-1.5 overflow-auto">
         {items.map((item) => (

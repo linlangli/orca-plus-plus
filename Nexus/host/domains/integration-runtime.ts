@@ -40,7 +40,8 @@ export function integrationRuntime(
   const loadSkill = (e: Entry, call?: ReturnType<typeof trace>) => {
     const log = call ?? trace()
     const remote = e.source.startsWith('https://')
-    const parameters = !call && prompt.slice(e.name.length + 1).trim()
+    const parameters =
+      !call && prompt.startsWith(`/${e.name}`) && prompt.slice(e.name.length + 1).trim()
     log.begin(
       [
         `技能 · /${detailValue(e.name)}`,
