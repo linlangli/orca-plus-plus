@@ -23,13 +23,13 @@ function showLatestOutput(node: HTMLPreElement | null) {
 function TraceFields({ fields, details }: { fields: OperationField[]; details: string }) {
   const fieldKey = createTextRowKey()
   return (
-    <div className="flex items-start gap-2 px-3 py-2 text-xs">
+    <div className="flex items-start gap-2 px-3 py-2 text-2xs">
       <dl className="grid max-h-60 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 overflow-auto leading-5 select-text">
         {fields.map(({ label, value }) => (
           <Fragment key={fieldKey(label)}>
             <dt className="text-muted-foreground">{label}</dt>
             <dd
-              className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${['工具', '文件', '来源', '参数', '定义', '返回'].includes(label) ? 'font-mono text-chat-code' : ''}`}
+              className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${['工具', '文件', '来源', '参数', '定义', '返回'].includes(label) ? 'font-mono text-2xs' : ''}`}
             >
               {value}
             </dd>
@@ -69,7 +69,7 @@ const TraceRow = memo(
         <Button
           variant="ghost-inset"
           size="sm"
-          className="h-8 w-full justify-start gap-2.5 rounded-none px-3 text-xs font-normal text-muted-foreground"
+          className="h-8 w-full justify-start gap-2.5 rounded-none px-3 text-2xs font-normal text-muted-foreground"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => {
@@ -87,9 +87,7 @@ const TraceRow = memo(
           )}
           <span className={icons.has(verb) ? 'shrink-0' : 'truncate'}>{verb}</span>
           {target && (
-            <span
-              className={`truncate text-chat-code text-foreground ${summary.web ? '' : 'font-mono'}`}
-            >
+            <span className={`truncate text-2xs text-foreground ${summary.web ? '' : 'font-mono'}`}>
               {target}
             </span>
           )}
@@ -126,7 +124,7 @@ const TraceRow = memo(
           {open && fields && <TraceFields fields={fields} details={details} />}
           {open && !fields && (
             <>
-              <div className="flex items-center gap-2 px-3 py-1 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2 px-3 py-1 text-2xs text-muted-foreground">
                 {output ? '命令输出' : '操作详情'}
                 {decision && <span className="truncate text-2xs">{decision}</span>}
                 {output && exit && <span className="shrink-0 text-2xs">{exit}</span>}
@@ -139,12 +137,12 @@ const TraceRow = memo(
               </div>
               <pre
                 ref={output ? showLatestOutput : undefined}
-                className="max-h-60 overflow-auto px-3 pb-2.5 font-mono text-chat-code leading-5 whitespace-pre-wrap break-all select-text"
+                className="max-h-60 overflow-auto px-3 pb-2.5 font-mono text-2xs leading-5 whitespace-pre-wrap break-all select-text"
               >
                 {output || details}
               </pre>
               {output && (
-                <details className="border-t border-border px-3 text-xs text-muted-foreground">
+                <details className="border-t border-border px-3 text-2xs text-muted-foreground">
                   <summary className="cursor-pointer py-2">完整操作记录</summary>
                   <CopyText label="复制操作详情" text={details} />
                   <pre className="max-h-60 overflow-auto pb-2 font-mono leading-5 whitespace-pre-wrap break-all select-text">
@@ -237,7 +235,7 @@ export function TraceGroup({
         <Button
           variant="ghost-inset"
           size="sm"
-          className="h-8 w-full justify-start gap-2 rounded-none px-3 text-xs font-normal text-muted-foreground"
+          className="h-8 w-full justify-start gap-2 rounded-none px-3 text-2xs font-normal text-muted-foreground"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => toggle(!open)}

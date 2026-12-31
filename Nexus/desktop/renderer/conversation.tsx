@@ -120,7 +120,7 @@ export function Conversation({
       <div ref={scroll} className="min-h-0 flex-1 overflow-auto">
         <div
           ref={content}
-          className="mx-auto flex min-h-full max-w-3xl flex-col px-7 pb-6 text-sm wrap-anywhere"
+          className="mx-auto flex min-h-full max-w-3xl flex-col px-7 pb-6 text-xs wrap-anywhere"
         >
           {session.sources.length > 0 && (
             <div className="mt-4 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
@@ -191,7 +191,7 @@ export function Conversation({
                 events.at(-1)?.type === 'user' && (
                   <div
                     role="status"
-                    className="flex items-center gap-2 py-2 text-xs text-muted-foreground"
+                    className="flex items-center gap-2 py-2 text-2xs text-muted-foreground"
                   >
                     <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
                     正在连接…

@@ -27,7 +27,7 @@ export function CopyText({ text, label }: { text: string; label: string }) {
     <Button
       size="xs"
       variant="ghost-muted"
-      className="h-6 gap-1 px-2 text-xs font-normal"
+      className="h-6 gap-1 px-2 text-2xs font-normal"
       aria-label={label}
       onClick={() => void copy()}
     >
@@ -117,7 +117,7 @@ function render(token: Token, depth: number): ReactNode {
       const rowKey = createTextRowKey()
       return (
         <div className="overflow-x-auto rounded-lg">
-          <table className="w-full text-settings-detail leading-5">
+          <table className="w-full text-xs leading-5">
             <thead>
               <tr>{tableRow(token.header, depth)}</tr>
             </thead>
@@ -134,7 +134,7 @@ function render(token: Token, depth: number): ReactNode {
     case 'code':
       return (
         <section className="overflow-hidden rounded-xl bg-muted">
-          <header className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs text-muted-foreground select-none">
+          <header className="flex items-center justify-between gap-2 px-2 py-1.5 text-2xs text-muted-foreground select-none">
             <span className="truncate pl-1.5 font-mono">{codeFenceLabel(token.lang)}</span>
             <CopyText text={token.text} label="复制代码" />
           </header>
@@ -144,11 +144,7 @@ function render(token: Token, depth: number): ReactNode {
         </section>
       )
     case 'codespan':
-      return (
-        <code className="rounded bg-muted px-1 py-0.5 font-mono text-settings-detail">
-          {token.text}
-        </code>
-      )
+      return <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{token.text}</code>
     case 'link':
       return (
         <span

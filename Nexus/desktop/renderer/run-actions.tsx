@@ -43,7 +43,7 @@ export function Approval({
         <ShieldCheck className="size-4" />
         {local ? '等待你的确认' : '远程审批'} · {hostName}
       </strong>
-      <pre className="my-3 max-h-[min(18vh,10rem)] overflow-auto font-mono text-xs leading-5 whitespace-pre-wrap break-all">
+      <pre className="my-3 max-h-[min(18vh,10rem)] overflow-auto font-mono text-2xs leading-5 whitespace-pre-wrap break-all">
         {approvalText}
       </pre>
       <div className="flex justify-end gap-2">
@@ -98,7 +98,7 @@ export function Recovery({
   )
   const resume = step || current.some((e) => e.type === 'delta' || e.type === 'steer')
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-2 text-2xs text-muted-foreground">
       <span className="max-w-full truncate" title={checkpoint ?? step?.text}>
         {checkpoint ?? (step ? `最后记录 · ${step.text.split('\n')[0]}` : '尚无工具执行记录')}
       </span>

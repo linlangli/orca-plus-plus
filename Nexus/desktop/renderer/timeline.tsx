@@ -12,7 +12,7 @@ import { CopyText, ResponseText } from './response-text'
 function Model({ text, live }: { text: string; live: boolean }) {
   const [agent, ...detail] = text.split(' · ')
   return (
-    <div className="mt-4 mb-3 flex items-center gap-2 text-xs text-muted-foreground">
+    <div className="mt-4 mb-3 flex items-center gap-2 text-2xs text-muted-foreground">
       <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-muted">
         {live ? (
           <Loader2
@@ -72,7 +72,7 @@ export const Timeline = memo(function Timeline({
           data-sequence={sequence}
           className="group relative ml-auto mt-6 mb-4 w-fit max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 leading-relaxed whitespace-pre-wrap text-foreground select-text"
         >
-          {type === 'steer' && <span className="mr-2 text-xs text-muted-foreground">补充</span>}
+          {type === 'steer' && <span className="mr-2 text-2xs text-muted-foreground">补充</span>}
           {prompt}
           {attachments && (
             <SentImages sessionId={row.sessionId} runId={runId} count={Number(attachments[1])} />
@@ -123,14 +123,14 @@ export const Timeline = memo(function Timeline({
       <div
         key={sequence}
         data-sequence={sequence}
-        className={`my-2 flex flex-wrap items-center gap-2 text-xs leading-5 select-text ${type === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}
+        className={`my-2 flex flex-wrap items-center gap-2 text-2xs leading-5 select-text ${type === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}
       >
         <Icon className="size-3.5 shrink-0" />
         <span>{text}</span>
         {reply && <CopyText text={reply} label="复制回复" />}
         {review && changes.has(runId) && ended && (
           <Button
-            className="ml-auto h-6 gap-1 rounded-md px-2 text-xs"
+            className="ml-auto h-6 gap-1 rounded-md px-2 text-2xs"
             size="sm"
             variant="secondary"
             onClick={() => review({ runId })}

@@ -40,7 +40,7 @@ export function CommandPreview({ preview, expanded }: { preview: Preview; expand
           const node = e.currentTarget
           follow.current = node.scrollHeight - node.clientHeight - node.scrollTop < 20
         }}
-        className="max-h-40 overflow-auto rounded-lg bg-background px-3 py-2 font-mono text-chat-code leading-5 whitespace-pre-wrap break-all select-text"
+        className="max-h-40 overflow-auto rounded-lg bg-background px-3 py-2 font-mono text-2xs leading-5 whitespace-pre-wrap break-all select-text"
       >
         {preview.output}
       </pre>
