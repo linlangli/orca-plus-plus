@@ -8,6 +8,7 @@ import {
   existsSync,
   mkdtempSync,
   mkdirSync,
+  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -65,7 +66,17 @@ async function command(environment, args, input) {
   }
   return args[0] === 'offer' ? stdout.trim() : JSON.parse(stdout)
 }
-const local = (...args) => command(env, args)
+async function local(...args) {
+  const result = await command(env, args)
+  if (args[0] === 'new' || args[0] === 'createWorktree') {
+    // Approval scenarios explicitly use managed edits in the isolated test profile.
+    const file = join(profile, 'host-v1', 'routes', `${result}.json`)
+    const route = JSON.parse(readFileSync(file, 'utf8'))
+    assert.equal(route.fullAccess, true)
+    writeFileSync(file, JSON.stringify({ ...route, fullAccess: false }))
+  }
+  return result
+}
 const peer = (...args) => command(remote, args)
 async function fullHistory(after = 0) {
   const events = []

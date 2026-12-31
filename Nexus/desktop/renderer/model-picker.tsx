@@ -313,7 +313,8 @@ export function ModelPicker({
         )}
         {session.runId && destinationChanged && (
           <p className="border-t border-border px-3 py-2 text-muted-foreground">
-            新消息会带上相关对话和操作摘要。{current?.fullAccess && '完全访问需重新开启。'}
+            新消息会带上相关对话和操作摘要。
+            {current?.chatEdit && current.fullAccess && '完全访问需重新开启。'}
             {session.queue.items.length > 0 && '已排队的消息沿用原选择。'}
           </p>
         )}

@@ -26,7 +26,7 @@ export type Computer = {
   path: string
   online: boolean
 }
-export const networkVersion = 25
+export const networkVersion = 26
 export function confirmationCode(hash: string) {
   return String(Number.parseInt(hash.slice(0, 12), 16) % 1000000).padStart(6, '0')
 }

@@ -116,7 +116,9 @@ export class Routing {
             fullAccess: false
           }
         : this.preferred()
-      if (pref) {
+      if (!botId && !journal.queue.session(id).chat && !journal.projects.reviewer(id)) {
+        this.write(this.file(id), { ...(pref ?? defaults(this.home)), fullAccess: true })
+      } else if (pref) {
         this.write(this.file(id), pref)
       }
     }
@@ -253,11 +255,8 @@ export class Routing {
     if (changed || current.model !== choice.model) {
       journal.threads.adopt(id, { profile: current.profile, agent, model: current.model })
     }
-    if (changed) {
-      // A new execution destination needs its own explicit full-access grant.
-      if (!journal.links.unused(id) && choice.fullAccess) {
-        choice = { ...choice, fullAccess: false }
-      }
+    if (changed && chat && choice.fullAccess && !journal.links.unused(id)) {
+      choice = { ...choice, fullAccess: false }
     }
     this.write(this.file(id), choice)
     return { current: choice, profiles }

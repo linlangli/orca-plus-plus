@@ -63,7 +63,7 @@ export function AccessPicker({
         await api.routing(id, {
           profile: current.profile,
           agent: current.agent,
-          fullAccess: false,
+          fullAccess: !chat,
           model: current.model,
           effort: current.effort
         })
