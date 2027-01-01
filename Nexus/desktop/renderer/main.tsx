@@ -1,4 +1,5 @@
 import { codexBotId } from '../../protocol/bots'
+import { IdentityProvider } from './identity-provider'
 import { AccountData } from './account-data'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -306,5 +307,9 @@ function App() {
 }
 const root = document.getElementById('root')
 if (root) {
-  createRoot(root).render(<App />)
+  createRoot(root).render(
+    <IdentityProvider>
+      <App />
+    </IdentityProvider>
+  )
 }

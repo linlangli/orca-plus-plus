@@ -1,3 +1,4 @@
+import type { Identity, IdentityAction } from './identity'
 import { tokenQuery, type TokenQuery, type TokenReport } from './token-report'
 import { commandPreviews, eventTypes } from './event-types'
 import { questions, decision, type Decision } from './questions'
@@ -220,6 +221,7 @@ export type Snapshot = z.infer<typeof snapshotSchema>
 export type Session = Snapshot['sessions'][number]
 export type EventType = (typeof eventTypes)[number]
 export type NexusBridge = {
+  identity(action: IdentityAction): Promise<Identity | null>
   runBrowser(id: string, guest?: number): Promise<void>
   integrations(action: IntegrationAction): Promise<IntegrationView>
   terminal(id: string, request: TerminalRequest): Promise<void>
@@ -297,7 +299,4 @@ export type NexusBridge = {
   deliver(sessionId: string, action: Delivery): Promise<number>
   stop(runId: string): Promise<void>
   decide(approvalId: string, allow: Decision): Promise<void>
-}
-declare global {
-  var nexus: NexusBridge
 }

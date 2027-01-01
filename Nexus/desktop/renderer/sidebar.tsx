@@ -7,7 +7,7 @@ import { codexBotId } from '../../protocol/bots'
 import { BotList } from './codex-bot'
 
 import { AccountFooter } from './account-footer'
-import { useState, lazy, Suspense } from 'react'
+import { useState, useRef, lazy, Suspense } from 'react'
 import {
   Pin,
   PinOff,
@@ -51,7 +51,7 @@ type Props = {
   onSearch: () => void
   rename: Rename
   created: (id: string) => void
-  account: { label: string; show: () => void }
+  account: { show: () => void }
 }
 
 const row =
@@ -79,6 +79,7 @@ export function Sidebar({
   created,
   rename
 }: Props) {
+  const access = useRef<() => void>(null)
   const pinKey = `pins.${snapshot?.hostId}`
   const [pinned, pin] = useState<string[]>(() => localStorage.getItem(pinKey)?.split(',') ?? [])
   function pinAction(id: string) {
@@ -130,6 +131,7 @@ export function Sidebar({
         </IconButton>
       </header>
       <HostPicker
+        access={access}
         {...{ alias, hosts, snapshot, failure, reloadHosts }}
         switchTo={(name, target) => {
           if (name !== alias) {
@@ -323,7 +325,7 @@ export function Sidebar({
           )
         })}
       </nav>
-      <AccountFooter {...{ alias, online, account }} />
+      <AccountFooter access={() => access.current?.()} {...{ alias, online, account }} />
       {library.dialog}
       {archive.dialog}
       {creating && (

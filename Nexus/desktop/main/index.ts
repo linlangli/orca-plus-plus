@@ -1,3 +1,4 @@
+import { localIdentity } from './local-identity'
 import { registerUsage } from './reset-monitor'
 import { decision } from '../../protocol/questions'
 import { importAccounts } from './import-accounts'
@@ -55,8 +56,7 @@ async function open() {
   })
   configureWindow(win)
   isolatePreview(win)
-  const { manager, connection, request, attention, network, copyPairingLink, setupServe } =
-    hostConnections()
+  const { manager, connection, request, ...services } = hostConnections()
   function handle(channel: string, run: (...args: unknown[]) => Promise<unknown>) {
     ipcMain.handle(`nexus:${channel}`, (event, ...args: unknown[]) => {
       if (
@@ -69,13 +69,14 @@ async function open() {
       return run(...args)
     })
   }
-  handle('copyPairingLink', copyPairingLink)
-  handle('setupServe', setupServe)
+  handle('identity', localIdentity)
+  handle('copyPairingLink', services.copyPairingLink)
+  handle('setupServe', services.setupServe)
   handle('computer', (alias) => computer(String(alias)))
-  handle('network', network)
+  handle('network', services.network)
   handle('hosts', async () => manager.list())
   handle('managePeer', (input) => manager.run(input))
-  handle('attention', attention)
+  handle('attention', services.attention)
   registerUsage(win, request, handle)
   handle('routing', async (name, input) =>
     routeState.parse(

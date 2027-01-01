@@ -1,5 +1,5 @@
 import type { PeerEntry } from '../../protocol/peers'
-import { useState } from 'react'
+import { useState, useImperativeHandle, type Ref } from 'react'
 import {
   Check,
   ChevronsUpDown,
@@ -25,6 +25,7 @@ export type Destination = Pick<TaskLink, 'sessionId' | 'hostId' | 'runId'>
 export type SwitchHost = (name: string, target?: Destination) => void
 
 type Props = {
+  access: Ref<() => void>
   alias: string
   hosts: PeerEntry[]
   snapshot?: Snapshot
@@ -170,7 +171,15 @@ function TaskRow({
   )
 }
 
-export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switchTo }: Props) {
+export function HostPicker({
+  access,
+  alias,
+  hosts,
+  snapshot,
+  failure,
+  reloadHosts,
+  switchTo
+}: Props) {
   const [view, setView] = useState<PeerView>()
   function show(next: PeerView) {
     setOpen(false)
@@ -184,6 +193,7 @@ export function HostPicker({ alias, hosts, snapshot, failure, reloadHosts, switc
     failure,
     open
   )
+  useImperativeHandle(access, () => () => show({ kind: 'access', entry: entries[0] }))
   const menu = useDeviceMenu(show)
   const groups = entries
     .filter((entry) => entry.alias && entry.alias !== alias)

@@ -9,6 +9,7 @@ if (process.platform === 'darwin') {
 }
 let alias = ''
 const bridge: NexusBridge = {
+  identity: (action) => ipcRenderer.invoke('nexus:identity', action),
   runBrowser: (id, guest) => ipcRenderer.invoke('nexus:runBrowser', alias, id, guest),
   terminal: (id, input) => ipcRenderer.invoke('nexus:terminal', alias, id, input),
   onTerminal: (handler) => {
@@ -75,3 +76,7 @@ const bridge: NexusBridge = {
   decide: (approvalId, allow) => ipcRenderer.invoke('nexus:decide', alias, approvalId, allow)
 }
 contextBridge.exposeInMainWorld('nexus', bridge)
+
+declare global {
+  var nexus: NexusBridge
+}
