@@ -1,7 +1,10 @@
 import { IntegrationManager } from './integration-manager'
 import { Consumption } from './consumption'
-import { useIdentity, initial } from './identity-provider'
-import { useEffect, useState } from 'react'
+import { ProfileAvatar, shortUid } from './profile-avatar'
+import { AccountData, availableAccount } from './account-data'
+import { sourceOf } from '../../protocol/profiles'
+import { useIdentity } from './identity-provider'
+import { useEffect, useState, useContext } from 'react'
 import { Blocks, ChevronDown, UserRound, Users, Network } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -28,6 +31,24 @@ export function AccountFooter({
   const [usage, setUsage] = useState(false)
   const [open, setOpen] = useState(false)
   const { user, show } = useIdentity()
+  const data = useContext(AccountData)
+  const count = data?.profiles.filter((p) => {
+    const source = sourceOf(p.id)
+    return !p.disabled && !data.stale.includes(source) && availableAccount(data.accounts[source])
+  }).length
+  const badge =
+    !alias && online && data ? (
+      <span
+        title="可用账户"
+        className="ml-auto shrink-0 rounded-md bg-secondary px-1.5 py-0.5 text-2xs font-medium tabular-nums text-secondary-foreground"
+      >
+        {data.pending &&
+        (!data.profiles.length ||
+          data.profiles.some((p) => !p.disabled && !data.accounts[sourceOf(p.id)]))
+          ? '检查中'
+          : `${count} 可用`}
+      </span>
+    ) : null
   const items = [
     { title: '个人资料', Icon: UserRound, run: show },
     ...(!alias
@@ -45,19 +66,18 @@ export function AccountFooter({
           <Button
             variant="ghost"
             aria-label="账户菜单"
-            title={`${user.name} · UID ${user.uid}`}
-            className="h-12 min-w-0 flex-1 justify-start gap-2 has-[>svg]:px-1"
+            title={`${user.name} · UID ${shortUid(user.uid)}`}
+            className="@container h-12 min-w-0 flex-1 justify-start gap-1.5 px-1 has-[>svg]:px-1"
           >
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground">
-              {user.avatar || initial(user.name)}
-            </span>
+            <ProfileAvatar name={user.name} avatar={user.avatar} />
             <span className="min-w-0 text-left">
               <span className="block truncate">{user.name}</span>
               <span className="block truncate font-mono text-2xs font-normal text-muted-foreground">
-                UID {user.uid}
+                <span className="@[150px]:inline hidden">UID </span>
+                {shortUid(user.uid)}
               </span>
             </span>
-            <ChevronDown className="ml-auto size-3.5 text-muted-foreground" />
+            {badge ?? <ChevronDown className="ml-auto size-3.5 text-muted-foreground" />}
           </Button>
         </PopoverTrigger>
         <PopoverContent side="top" align="start" className="z-50 w-56 rounded-xl bg-popover p-1.5">
@@ -75,6 +95,7 @@ export function AccountFooter({
             >
               <Icon />
               {title}
+              {title === '账户管理' && badge}
             </Button>
           ))}
         </PopoverContent>

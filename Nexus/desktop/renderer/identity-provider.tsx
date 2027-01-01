@@ -10,7 +10,8 @@ import {
 import { Fingerprint, KeyRound, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { avatars, type Identity, type IdentityAction } from '../../protocol/identity'
+import { AvatarPicker, ProfileUid } from './profile-avatar'
+import type { Identity, IdentityAction } from '../../protocol/identity'
 import { explain } from './session-state'
 
 const Context = createContext<{ user: Identity; show: () => void } | null>(null)
@@ -21,14 +22,6 @@ export function useIdentity() {
   }
   return identity
 }
-export function initial(name: string) {
-  return (
-    new Intl.Segmenter().segment(name.trim()).containing(0)?.segment.toUpperCase() || (
-      <UserRound className="size-4" />
-    )
-  )
-}
-
 export function IdentityProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Identity | null>()
   const [open, setOpen] = useState(false)
@@ -167,7 +160,7 @@ function IdentityForm({
             资料仅保存在这台电脑上。创建后自动分配 UID，之后打开 Nexus 会直接进入工作台。
           </p>
         ) : (
-          <p className="select-text font-mono text-xs text-muted-foreground">UID {user?.uid}</p>
+          <ProfileUid uid={user.uid} />
         )}
       </header>
       {!passwordOnly && (
@@ -185,22 +178,14 @@ function IdentityForm({
             />
           </label>
           {!creating && (
-            <fieldset className="flex gap-2">
-              <legend className="mb-2">头像</legend>
-              {avatars.map((a) => (
-                <Button
-                  key={a}
-                  type="button"
-                  variant={a === avatar ? 'secondary' : 'ghost'}
-                  size="icon"
-                  aria-pressed={a === avatar}
-                  aria-label={a || '使用名称首字'}
-                  onClick={() => select(a)}
-                >
-                  {a || initial(name)}
-                </Button>
-              ))}
-            </fieldset>
+            <AvatarPicker
+              name={name}
+              avatar={avatar}
+              select={select}
+              busy={busy}
+              setBusy={setBusy}
+              setError={setError}
+            />
           )}
         </>
       )}

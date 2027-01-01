@@ -8,7 +8,12 @@ export const details = z.strictObject({
     .min(1)
     .max(32)
     .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u),
-  avatar: z.enum(avatars)
+  avatar: z.enum(avatars).or(
+    z
+      .string()
+      .max(128000)
+      .regex(/^data:image\/webp;base64,UklGR[A-Za-z0-9+/]+={0,2}$/)
+  )
 })
 const password = z
   .string()

@@ -1,3 +1,4 @@
+import { availableAccount } from './account-data'
 import { accountName } from './account-name'
 import { Button } from '@/components/ui/button'
 import { sourceOf, engine } from '../../protocol/profiles'
@@ -40,10 +41,7 @@ export function RouteRecovery({
     return (
       !routing.stale.includes(sourceOf(p.id)) &&
       p.id !== route.current.profile &&
-      (status?.status === 'external' ||
-        (status?.status === 'signedIn' &&
-          status.remaining !== 0 &&
-          !status.limits?.some((l) => l.remaining === 0)))
+      availableAccount(status)
     )
   })
   if (!candidates.length && provider && !exhausted) {

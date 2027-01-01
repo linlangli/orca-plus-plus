@@ -1,3 +1,4 @@
+import { decodeLocalImage } from './local-image'
 import { linkedSelectionText } from '@/components/native-chat/paste/native-chat-pasted-links'
 import { useRef, useState, type ClipboardEvent } from 'react'
 import { ImagePlus, LoaderCircle, X } from 'lucide-react'
@@ -5,13 +6,7 @@ import { Button } from '@/components/ui/button'
 import { imageInputs } from '../../protocol'
 
 async function prepare(file: File) {
-  if (
-    !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-    file.size > 20 * 1024 * 1024
-  ) {
-    throw new Error('请选择 20 MB 以内的 PNG、JPEG 或 WebP 图片')
-  }
-  const image = await createImageBitmap(file)
+  const image = await decodeLocalImage(file)
   try {
     const canvas = document.createElement('canvas')
     const ctx = canvas.getContext('2d')

@@ -4,6 +4,14 @@ import type { AccountState } from '../../protocol/account'
 import { sourceOf, type ProfileInfo, type ProfileAction } from '../../protocol/profiles'
 type Source = string
 type Accounts = Partial<Record<Source, AccountState>>
+export function availableAccount(state?: AccountState) {
+  return (
+    state?.status === 'external' ||
+    (state?.status === 'signedIn' &&
+      state.remaining !== 0 &&
+      !state.limits?.some((l) => l.remaining === 0))
+  )
+}
 const lifetime = 5 * 60_000
 export function useAccountData(hostId?: string) {
   const [profiles, setProfiles] = useState<ProfileInfo[]>([])
