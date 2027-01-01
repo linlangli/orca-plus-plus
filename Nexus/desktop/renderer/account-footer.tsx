@@ -95,7 +95,6 @@ export function AccountFooter({
             >
               <Icon />
               {title}
-              {title === '账户管理' && badge}
             </Button>
           ))}
         </PopoverContent>
