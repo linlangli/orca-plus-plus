@@ -7,6 +7,7 @@ import { details, identityAction, type Identity } from '../../protocol/identity'
 
 const file = join(home, 'identity.json')
 const record = details.extend({
+  avatar: details.shape.avatar.or(z.enum(['🌱', '🪐', '🐋', '🌙', '🐈']).transform(() => '')),
   version: z.literal(1),
   uid: z.string().regex(/^[\w-]{16}$/),
   salt: z.hex().length(32),

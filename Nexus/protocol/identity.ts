@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-export const avatars = ['', '🌱', '🪐', '🐋', '🌙', '🐈'] as const
 export const details = z.strictObject({
   name: z
     .string()
@@ -8,7 +7,7 @@ export const details = z.strictObject({
     .min(1)
     .max(32)
     .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u),
-  avatar: z.enum(avatars).or(
+  avatar: z.literal('').or(
     z
       .string()
       .max(128000)

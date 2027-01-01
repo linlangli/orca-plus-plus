@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react'
 import { Upload, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { avatars } from '../../protocol/identity'
 import { decodeLocalImage } from './local-image'
 
 export function shortUid(uid: string) {
@@ -48,7 +47,7 @@ export function ProfileAvatar({
       {avatar.startsWith('data:') ? (
         <img className="size-full object-cover" alt="个人头像" src={avatar} />
       ) : (
-        avatar || initial(name)
+        initial(name)
       )}
     </span>
   )
@@ -131,35 +130,32 @@ export function AvatarPicker({
               }
             }}
           />
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => input.current?.click()}
-          >
-            <Upload />
-            上传图片
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => input.current?.click()}
+            >
+              <Upload />
+              {avatar ? '更换图片' : '上传图片'}
+            </Button>
+            {avatar && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  select('')
+                  setError('')
+                }}
+              >
+                移除图片
+              </Button>
+            )}
+          </div>
           <p className="text-2xs text-muted-foreground">PNG、JPEG 或 WebP，最大 20 MB</p>
         </div>
-      </div>
-      <div className="flex gap-2">
-        {avatars.map((a) => (
-          <Button
-            key={a}
-            type="button"
-            variant={a === avatar ? 'secondary' : 'ghost'}
-            size="icon"
-            aria-pressed={a === avatar}
-            aria-label={a || '使用名称首字'}
-            onClick={() => {
-              select(a)
-              setError('')
-            }}
-          >
-            {a || initial(name)}
-          </Button>
-        ))}
       </div>
     </fieldset>
   )

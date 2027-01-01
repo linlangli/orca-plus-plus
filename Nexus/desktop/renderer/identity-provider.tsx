@@ -82,6 +82,7 @@ function IdentityForm({
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     ref.current?.showModal()
+    ref.current?.querySelector<HTMLInputElement>('input[name="name"]')?.select()
   }, [])
   const creating = !user
   const [passwordOnly, setPasswordOnly] = useState(false)
@@ -129,7 +130,7 @@ function IdentityForm({
   }
   const form = (
     <form
-      className="space-y-5 text-sm"
+      className="space-y-5 select-none text-sm [&_input]:select-text"
       onSubmit={(e) => {
         e.preventDefault()
         void submit(e.currentTarget)
