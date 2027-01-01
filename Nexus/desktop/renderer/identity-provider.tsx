@@ -13,8 +13,7 @@ import { Input } from '@/components/ui/input'
 import { avatars, type Identity, type IdentityAction } from '../../protocol/identity'
 import { explain } from './session-state'
 
-type Page = 'edit' | 'password'
-const Context = createContext<{ user: Identity; show: (page: Page) => void } | null>(null)
+const Context = createContext<{ user: Identity; show: () => void } | null>(null)
 export function useIdentity() {
   const identity = useContext(Context)
   if (!identity) {
@@ -32,7 +31,7 @@ export function initial(name: string) {
 
 export function IdentityProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Identity | null>()
-  const [page, show] = useState<Page>()
+  const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
   function load() {
     setError('')
@@ -42,10 +41,10 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
       .catch((e) => setError(explain(e)))
   }
   useEffect(load, [])
-  const context = useMemo(() => (user ? { user, show } : null), [user])
+  const context = useMemo(() => (user ? { user, show: () => setOpen(true) } : null), [user])
   function saved(next: Identity) {
     setUser(next)
-    show(undefined)
+    setOpen(false)
   }
   if (!user) {
     return (
@@ -53,7 +52,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
         <div className="window-bar absolute inset-x-0 top-0 h-10" />
         {user === null ? (
           <div className="w-full max-w-sm rounded-2xl border border-border bg-popover p-6 shadow-floating">
-            <IdentityForm saved={saved} kind="create" />
+            <IdentityForm saved={saved} />
           </div>
         ) : (
           error && (
@@ -69,19 +68,17 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider value={context}>
       {children}
-      {page && <IdentityForm user={user} kind={page} saved={saved} close={() => show(undefined)} />}
+      {open && <IdentityForm user={user} saved={saved} close={() => setOpen(false)} />}
     </Context.Provider>
   )
 }
 
 function IdentityForm({
   user,
-  kind,
   saved,
   close
 }: {
   user?: Identity
-  kind: Page | 'create'
   saved: (user: Identity) => void
   close?: () => void
 }) {
@@ -93,8 +90,15 @@ function IdentityForm({
   useEffect(() => {
     ref.current?.showModal()
   }, [])
-  const creating = kind === 'create'
-  const passwordOnly = kind === 'password'
+  const creating = !user
+  const [passwordOnly, setPasswordOnly] = useState(false)
+  const [changed, setChanged] = useState(false)
+  const kind = creating ? 'create' : passwordOnly ? 'password' : 'edit'
+  function switchPage(password: boolean) {
+    setError('')
+    setChanged(false)
+    setPasswordOnly(password)
+  }
   async function submit(form: HTMLFormElement) {
     if (busy) {
       return
@@ -111,14 +115,17 @@ function IdentityForm({
       return setError('两次输入的密码不一致。')
     }
     const action: IdentityAction = passwordOnly
-      ? { kind, password, current: String(fields.get('current')) }
+      ? { kind: 'password', password, current: String(fields.get('current')) }
       : creating
-        ? { kind, name, avatar, password }
-        : { kind, name, avatar }
+        ? { kind: 'create', name, avatar, password }
+        : { kind: 'edit', name, avatar }
     setBusy(true)
     try {
       const next = await window.nexus.identity(action)
-      if (next) {
+      if (next && passwordOnly) {
+        switchPage(false)
+        setChanged(true)
+      } else if (next) {
         saved(next)
       }
     } catch (e) {
@@ -146,7 +153,7 @@ function IdentityForm({
           ) : passwordOnly ? (
             <>
               <KeyRound className="size-5" />
-              设置
+              修改密码
             </>
           ) : (
             <>
@@ -165,22 +172,17 @@ function IdentityForm({
       </header>
       {!passwordOnly && (
         <>
-          <label className="block space-y-2">
+          <label className="block space-y-2 [&>span]:block">
             <span>用户名称</span>
-            <div className="flex items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary font-medium text-secondary-foreground">
-                {avatar || initial(name)}
-              </span>
-              <Input
-                name="name"
-                required
-                maxLength={32}
-                autoComplete="username"
-                placeholder="输入你的名称"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
+            <Input
+              name="name"
+              required
+              maxLength={32}
+              autoComplete="username"
+              placeholder="输入你的名称"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
           </label>
           {!creating && (
             <fieldset className="flex gap-2">
@@ -203,7 +205,7 @@ function IdentityForm({
         </>
       )}
       {passwordOnly && (
-        <label className="block space-y-2">
+        <label className="block space-y-2 [&>span]:block">
           <span>当前密码</span>
           <Input
             type="password"
@@ -216,7 +218,7 @@ function IdentityForm({
       )}
       {kind !== 'edit' && (
         <>
-          <label className="block space-y-2">
+          <label className="block space-y-2 [&>span]:block">
             <span>{creating ? '设置密码' : '新密码'}</span>
             <Input
               type="password"
@@ -227,7 +229,7 @@ function IdentityForm({
               placeholder="至少 8 个字符"
             />
           </label>
-          <label className="block space-y-2">
+          <label className="block space-y-2 [&>span]:block">
             <span>确认密码</span>
             <Input
               type="password"
@@ -240,15 +242,37 @@ function IdentityForm({
           </label>
         </>
       )}
+      {changed && (
+        <p role="status" className="text-xs text-muted-foreground">
+          密码已修改。
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-xs text-destructive">
           {error}
         </p>
       )}
       <footer className="flex justify-end gap-2">
+        {kind === 'edit' && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="mr-auto"
+            disabled={busy}
+            onClick={() => switchPage(true)}
+          >
+            <KeyRound />
+            修改密码
+          </Button>
+        )}
         {close && (
-          <Button type="button" variant="ghost" disabled={busy} onClick={close}>
-            取消
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={passwordOnly ? () => switchPage(false) : close}
+          >
+            {passwordOnly ? '返回' : '取消'}
           </Button>
         )}
         <Button className={creating ? 'w-full' : ''} type="submit" disabled={busy}>
@@ -266,7 +290,11 @@ function IdentityForm({
       onCancel={(e) => {
         e.preventDefault()
         if (!busy) {
-          close?.()
+          if (passwordOnly) {
+            switchPage(false)
+          } else {
+            close?.()
+          }
         }
       }}
       className="fixed inset-0 m-auto w-full max-w-sm rounded-2xl bg-popover p-6 text-popover-foreground shadow-floating backdrop:bg-black/50"

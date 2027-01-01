@@ -2,7 +2,7 @@ import { IntegrationManager } from './integration-manager'
 import { Consumption } from './consumption'
 import { useIdentity, initial } from './identity-provider'
 import { useEffect, useState } from 'react'
-import { Blocks, ChevronDown, UserRound, Users, Network, Settings } from 'lucide-react'
+import { Blocks, ChevronDown, UserRound, Users, Network } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
@@ -29,15 +29,14 @@ export function AccountFooter({
   const [open, setOpen] = useState(false)
   const { user, show } = useIdentity()
   const items = [
-    { title: '个人资料', Icon: UserRound, run: () => show('edit') },
+    { title: '个人资料', Icon: UserRound, run: show },
     ...(!alias
       ? [
           { title: '账户管理', Icon: Users, run: account.show, disabled: !online },
           { title: '集成管理', Icon: Blocks, run: () => manage(true), disabled: !online }
         ]
       : []),
-    { title: '远程访问', Icon: Network, run: access },
-    { title: '设置', Icon: Settings, run: () => show('password') }
+    { title: '远程访问', Icon: Network, run: access }
   ]
   return (
     <div className="flex items-center gap-1 border-t border-border pt-2">
