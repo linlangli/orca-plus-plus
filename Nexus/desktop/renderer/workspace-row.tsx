@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, Combine, Copy, Layers, MessageSquare, Plus } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  Combine,
+  Copy,
+  GitBranch,
+  MessageSquare,
+  Plus
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Session, Snapshot } from '../../protocol'
 import { Actions, renameAction, type Action, type Rename } from './workbench-controls'
@@ -69,7 +77,7 @@ export function WorkspaceRow({
                 },
                 {
                   label: preferred ? '打开首选会话' : '打开工作区',
-                  icon: <Layers />,
+                  icon: <GitBranch />,
                   run: () => (preferred ? choose(preferred.id) : openWorkspace(w.id))
                 }
               ]
@@ -101,7 +109,7 @@ export function WorkspaceRow({
           data-current={session?.workspaceId === w.id && !expanded}
           onClick={() => (hasSessions ? toggle(!expanded) : online && addSession(w.id))}
         >
-          <Layers className="size-4" />
+          <GitBranch className="size-4" />
           <span className="truncate">{name}</span>
           {hasSessions && (
             <span className="ml-auto flex shrink-0 items-center gap-3 text-2xs text-muted-foreground">

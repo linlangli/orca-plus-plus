@@ -5,7 +5,7 @@ import {
   CornerDownLeft,
   FileText,
   Folder,
-  Layers,
+  GitBranch,
   MessageSquare,
   Search,
   TextSearch,
@@ -173,7 +173,7 @@ export function QuickSearch({
             <Command.List className="max-h-[min(56vh,440px)] overflow-y-auto overscroll-contain p-1">
               {target?.direct && fileGroup}
               {group('项目', Folder, hits.projects)}
-              {group('工作树', Layers, hits.workspaces)}
+              {group('工作树', GitBranch, hits.workspaces)}
               {group('会话', MessageSquare, hits.sessions)}
               {group('历史消息', TextSearch, hits.history)}
               {!target?.direct && fileGroup}

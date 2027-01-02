@@ -17,7 +17,7 @@ import {
   Folder,
   FolderOpen,
   FolderPlus,
-  Layers,
+  GitBranch,
   MessageSquare,
   Plus,
   Search
@@ -250,7 +250,7 @@ export function Sidebar({
                       : []),
                     ...(local
                       ? [
-                          { label: '新建工作树', icon: <Layers />, run: add },
+                          { label: '新建工作树', icon: <GitBranch />, run: add },
                           {
                             label: '关联已有目录',
                             icon: <FolderPlus />,
@@ -295,7 +295,7 @@ export function Sidebar({
                 {local && (
                   <div className="absolute right-7 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
                     <IconButton label={`新建工作树 · ${project.name}`} onClick={add}>
-                      <Plus />
+                      <GitBranch />
                     </IconButton>
                   </div>
                 )}

@@ -37,7 +37,7 @@ async function sharedRepository(root: string) {
 
 async function verifyRepository(root: string) {
   if (!(await repository(root))) {
-    throw new Error('项目主目录没有 Git 仓库，可改用空目录或关联已有目录')
+    throw new Error('项目主目录没有 Git 仓库，请先初始化 Git 并创建首次提交。')
   }
   // Checkout reads configuration again in the new worktree, including conditional imports.
   const unsafe = await git(
@@ -55,7 +55,7 @@ async function verifyRepository(root: string) {
   }
 }
 
-async function gitPlan(root: string, branch?: string) {
+async function gitPlan(root: string, branch: string) {
   if (
     !branch ||
     branch.startsWith('-') ||
@@ -93,9 +93,6 @@ async function plan(root: string, request: WorktreeInput) {
   if (!validName(input.name)) {
     throw new Error('名称应为单层目录名，不能使用隐藏名称、保留名称或路径分隔符')
   }
-  if (input.kind === 'folder' && input.branch !== undefined) {
-    throw new Error('普通目录不能指定分支')
-  }
   const parent = dirname(root)
   if (
     !isAbsolute(root) ||
@@ -115,10 +112,8 @@ async function plan(root: string, request: WorktreeInput) {
   if (existing) {
     throw new Error('目标路径已存在，请换一个名称或关联已有目录')
   }
-  const gitInfo = input.kind === 'git' ? await gitPlan(root, input.branch) : undefined
-  if (gitInfo) {
-    id.push(await sharedRepository(root))
-  }
+  const gitInfo = await gitPlan(root, input.branch)
+  id.push(await sharedRepository(root))
   id.push(await identity(parent))
   return worktreePlan.parse({
     projectId: input.projectId,
@@ -144,8 +139,8 @@ export async function planWorktree(root: string, input: WorktreeInput): Promise<
   }
 }
 
-async function checkout(plan: WorktreePlan, branch: string, head: string, reserved: string) {
-  const { root, path } = plan
+async function checkout(plan: WorktreePlan, reserved: string) {
+  const { root, path, branch, head } = plan
   try {
     await git(
       root,
@@ -185,7 +180,7 @@ export async function createWorktree(
   if (!isDeepStrictEqual(current, worktreePlan.parse(expected))) {
     throw new Error('目录、分支或起始提交已变化，请重新预览')
   }
-  const { path, branch, head } = current
+  const { path } = current
   try {
     await mkdir(path, { mode: 0o700 })
   } catch (error) {
@@ -195,9 +190,7 @@ export async function createWorktree(
     throw new Error('创建目录失败，请确认项目同级目录允许写入')
   }
   const reserved = await identity(path)
-  if (branch && head) {
-    await checkout(current, branch, head, reserved)
-  }
+  await checkout(current, reserved)
   if ((await identity(path)) !== reserved) {
     throw new Error('目标目录已被替换，请先核对磁盘内容')
   }

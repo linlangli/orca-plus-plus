@@ -6,7 +6,7 @@ import { BranchContext, BranchDialog, type Branch } from './branch-dialog'
 import { BotPicture } from './bot-picture'
 import { codexBotId } from '../../protocol/bots'
 import { lazy, Suspense, useCallback, useState, useEffect, useRef } from 'react'
-import { LoaderCircle, Combine, MessageSquare, Layers, ArrowDown } from 'lucide-react'
+import { LoaderCircle, Combine, MessageSquare, GitBranch, ArrowDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Composer } from './composer'
 import type { Snapshot, Session } from '../../protocol'
@@ -217,7 +217,7 @@ export function Conversation({
                 ) : chat ? (
                   <MessageSquare className="size-6" />
                 ) : (
-                  <Layers className="size-6" />
+                  <GitBranch className="size-6" />
                 )}
               </div>
               <h2 className="text-lg font-semibold tracking-tight">

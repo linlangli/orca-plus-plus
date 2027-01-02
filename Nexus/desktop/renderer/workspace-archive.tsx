@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Archive, ArchiveRestore, Layers, X } from 'lucide-react'
+import { Archive, ArchiveRestore, GitBranch, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Snapshot } from '../../protocol'
 import { busy, explain } from './session-state'
@@ -62,7 +62,7 @@ function ArchiveDialog({ snapshot, target, onClose, onChange }: Props) {
           <>
             <div className="rounded-lg bg-muted px-3 py-2">
               <div className="flex items-center gap-2">
-                <Layers className="size-4 shrink-0 text-muted-foreground" />
+                <GitBranch className="size-4 shrink-0 text-muted-foreground" />
                 <span className="truncate font-medium">{active.name}</span>
                 <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                   {sessions.length} 个会话
@@ -97,7 +97,7 @@ function ArchiveDialog({ snapshot, target, onClose, onChange }: Props) {
         <ul className="max-h-72 overflow-auto">
           {archived.map((w) => (
             <li key={w.id} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-accent">
-              <Layers className="size-4 shrink-0 text-muted-foreground" />
+              <GitBranch className="size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-settings-detail font-medium">

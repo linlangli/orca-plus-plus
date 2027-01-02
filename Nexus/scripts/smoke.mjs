@@ -170,11 +170,45 @@ try {
   await assert.rejects(peer('open', dir))
   assert.equal((await local('account')).status, 'external')
   await assert.rejects(peer('account'), /本地/)
-  const folderInput = JSON.stringify({ projectId: project, name: 'scratch', kind: 'folder' })
-  const folderPlan = JSON.stringify(await local('planWorktree', folderInput))
-  await assert.rejects(peer('createWorktree', folderInput, folderPlan), /本地/)
-  const scratch = await local('createWorktree', folderInput, folderPlan)
-  await assert.rejects(local('createWorktree', folderInput, folderPlan))
+  const treeInput = JSON.stringify({
+    projectId: project,
+    name: 'scratch',
+    kind: 'git',
+    branch: 'nexus/scratch'
+  })
+  await assert.rejects(local('planWorktree', treeInput), /Git/)
+  for (const args of [
+    ['init', '--quiet'],
+    [
+      '-c',
+      'user.name=Nexus',
+      '-c',
+      'user.email=test@example.invalid',
+      'commit',
+      '--allow-empty',
+      '-qm',
+      'Initial'
+    ]
+  ]) {
+    const result = await runProcess({
+      program: 'git',
+      cwd: workspace,
+      args,
+      env: {
+        PATH: process.env.PATH,
+        SystemRoot: process.env.SystemRoot,
+        HOME: dir,
+        GIT_CONFIG_NOSYSTEM: '1',
+        XDG_CONFIG_HOME: dir
+      },
+      timeoutMs: 10000
+    })
+    assert.equal(result.code, 0, result.stderr)
+  }
+  const treePlan = JSON.stringify(await local('planWorktree', treeInput))
+  await assert.rejects(peer('createWorktree', treeInput, treePlan), /本地/)
+  const scratch = await local('createWorktree', treeInput, treePlan)
+  await assert.rejects(local('createWorktree', treeInput, treePlan))
   writeFileSync(join(workspace, 'example.md'), 'local content')
   const searchFile = [
     'files',
