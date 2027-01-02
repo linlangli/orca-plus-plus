@@ -566,7 +566,7 @@
         fill +
         btn('pop:model', modelLabel + down, 'modelpick', '选择账户、模型与等级')
     return `<div class="composer-wrap"><div class="compose-inner">${work.queue()}<div class="composer">${work.references()}${centerBots.invites.address()}<textarea aria-label="消息草稿" id="draft" rows="2" placeholder="${esc(placeholder)}">${esc(value)}</textarea><div class="composeactions fl">${ib('pop:attach', 'Plus', '添加内容', 18)}${ib('pop:sessionTools', 'Layers', '会话工具', 17, data.sessionTools?.[key()]?.length ? 'sel' : '')}${centerBots.composerInfo()}${controls}${ib('voice', details.listening ? 'Pause' : 'Mic', '语音输入', 16, 'mic ' + (details.listening ? 'sel' : ''))}${btn('send', ic(stop ? 'Square' : 'ArrowUp', stop ? 11 : 17), 'send' + (invited ? ' pi-send' : ''), stop ? '暂停任务' : '发送')}</div></div>
-<div class="statusbar fl">${btn('pop:quota', chip('额度 ' + a[5], a[6]), '', '查看消费详情')}${workspace.currentTree() ? btn('treeinfo', ic('PanelsTopLeft', 13) + '<span class="el">' + esc(workspace.currentTree().name) + '</span>' + down, 'treebtn') : ''}${fill}${chip(ic('Terminal', 12) + cli(acct, modelId), 'agent')}</div>
+<div class="statusbar fl">${board === 'quota-detail' && host === 1 && acct === 0 ? composerQuota(ic, acctIcon(acct), a) : btn('pop:quota', chip('额度 ' + a[5], a[6]), '', '查看消费详情')}${workspace.currentTree() ? btn('treeinfo', ic('PanelsTopLeft', 13) + '<span class="el">' + esc(workspace.currentTree().name) + '</span>' + down, 'treebtn') : ''}${fill}${chip(ic('Terminal', 12) + cli(acct, modelId), 'agent')}</div>
 ${
   pop === 'sessionTools'
     ? sessionTools(recipient)
@@ -712,7 +712,8 @@ ${['public', '　iceland-red-house.jpg', 'src', '　pages', '　　Home.tsx', '�
     if (board === 'window-controls') main.classList.add('show-controls')
     if (['focus', 'split-view'].includes(board)) side = false
     if (board === 'focus') right = false
-    if (board === 'chat') {
+    if (board === 'chat' || board === 'quota-detail') {
+      if (board === 'quota-detail') chooseHost(1)
       session = 2
       right = false
     }

@@ -28,7 +28,8 @@
             "window-controls",
             "focus",
             "chat",
-            "chat-new"
+            "chat-new",
+            "quota-detail"
           ]
         },
         {
@@ -1325,6 +1326,16 @@
         "height": 844
       },
       "layoutGroup": "phone-work"
+    },
+    {
+      "id": "quota-detail",
+      "name": "聊天 · 账户额度详情",
+      "kind": "html",
+      "src": "pages/workspace/quota-detail.html",
+      "viewport": {
+        "width": 1180,
+        "height": 780
+      }
     }
   ],
   "flows": "flows.json",

@@ -1,0 +1,101 @@
+#mock #qd-trigger {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+  font-size: var(--small);
+  gap: 4px;
+  padding: 3px 8px;
+}
+#mock #qd-trigger:is(:hover, [aria-expanded='true']) {
+  background: color-mix(in srgb, var(--green) 17%, transparent);
+}
+#qd-trigger[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+#mock #qd-panel {
+  left: 8px;
+  bottom: 32px;
+  width: min(324px, calc(100% - 16px));
+  border-radius: var(--panel-radius);
+  padding: 0 16px;
+  font-size: var(--label);
+  cursor: default;
+}
+#qd-panel :is(header, footer, .qd-window > div) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#qd-panel header {
+  height: 52px;
+  gap: 8px;
+  border-bottom: 1px solid var(--hair);
+}
+#qd-panel header strong {
+  font-size: var(--body);
+  font-weight: 560;
+}
+#qd-panel header strong + span {
+  background: var(--hair);
+  border-radius: 6px;
+  padding: 2px 7px;
+  color: var(--sub);
+  font-size: var(--small);
+}
+#mock #qd-panel button {
+  width: 28px;
+  height: 28px;
+  color: var(--mut);
+  margin-right: -5px;
+  margin-left: auto;
+}
+#mock #qd-panel button:hover {
+  background: var(--hair);
+  color: var(--fg);
+}
+#qd-panel .qd-window {
+  margin: 16px 0;
+}
+#qd-panel .qd-window + .qd-window {
+  margin-top: 19px;
+}
+#qd-panel .qd-window strong {
+  font-weight: 540;
+}
+#qd-panel .qd-window span {
+  font-size: var(--small);
+  color: var(--mut);
+}
+#qd-panel .qd-window b {
+  font-weight: 600;
+  font-size: var(--section);
+  color: var(--fg);
+}
+#qd-panel .qd-meter {
+  height: 6px;
+  background: var(--hair);
+  border-radius: 6px;
+  margin: 8px 0 6px;
+}
+#qd-panel .qd-meter i {
+  height: 100%;
+  background: var(--green);
+  border-radius: inherit;
+}
+#qd-panel footer {
+  border-top: 1px solid var(--hair);
+  height: 43px;
+  color: var(--mut);
+  font-size: var(--small);
+}
+#qd-sync:disabled svg {
+  animation: qd-rotate 0.65s linear infinite;
+}
+@keyframes qd-rotate {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+[data-page='quota-detail'] #mock {
+  width: 100vw;
+  height: 100vh;
+}
