@@ -1,3 +1,4 @@
+import { ChevronUp } from 'lucide-react'
 import type { AccountState } from '../../protocol/account'
 export function windowLabel(minutes?: number) {
   if (!minutes) {
@@ -12,20 +13,33 @@ export function windowLabel(minutes?: number) {
   }
   return minutes % 60 === 0 ? `${minutes / 60} 小时` : `${minutes} 分钟`
 }
+export function quotaWindows(usage?: AccountState) {
+  if (usage?.status !== 'signedIn') {
+    return []
+  }
+  if (usage.limits?.length) {
+    return usage.limits
+  }
+  return usage.remaining === undefined
+    ? []
+    : [{ remaining: usage.remaining, minutes: usage.minutes, reset: undefined }]
+}
 export function QuotaBadge({
   usage,
   stale = false,
+  interactive = false,
   compact = false
 }: {
   usage?: AccountState
   stale?: boolean
+  interactive?: boolean
   compact?: boolean
 }) {
   if (stale) {
     return (
       <span
-        className="shrink-0 rounded-md bg-foreground/10 px-2 py-0.5 text-muted-foreground"
-        title="上次刷新失败，稍后自动重试"
+        className="inline-flex items-center gap-1 shrink-0 rounded-md bg-foreground/10 px-2 py-0.5 text-muted-foreground"
+        title={interactive ? undefined : '上次刷新失败，稍后自动重试'}
       >
         额度待更新
       </span>
@@ -64,15 +78,17 @@ export function QuotaBadge({
   return (
     <span
       title={
-        summary
-          ? summary
-          : valid && usage.minutes
-            ? `额度周期 ${usage.minutes / 60} 小时`
-            : usage?.status === 'unavailable'
-              ? usage.detail
-              : undefined
+        interactive
+          ? undefined
+          : summary
+            ? summary
+            : valid && usage.minutes
+              ? `额度周期 ${usage.minutes / 60} 小时`
+              : usage?.status === 'unavailable'
+                ? usage.detail
+                : undefined
       }
-      className={`shrink-0 rounded-md px-2 py-0.5 ${
+      className={`inline-flex items-center gap-1 shrink-0 rounded-md px-2 py-0.5 ${
         remaining !== undefined
           ? remaining < 20
             ? 'bg-status-warning-background text-status-warning-foreground'
@@ -84,6 +100,7 @@ export function QuotaBadge({
     >
       {text}
       {!compact && remaining !== undefined && period ? ` · ${period}` : ''}
+      {interactive && <ChevronUp className="size-3 group-data-[state=open]:rotate-180" />}
     </span>
   )
 }

@@ -2,7 +2,7 @@ import { accountName, emptyPersonal } from './account-name'
 import { profileIcons, iconOf } from './profile-icons'
 import type { ProfileInfo } from '../../protocol/profiles'
 import { isLogin, type AccountAction, type AccountState } from '../../protocol/account'
-import { windowLabel } from './quota-badge'
+import { quotaWindows, windowLabel } from './quota-badge'
 
 export function AccountRow({
   preferred,
@@ -54,14 +54,9 @@ export function AccountRow({
                   : state?.status === 'signedOut'
                     ? state.label
                     : '连接失败'
-  const windows =
-    state?.status === 'signedIn'
-      ? state.limits?.length
-        ? state.limits.toSorted((a, b) => Number(b.minutes === 10080) - Number(a.minutes === 10080))
-        : state.remaining !== undefined
-          ? [{ minutes: state.minutes, remaining: state.remaining, reset: undefined }]
-          : []
-      : []
+  const windows = quotaWindows(state).toSorted(
+    (a, b) => Number(b.minutes === 10080) - Number(a.minutes === 10080)
+  )
   const kind = plan && plan.length <= 24 ? plan : profileIcons[profile.provider].label
   const showLimits = connected && !profile.disabled && !action && !stale
   return (

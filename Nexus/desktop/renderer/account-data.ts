@@ -3,7 +3,7 @@ import type { AccountState } from '../../protocol/account'
 
 import { sourceOf, type ProfileInfo, type ProfileAction } from '../../protocol/profiles'
 type Source = string
-type Accounts = Partial<Record<Source, AccountState>>
+type Accounts = Partial<Record<Source, AccountState & { updatedAt?: number }>>
 export function availableAccount(state?: AccountState) {
   return (
     state?.status === 'external' ||
@@ -26,7 +26,7 @@ export function useAccountData(hostId?: string) {
   const request = useRef({ hostId, expires: 0, pending: false })
   const accounts = data.hostId === hostId ? data.accounts : {}
   const refresh = useCallback(
-    (force = true, known?: ProfileInfo[]) => {
+    (force = true, known?: ProfileInfo[], only?: Source) => {
       if (!hostId) {
         return
       }
@@ -34,7 +34,12 @@ export function useAccountData(hostId?: string) {
       if (prev.hostId === hostId && (prev.pending || (!force && Date.now() < prev.expires))) {
         return
       }
-      const task = { hostId, expires: Date.now() + lifetime, pending: true }
+      const expires = Date.now() + lifetime
+      const task = {
+        hostId,
+        expires: only ? Math.min(prev.expires, expires) : expires,
+        pending: true
+      }
       request.current = task
       setData((last) => ({
         hostId,
@@ -70,7 +75,9 @@ export function useAccountData(hostId?: string) {
             failed: failed
               ? [...new Set([...last.failed, source])]
               : last.failed.filter((id) => id !== source),
-            accounts: keep ? last.accounts : { ...last.accounts, [source]: state }
+            accounts: keep
+              ? last.accounts
+              : { ...last.accounts, [source]: { ...state, updatedAt: failed ? undefined : now } }
           }
         })
       }
@@ -88,7 +95,7 @@ export function useAccountData(hostId?: string) {
           ...last,
           failed: last.failed.filter((id) => list.some((p) => sourceOf(p.id) === id))
         }))
-        const queue = [...list]
+        const queue = only ? list.filter((p) => sourceOf(p.id) === only) : [...list]
         const worker = async () => {
           while (queue.length && request.current === task) {
             const p = queue.shift()!

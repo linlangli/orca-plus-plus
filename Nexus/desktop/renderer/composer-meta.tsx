@@ -1,8 +1,7 @@
-import { sourceOf } from '../../protocol/profiles'
 import { ContextUsage } from './context-usage'
 import { BranchContext } from './branch-dialog'
 import { codexBotId } from '../../protocol/bots'
-import { QuotaBadge } from './quota-badge'
+import { ComposerQuota } from './composer-quota'
 import { useContext } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Session, Snapshot } from '../../protocol'
@@ -23,14 +22,11 @@ export function ComposerMeta({
   routing: ReturnType<typeof useRouting>
 }) {
   const branch = useContext(BranchContext)
-  const usage = routing.usage
+  const profile = routing.route?.profiles.find((p) => p.id === routing.route?.current.profile)
   return (
     <div className="flex flex-wrap items-center gap-1 px-2 pt-2 text-xs text-muted-foreground">
-      {local && routing.provider && usage?.status !== 'external' && (
-        <QuotaBadge
-          stale={routing.stale.includes(sourceOf(routing.route?.current.profile ?? 'default'))}
-          usage={usage}
-        />
+      {local && profile && routing.usage?.status !== 'external' && (
+        <ComposerQuota key={profile.id} profile={profile} />
       )}
       <ContextUsage
         {...{ session, snapshot }}
