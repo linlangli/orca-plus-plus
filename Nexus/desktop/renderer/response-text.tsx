@@ -1,3 +1,4 @@
+import { ReplyLink } from './reply-link'
 import { ReplyImage } from './message-image'
 import { codeFenceLabel } from './code-fence-label'
 import { Fragment, memo, useDeferredValue, useEffect, useState, type ReactNode } from 'react'
@@ -147,12 +148,9 @@ function render(token: Token, depth: number): ReactNode {
       return <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{token.text}</code>
     case 'link':
       return (
-        <span
-          title={token.href}
-          className="underline decoration-muted-foreground/50 underline-offset-3"
-        >
+        <ReplyLink href={token.href} bare={token.raw === token.text} text={token.text}>
           {children()}
-        </span>
+        </ReplyLink>
       )
     default:
       return token.raw

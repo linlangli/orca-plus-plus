@@ -1,4 +1,6 @@
-import { screen, type BrowserWindow } from 'electron'
+import { isolatePreview } from './preview-policy'
+import { safePage } from '../../protocol/preview'
+import { shell, screen, type BrowserWindow } from 'electron'
 
 const trafficLightPosition = { x: 16, y: 17 }
 
@@ -75,6 +77,7 @@ function installTrafficLights(win: BrowserWindow) {
 }
 
 export function configureWindow(win: BrowserWindow) {
+  isolatePreview(win)
   if (process.platform === 'darwin') {
     installTrafficLights(win)
   }
@@ -83,4 +86,11 @@ export function configureWindow(win: BrowserWindow) {
   win.webContents.session.setPermissionRequestHandler((_contents, _permission, respond) =>
     respond(false)
   )
+}
+
+export async function openReplyLink(address: unknown) {
+  if (typeof address !== 'string' || !safePage(address)) {
+    throw new Error('仅支持不含登录凭据的 HTTP 和 HTTPS 网页')
+  }
+  await shell.openExternal(new URL(address).href)
 }

@@ -24,6 +24,7 @@ const bridge: NexusBridge = {
   impact: (id) => ipcRenderer.invoke('nexus:impact', alias, id),
   probeProvider: (input) => ipcRenderer.invoke('nexus:probeProvider', alias, input),
   resetRadar: (force = false) => ipcRenderer.invoke('nexus:resetRadar', force),
+  openReplyLink: (url) => ipcRenderer.invoke('nexus:openReplyLink', url),
   openRadarLink: (url) => ipcRenderer.invoke('nexus:openRadarLink', url),
   tokenHistory: (query) => ipcRenderer.invoke('nexus:tokenHistory', alias, query),
   accountOverview: () => ipcRenderer.invoke('nexus:accountOverview', alias),

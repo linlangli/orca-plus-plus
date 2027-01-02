@@ -7,10 +7,9 @@ import { computer } from './computers'
 import { hostConnections, localOnly } from './host-connections'
 import { desktopBrowser } from './browser-actions'
 import { workspaceTools } from './workspace-tools'
-import { isolatePreview } from './preview-policy'
 import { integrationAction } from '../../protocol/integrations'
 import { botAction, codexBotId } from '../../protocol/bots'
-import { configureWindow, windowFrame } from './window-policy'
+import { configureWindow, openReplyLink, windowFrame } from './window-policy'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import * as profiles from '../../protocol/profiles'
 import { routeRequest, routeState } from '../../protocol/routing'
@@ -55,7 +54,6 @@ async function open() {
     }
   })
   configureWindow(win)
-  isolatePreview(win)
   const { manager, connection, request, ...services } = hostConnections()
   function handle(channel: string, run: (...args: unknown[]) => Promise<unknown>) {
     ipcMain.handle(`nexus:${channel}`, (event, ...args: unknown[]) => {
@@ -70,6 +68,7 @@ async function open() {
     })
   }
   handle('identity', localIdentity)
+  handle('openReplyLink', openReplyLink)
   handle('copyPairingLink', services.copyPairingLink)
   handle('setupServe', services.setupServe)
   handle('computer', (alias) => computer(String(alias)))

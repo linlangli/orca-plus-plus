@@ -241,6 +241,7 @@ export type NexusBridge = {
   probeProvider(input: profiles.ProviderProbe): Promise<string[]>
   proxy(action: profiles.ProxyAction): Promise<string>
   resetRadar(force?: boolean): Promise<RadarResult>
+  openReplyLink(url: string): Promise<void>
   openRadarLink(url: string): Promise<void>
   tokenHistory(query: TokenQuery): Promise<TokenReport>
   accountOverview(): Promise<profiles.AccountOverview>
@@ -261,12 +262,7 @@ export type NexusBridge = {
   managePeer(action: PeerAction): Promise<Pairing | null>
   attention(alias: string): Promise<Attention>
   selectHost(name: string): void
-  previewHost(
-    name: string,
-    after?: number,
-    hostId?: string,
-    known?: string
-  ): Promise<Snapshot | null>
+  previewHost(name: string, ...args: Parameters<NexusBridge['snapshot']>): Promise<Snapshot | null>
   snapshot(after?: number, hostId?: string, known?: string): Promise<Snapshot | null>
   work(id: string, action: WorkAction): Promise<WorkResult>
   organize(id: string, action: LibraryAction): Promise<void>
